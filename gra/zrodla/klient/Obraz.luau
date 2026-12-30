@@ -1,0 +1,847 @@
+--!native
+--!optimize 2
+-- Obraz: składa klatkę gry z planszy, duszków i interfejsu, piksel po pikselu.
+local AssetService, Enc = game:GetService("AssetService"), game:GetService("EncodingService")
+local PAL = require(script.Parent.Paleta)
+local R = require(script.Parent.Rysik)
+local dane = require(script.Parent.dane)
+local O = {}
+local floor, min, max, abs, sin = math.floor, math.min, math.max, math.abs, math.sin
+local ru32, wu32, ru8, wu8, copy = buffer.readu32, buffer.writeu32, buffer.readu8, buffer.writeu8, buffer.copy
+
+-- m = nazwa planszy; bez niej dane interfejsu
+local function wczytaj(n, m)
+	local f = script.Parent.dane
+	if m then f = f:WaitForChild(m) end
+	local t = {}
+	for i = 1, (m and require(f) or dane).czesci[n] do t[i] = require(f:WaitForChild(n .. i)) end
+	return Enc:DecompressBuffer(Enc:Base64Decode(buffer.fromstring(table.concat(t))), Enum.CompressionAlgorithm.Zstd)
+end
+require(script.Parent.Rzeczy).wczytajIkony(wczytaj("rzeczy"))
+local ikony, serce, oslona, pismo, pismo2 = wczytaj("ikony"), wczytaj("serce"), wczytaj("oslona"), wczytaj("pismo"), wczytaj("pismo2")
+local flaszki = wczytaj("flaszka")
+local INK, PAP = R.INK, R.PAP
+local cINK, cFIO = R.hx(PAL.tusz), R.hx(PAL.cien)
+
+-- ---------- plansze ----------
+-- Każda wczytuje się raz, przy pierwszym wejściu. To, co jest teraz na ekranie: rozmiar, farby, wysokości, znaczniki, gotowy obraz,
+-- kolor w cieniu i kreska cienia dla każdej farby, miejsca na błyski na wodzie.
+local MW, MH, kol, wys, znak, mapa, cie, cik, woda
+local PLA = {}
+local function plansza(n)
+	local p = PLA[n]
+	if p then return p end
+	local d = require(script.Parent.dane:WaitForChild(n))
+	local w, h, pal = d.W, d.H, wczytaj("paleta", n)
+	local k, zn, ma, ci, ck, wo = wczytaj("kolor", n), wczytaj("znak", n), buffer.create(w * h * 4), buffer.create(1024), buffer.create(1024), {}
+	local lut = buffer.create(1024)
+	for i = 0, 255 do
+		local c = { ru8(pal, i * 3), ru8(pal, i * 3 + 1), ru8(pal, i * 3 + 2) }
+		local s = R.mix(R.mul(c, .9), cFIO, .12)
+		wu32(lut, i * 4, R.u32(c)) wu32(ci, i * 4, R.u32(s)) wu32(ck, i * 4, R.u32(R.mix(s, cINK, .66)))
+	end
+	local mokre = 0
+	for i = 0, w * h - 1 do
+		wu32(ma, i * 4, ru32(lut, ru8(k, i) * 4))
+		if ru8(zn, i) == 5 then mokre += 1 end
+	end
+	-- im więcej wody, tym więcej błysków; w kałuży tylko kilka
+	local g, ile = Random.new(4), min(90, mokre // 160)
+	while #wo < ile do
+		local x, y = g:NextInteger(4, w - 5), g:NextInteger(4, h - 5)
+		local i = y * w + x
+		if ru8(zn, i) == 4 + 1 and ru8(zn, i + 3) == 5 and ru8(zn, i - 3) == 5 then wo[#wo + 1] = { x, y, g:NextNumber(0, 6) } end
+	end
+	p = { w = w, h = h, kol = k, wys = wczytaj("wys", n), znak = zn, mapa = ma, cie = ci, cik = ck, woda = wo, kolizje = wczytaj("kolizje", n) }
+	PLA[n] = p
+	return p
+end
+O.wczytajPlansze = plansza
+-- mały obrazek miejsca na mapę krain, bez wczytywania całej planszy
+local MAPKI = {}
+function O.mapka(n)
+	if not MAPKI[n] then local m = require(script.Parent.dane:WaitForChild(n)).mapka MAPKI[n] = { w = m[1], h = m[2], col = wczytaj("mapka", n) } end
+	return MAPKI[n]
+end
+function O.miejsce(n)
+	local p = plansza(n)
+	MW, MH, kol, wys, znak, mapa, cie, cik, woda = p.w, p.h, p.kol, p.wys, p.znak, p.mapa, p.cie, p.cik, p.woda
+	O.MW, O.MH, O.kolizje, O.gdzie = MW, MH, p.kolizje, n
+end
+
+local FW, FH, fb, zb, gui, sk = 0, 0, nil, nil, nil, 1
+local kafle = {} -- w grze jeden obraz ma najwyżej 1024 px, więc ekran składa się z kolumn
+local cx, cy = 0, 0
+function O.start(rodzic)
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Gra" gui.IgnoreGuiInset = true gui.ScreenInsets = Enum.ScreenInsets.None gui.ResetOnSpawn = false gui.DisplayOrder = 5
+	gui.Parent = rodzic
+	O.gui = gui
+end
+function O.rozmiar()
+	local v = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("Ekran") or gui.AbsoluteSize -- Ekran: próbny rozmiar, np. telefonu
+	if v.X < 50 or v.Y < 50 then return false end
+	local s = max(1, floor(v.Y / 440)) -- mniejsza liczba = kamera bliżej
+	while v.X / s > 1600 do s += 1 end
+	local w, h = math.ceil(v.X / s), math.ceil(v.Y / s)
+	if w ~= FW or h ~= FH or s ~= sk then
+		FW, FH, sk = w, h, s
+		fb, zb = buffer.create(w * h * 4), buffer.create(w * h)
+		for _, k in kafle do k.lab:Destroy() k.img:Destroy() end
+		kafle = {}
+		local n = math.ceil(w / 1000)
+		for i = 0, n - 1 do
+			local x = i * 1000
+			local kw = min(1000, w - x)
+			local lab = Instance.new("ImageLabel")
+			lab.BackgroundTransparency = 1 lab.BorderSizePixel = 0 lab.ResampleMode = Enum.ResamplerMode.Pixelated lab.ScaleType = Enum.ScaleType.Stretch
+			lab.Position, lab.Size = UDim2.fromOffset(x * s, 0), UDim2.fromOffset(kw * s, h * s)
+			local img = AssetService:CreateEditableImage({ Size = Vector2.new(kw, h) })
+			lab.ImageContent = Content.fromObject(img)
+			lab.Parent = gui
+			kafle[i + 1] = { lab = lab, img = img, x = x, w = kw, b = n > 1 and buffer.create(kw * h * 4) or fb }
+		end
+		O.FW, O.FH, O.sk = w, h, s
+	end
+	return true
+end
+-- kamera: środek ekranu w pikselach planszy
+function O.klatka(sx, sy, t)
+	cx = math.clamp(floor(sx - FW / 2 + .5), 0, max(0, MW - FW))
+	cy = math.clamp(floor(sy - FH / 2 + .5), 0, max(0, MH - FH))
+	O.cx, O.cy = cx, cy
+	local n = min(FW, MW)
+	for r = 0, min(FH, MH) - 1 do
+		local m = (cy + r) * MW + cx
+		copy(fb, r * FW * 4, mapa, m * 4, n * 4)
+		copy(zb, r * FW, wys, m, n)
+	end
+	for _, w in woda do
+		local x, y = w[1] - cx, w[2] - cy
+		if x > 2 and y > 2 and x < FW - 3 and y < FH - 3 then
+			local f = sin(t * 1.7 + w[3])
+			local d = f > .9 and 2 or f > .6 and 1 or f > .4 and 0 or -1
+			for i = -d, d do wu32(fb, (y * FW + x + i) * 4, PAP) end
+			if d == 2 then wu32(fb, ((y - 1) * FW + x) * 4, PAP) wu32(fb, ((y + 1) * FW + x) * 4, PAP) end
+		end
+	end
+end
+-- odcinki niepustych pikseli w każdym rzędzie (rząd, początek, koniec): liczone raz na obraz, potem rysowanie omija puste miejsca
+local function odcinki(s)
+	local o, n, w, col = {}, 0, s.w, s.col
+	for r = 0, s.h - 1 do
+		local q, j = 0, r * w
+		while q < w do
+			if ru32(col, (j + q) * 4) ~= 0 then
+				local p = q
+				repeat q += 1 until q >= w or ru32(col, (j + q) * 4) == 0
+				o[n + 1], o[n + 2], o[n + 3] = r, p, q n += 3
+			else q += 1 end
+		end
+	end
+	s.odc = o
+	return o
+end
+local function odcinkiCienia(s)
+	local o, n, w, m = {}, 0, s.sw, s.sh
+	for r = 0, s.shh - 1 do
+		local q, j = 0, r * w
+		while q < w do
+			if ru8(m, j + q) == 1 then
+				local p = q
+				repeat q += 1 until q >= w or ru8(m, j + q) ~= 1
+				o[n + 1], o[n + 2], o[n + 3] = r, p, q n += 3
+			else q += 1 end
+		end
+	end
+	s.odcs = o
+	return o
+end
+-- cień rzucony: kreskowany tuszem, tylko na ziemi, nie podwaja się z cieniem planszy
+function O.cien(s, X, Y)
+	if not s.sh then return end
+	local ox, oy = X + s.sx - cx, Y + s.sy - cy
+	local o = s.odcs or odcinkiCienia(s)
+	local znak, kol, cik, cie, MW = znak, kol, cik, cie, MW
+	for i = 1, #o, 3 do
+		local y = oy + o[i]
+		if y >= 0 and y < FH then
+			local f, m = y * FW + ox, (y + cy) * MW + ox + cx
+			local kr = ox + cx + y + cy
+			for x = max(o[i + 1], -ox), min(o[i + 2], FW - ox) - 1 do
+				local z = ru8(znak, m + x)
+				if z == 1 or z == 5 then wu32(fb, (f + x) * 4, ru32((kr + x) % 4 == 0 and cik or cie, ru8(kol, m + x) * 4)) end
+			end
+		end
+	end
+end
+-- duszek z głębią; blysk = biały po trafieniu; duch = kropkowany ślad, gdy postać jest za drzewem; ton = kropki w barwie żywiołu; zam = podmiana kolorów
+function O.duszek(s, X, Y, z, blysk, duch, ton, zam)
+	local w = s.w
+	local ox, oy = X + s.ox - cx, Y + s.oy - cy - floor(z * R.KZ + .5)
+	local dz = floor((z + 1) * 15.5) + 4
+	local col, sz = s.col, s.z
+	local o = s.odc or odcinki(s)
+	local zmiana = zam or ton or blysk
+	for k = 1, #o, 3 do
+		local r = o[k]
+		local y = oy + r
+		if y >= 0 and y < FH then
+			local f, i = y * FW + ox, r * w
+			local slad = duch and y % 2 == 0
+			for x = max(o[k + 1], -ox), min(o[k + 2], FW - ox) - 1 do
+				local q = ru8(sz, i + x) + dz
+				if q >= ru8(zb, f + x) then
+					local c = ru32(col, (i + x) * 4)
+					if zmiana then
+						if zam then c = zam[c] or c end
+						if ton and c ~= INK and (x + 2 * r) % 6 == 0 then c = ton end
+						if blysk and c ~= INK and (blysk == 1 or (x + r) % 2 == 0) then c = PAP end
+					end
+					wu32(fb, (f + x) * 4, c)
+					wu8(zb, f + x, q > 255 and 255 or q)
+				elseif slad and (ox + x + y) % 2 == 0 then
+					wu32(fb, (f + x) * 4, ru32(col, (i + x) * 4) == INK and INK or duch)
+				end
+			end
+		end
+	end
+end
+-- powidok po zrywie: co drugi piksel w jednej farbie
+function O.powidok(s, X, Y, kolor, faza)
+	local w, ox, oy = s.w, X + s.ox - cx, Y + s.oy - cy
+	for r = max(0, -oy), min(s.h - 1, FH - 1 - oy) do
+		for x = max(0, -ox), min(w - 1, FW - 1 - ox) do
+			if (ox + x + oy + r) % 2 == 0 and (faza < 1 or (oy + r) % 2 == 0) and ru32(s.col, (r * w + x) * 4) ~= 0 then
+				local i = (oy + r) * FW + ox + x
+				if ru8(s.z, r * w + x) + 20 >= ru8(zb, i) then wu32(fb, i * 4, kolor) end
+			end
+		end
+	end
+end
+-- ostrzeżenie na ziemi: okrąg o promieniu ro (w klockach) wypełniany kreskowaniem
+function O.krag(X, Y, ro, f, kolor)
+	local rx, ry = ro * 21.21, ro * 12.73
+	X -= cx Y -= cy
+	for y = max(0, floor(Y - ry)), min(FH - 1, floor(Y + ry)) do
+		for x = max(0, floor(X - rx)), min(FW - 1, floor(X + rx)) do
+			local dx, dy = (x + .5 - X) / rx, (y + .5 - Y) / ry
+			local d = dx * dx + dy * dy
+			if d <= 1 then
+				local i = y * FW + x
+				if ru8(zb, i) < 21 then
+					local g = 1 - 3.2 / rx
+					if d > g * g then wu32(fb, i * 4, d > (1 - 1.2 / rx) ^ 2 and INK or kolor)
+					elseif d <= f * f and (x + cx - y - cy) % 4 < 2 then wu32(fb, i * 4, kolor) end
+				end
+			end
+		end
+	end
+end
+-- krąg pod łupem: kształt policzony raz dla każdego promienia, więc wiele rzeczy na ziemi nie spowalnia gry
+local PIER, ilePier = {}, 0
+function O.pierscien(X, Y, ro, f, kolor)
+	local n = floor(ro * 30 + .5)
+	local k = n * 2 + (f > 0 and 1 or 0)
+	local o = PIER[k]
+	if not o then
+		if ilePier > 120 then PIER, ilePier = {}, 0 end
+		o = {}
+		local rx, ry = n / 30 * 21.21, n / 30 * 12.73
+		for y = -floor(ry) - 1, floor(ry) + 1 do for x = -floor(rx) - 1, floor(rx) + 1 do
+			local d = ((x + .5) / rx) ^ 2 + ((y + .5) / ry) ^ 2
+			if d <= 1 then
+				local brzeg = d > (1 - 3.2 / rx) ^ 2
+				if brzeg or d <= f * f and (x - y) % 4 < 2 then table.insert(o, x) table.insert(o, y) table.insert(o, brzeg and d > (1 - 1.2 / rx) ^ 2 and 1 or 0) end
+			end
+		end end
+		PIER[k] = o ilePier += 1
+	end
+	X -= cx Y -= cy
+	if X < -60 or Y < -40 or X > FW + 60 or Y > FH + 40 then return end
+	for i = 1, #o, 3 do
+		local x, y = X + o[i], Y + o[i + 1]
+		if x >= 0 and y >= 0 and x < FW and y < FH then
+			local j = y * FW + x
+			if ru8(zb, j) < 21 then wu32(fb, j * 4, o[i + 2] == 1 and INK or kolor) end
+		end
+	end
+end
+function O.pkt(x, y, w, h, c)
+	for r = max(0, y), min(FH - 1, y + h - 1) do for q = max(0, x), min(FW - 1, x + w - 1) do wu32(fb, (r * FW + q) * 4, c) end end
+end
+-- kreska po ziemi (punkty planszy): nie wchodzi na drzewa i mury
+function O.rysa(x0, y0, x1, y1, w, k)
+	x0 -= cx y0 -= cy x1 -= cx y1 -= cy
+	local m = max(abs(x1 - x0), abs(y1 - y0), 1)
+	for t = 0, m do
+		local X, Y = floor(x0 + (x1 - x0) * t / m) - w // 2, floor(y0 + (y1 - y0) * t / m) - w // 2
+		for r = max(0, Y), min(FH - 1, Y + w - 1) do for q = max(0, X), min(FW - 1, X + w - 1) do if ru8(zb, r * FW + q) < 21 then wu32(fb, (r * FW + q) * 4, k) end end end
+	end
+end
+-- błyskawica między dwoma punktami planszy: łamana z obwódką; n = ziarno kształtu
+function O.grom(x0, y0, x1, y1, n, kol, gr)
+	x0 -= cx y0 -= cy x1 -= cx y1 -= cy
+	local g = Random.new(n)
+	local d = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+	local ile = max(2, floor(d / 13))
+	local p = { { x0, y0 } }
+	for i = 1, ile - 1 do
+		local f, o = i / ile, g:NextNumber(-7, 7)
+		p[i + 1] = { x0 + (x1 - x0) * f - (y1 - y0) / max(d, 1) * o, y0 + (y1 - y0) * f + (x1 - x0) / max(d, 1) * o }
+	end
+	p[ile + 1] = { x1, y1 }
+	O.lamana(p, kol, gr)
+end
+-- łamana z obwódką i białym środkiem; punkty na ekranie
+function O.lamana(p, kol, gr)
+	for faza = 1, 3 do
+		local w = ({ gr + 2, gr, gr - 2 })[faza]
+		if w > 0 then
+			for i = 1, #p - 1 do
+				local a, b = p[i], p[i + 1]
+				local m = max(abs(b[1] - a[1]), abs(b[2] - a[2]), 1)
+				for t = 0, m, 1 do O.pkt(floor(a[1] + (b[1] - a[1]) * t / m) - w // 2, floor(a[2] + (b[2] - a[2]) * t / m) - w // 2, w, w, ({ INK, kol, PAP })[faza]) end
+			end
+		end
+	end
+end
+-- ---------- pismo ----------
+local wiersz = 0 -- pierwszy wiersz wielkich liter
+-- znaki, które w kroju czytają się źle (4 jak 9, % jak Z, kropka jak kreska): własny kształt w wierszach trójki, najniższy bit z lewej
+do
+	local od
+	for r = 0, 9 do if buffer.readu16(pismo, (51 - 32) * 21 + 1 + r * 2) ~= 0 then od = r break end end
+	for zn, q in { ["4"] = { 6, 0b11011, 0b11011, 0b11111, 0b11000, 0b11000 }, ["%"] = { 8, 0b0100011, 0b0010011, 0b0001000, 0b1100100, 0b1100010 }, ["."] = { 3, 0, 0, 0, 0b11, 0b11 } } do
+		local z = (zn:byte() - 32) * 21
+		for r = 0, 9 do buffer.writeu16(pismo, z + 1 + r * 2, 0) end
+		for i = 2, 6 do buffer.writeu16(pismo, z + 1 + (od + i - 2) * 2, q[i]) end
+		buffer.writeu8(pismo, z, q[1])
+	end
+	wiersz = od
+end
+local NAP, ileNap = {}, 0
+local function napis(t, kolor, k)
+	t = t:upper() -- to pismo ma tylko wielkie litery
+	local key = t .. kolor .. k
+	local s = NAP[key]
+	if s then return s end
+	if ileNap > 400 then NAP, ileNap = {}, 0 end
+	local w = 0
+	for i = 1, #t do w += ru8(pismo, (t:byte(i) - 32) * 21) end
+	local W, H = w * k + 4, 8 * k + 4
+	local b = buffer.create(W * H * 4)
+	local function znaki(fn)
+		local x = 0
+		for i = 1, #t do
+			local p = (t:byte(i) - 32) * 21
+			local sz = ru8(pismo, p)
+			for r = 0, 9 do
+				local bity = buffer.readu16(pismo, p + 1 + r * 2)
+				for c = 0, sz - 1 do if bit32.btest(bity, bit32.lshift(1, c)) then fn((x + c) * k + 2, (r - 1) * k + 2) end end
+			end
+			x += sz
+		end
+	end
+	local function klad(x, y, c, m)
+		for r = y - m, y + k - 1 + m do for q = x - m, x + k - 1 + m do if r >= 0 and r < H and q >= 0 and q < W then wu32(b, (r * W + q) * 4, c) end end end
+	end
+	znaki(function(x, y) klad(x, y, INK, k > 1 and 2 or 1) end)
+	znaki(function(x, y) klad(x, y, kolor, 0) end)
+	s = { col = b, w = W, h = H }
+	NAP[key] = s
+	ileNap += 1
+	return s
+end
+-- szerokość napisu w pierwszym piśmie
+function O.dlN(t, k)
+	local w = 0
+	t = t:upper()
+	for i = 1, #t do w += ru8(pismo, (t:byte(i) - 32) * 21) end
+	return w * k + 4
+end
+function O.plat(s, x, y)
+	local o, w, col = s.odc or odcinki(s), s.w, s.col
+	x, y = floor(x), floor(y)
+	for i = 1, #o, 3 do
+		local r = o[i]
+		local Y = y + r
+		if Y >= 0 and Y < FH then
+			local p, q = max(o[i + 1], -x), min(o[i + 2], FW - x)
+			if q > p then copy(fb, (Y * FW + x + p) * 4, col, (r * w + p) * 4, (q - p) * 4) end
+		end
+	end
+end
+function O.napis(t, x, y, kolor, k, lewo)
+	local s = napis(t, kolor, k or 1)
+	O.plat(s, lewo and x or floor(x - s.w / 2 + .5), y)
+	return s.w
+end
+-- Błąd w rysowaniu jednego elementu nie może zatrzymać gry: raz trafia do konsoli, a reszta ekranu rysuje się dalej. O.scisle = w testach przerywa od razu.
+local zgloszone = {}
+local function blad(co)
+	if O.scisle then error(co, 0) end
+	if not zgloszone[co] then zgloszone[co] = true warn("[rysowanie] " .. co) end
+end
+-- zwraca, czy się udało
+function O.pilnuj(f, ...)
+	local ok, co = xpcall(f, debug.traceback, ...)
+	if not ok then blad(co) end
+	return ok
+end
+-- rysowanie do osobnego obrazu w * h; bufor ekranu wraca na miejsce także po błędzie, bo inaczej gra rysowałaby dalej w rozmiarze tego obrazu
+local function naBuforze(b, w, h, f)
+	local a, b_, c_ = fb, FW, FH
+	fb, FW, FH = b, w, h
+	local ok, co = xpcall(f, debug.traceback)
+	fb, FW, FH = a, b_, c_
+	if not ok then blad(co) end
+end
+O.naBuforze = naBuforze
+-- Elementy interfejsu rysują się tylko przy zmianie; potem idą na ekran całymi odcinkami rzędów
+local PAMUI = {}
+-- kl = { x0, y0, x1, y1 }: rysuj tylko w tym oknie
+local function zPamieci(miejsce, klucz, w, h, x, y, rysuj, kl)
+	local e = PAMUI[miejsce]
+	if not e or e.klucz ~= klucz then
+		e = { klucz = klucz, b = buffer.create(w * h * 4), o = {} }
+		naBuforze(e.b, w, h, rysuj)
+		for j = 0, h - 1 do
+			local q = 0
+			while q < w do
+				if ru32(e.b, (j * w + q) * 4) ~= 0 then
+					local p = q
+					while q < w and ru32(e.b, (j * w + q) * 4) ~= 0 do q += 1 end
+					table.insert(e.o, { j, p, q })
+				else q += 1 end
+			end
+		end
+		PAMUI[miejsce] = e
+	end
+	local x0, y0, x1, y1 = 0, 0, FW, FH
+	if kl then x0, y0, x1, y1 = max(0, kl[1]), max(0, kl[2]), min(FW, kl[3]), min(FH, kl[4]) end
+	for _, o in e.o do
+		local Y, p, q = y + o[1], max(o[2], x0 - x), min(o[3], x1 - x)
+		if Y >= y0 and Y < y1 and q > p then copy(fb, (Y * FW + x + p) * 4, e.b, (o[1] * w + p) * 4, (q - p) * 4) end
+	end
+end
+-- napis wyśrodkowany w pionie na wysokości sy
+function O.napisSr(t, x, sy, kolor, k, lewo) return O.napis(t, x, sy - floor((wiersz + 1.5) * k + 2), kolor, k, lewo) end
+-- ---------- serca z liczbą ----------
+local c = function(h) return R.u32(R.hx(h)) end
+O.c = c
+local PUSTE, PUSTEK = c(PAL.pustka), c(PAL.szaryj) -- puste serce
+local TLOP, TLOPC = c(PAL.pasek), c(PAL.pasekc)
+local SER = { hp = { c(PAL.czer), c(PAL.czerc), c(PAL.czerj) }, mp = { c(PAL.nieb), c(PAL.niebc), c(PAL.niebj) }, os = { c(PAL.oslona), c(PAL.oslonac), c(PAL.oslonaj) } }
+local function serceR(x, y, rodz, ile, maks, t)
+	local w, h, f = dane.serceW, dane.serceH, SER[rodz]
+	local wzor = rodz == "os" and oslona or serce
+	local gora = ile <= 0 and h or h * (.09 + (1 - math.clamp(ile / maks, 0, 1)) * .8)
+	for r = 0, h - 1 do
+		for q = 0, w - 1 do
+			local m = ru8(wzor, r * w + q)
+			if m ~= 0 then
+				local k
+				if m == 1 then k = INK elseif m == 5 then k = PAP
+				else
+					local fala = ile < maks and floor(sin(q * .32 + t * 3) * 1.4 + .5) or 0
+					local g = r - floor(gora) - fala
+					if g < 0 then k = (q + r) % 4 == 0 and PUSTEK or PUSTE
+					elseif g < 2 and ile < maks then k = f[3]
+					elseif m == 4 then k = (q + r) % 3 == 0 and INK or f[2]
+					else k = f[1] end
+					if m == 3 then k = PAP end
+				end
+				local X, Y = x + q, y + r
+				if X >= 0 and Y >= 0 and X < FW and Y < FH then wu32(fb, (Y * FW + X) * 4, k) end
+			end
+		end
+	end
+	O.napisSr(tostring(math.ceil(ile)), x + w // 2, y + floor(h * .47), PAP, 3)
+end
+function O.serce(x, y, rodz, ile, maks, t)
+	t = floor(t * 12) / 12
+	local w, h = dane.serceW, dane.serceH
+	zPamieci(rodz, `{math.ceil(ile)} {floor(ile / maks * 60)} {ile < maks and t or 0}`, w + 8, h, x - 4, y, function() serceR(4, 0, rodz, ile, maks, t) end)
+end
+-- ---------- znaki statystyk ----------
+local Zn = require(script.Parent.Znaki)
+local ZNP = {}
+-- ikonka z obwódką z tuszu: wzór 11 na 11 (wpisane) albo większy, razem z obwódką o 2 piksele szersza
+function O.znakS(id)
+	local s = ZNP[id]
+	if not s then
+		local d = Zn[id]
+		local wz = d.w:split("/")
+		local n = #wz[1] + 2
+		s = { w = n, h = #wz + 2, col = buffer.create(n * (#wz + 2) * 4) }
+		for r, l in wz do for q = 1, #l do
+			local f = tonumber(l:sub(q, q))
+			if f then
+				for _, e in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do local i = ((r + e[2]) * n + q + e[1]) * 4 if ru32(s.col, i) == 0 then wu32(s.col, i, INK) end end
+				wu32(s.col, (r * n + q) * 4, c(d.f[f]))
+			end
+		end end
+		ZNP[id] = s
+	end
+	return s
+end
+function O.znak(id, x, y) O.plat(O.znakS(id), x, y) end
+-- wklejanie gotowego prostokąta na ekran
+function O.wklej(b, w, h, x, y)
+	local x0, x1 = max(0, x), min(FW, x + w)
+	if x1 <= x0 then return end
+	for r = max(0, -y), min(h, FH - y) - 1 do copy(fb, ((y + r) * FW + x0) * 4, b, (r * w + x0 - x) * 4, (x1 - x0) * 4) end
+end
+-- ---------- mikstury ----------
+-- poziom 0..1 = ile płynu zostało, n = pełne ładunki; duża flaszka jest pod sercami, mała w ekwipunku
+local KOR, KORC, SZK = c(PAL.skoraj), c(PAL.skora), c(PAL.stalj)
+O.flW, O.flH, O.fmW, O.fmH = dane.fl[1], dane.fl[2], dane.flm[1], dane.flm[2]
+function O.flaszka(m, x, y, rodz, poziom, n, mala, klaw, t)
+	local q_ = mala and dane.flm or dane.fl
+	local w, h, g0, g1 = q_[1], q_[2], q_[3], q_[4]
+	local off = mala and dane.fl[1] * dane.fl[2] or 0
+	t = poziom < 1 and floor(t * 10) / 10 or 0
+	local pow = floor(g1 + 1 - (g1 + 1 - g0) * math.clamp(poziom, 0, 1) + .5)
+	zPamieci("fl" .. m, `{pow} {n} {t} {klaw}`, w + 14, h, x - 14, y, function()
+		local f = SER[rodz]
+		for r = 0, h - 1 do for q = 0, w - 1 do
+			local z = ru8(flaszki, off + r * w + q)
+			if z ~= 0 then
+				local k
+				if z == 1 then k = INK elseif z == 5 or z == 3 then k = PAP elseif z == 6 then k = KOR elseif z == 7 then k = KORC elseif z == 8 then k = SZK
+				else
+					local d = r - pow - (poziom < 1 and poziom > 0 and floor(sin(q * .4 + t * 4) * 1.2 + .5) or 0)
+					if d < 0 or poziom <= 0 then k = (q + r) % 4 == 0 and PUSTEK or PUSTE elseif d < 2 and poziom < 1 then k = f[3] elseif z == 4 then k = (q + r) % 3 == 0 and INK or f[2] else k = f[1] end
+				end
+				wu32(fb, (r * FW + 14 + q) * 4, k)
+			end
+		end end
+		O.napisSr(tostring(n), 14 + w // 2, floor(h * .67), PAP, mala and 2 or 3)
+		if klaw then
+			-- klawisz jako mały kapsel, żeby nie mylił się z liczbą ładunków
+			O.owal(0, h - 25, 22, 21, 5, PAP) O.owal(1, h - 24, 20, 19, 5, INK) O.owal(3, h - 22, 16, 13, 3, c(PAL.latarnia))
+			O.napisSr(klaw, 11, h - 16, PAP, 2)
+		end
+	end)
+end
+-- ---------- przyciski umiejętności ----------
+O.ikonaW, O.ikonaH, O.serceW, O.serceH = dane.ikonaW, dane.ikonaH, dane.serceW, dane.serceH
+local function ikonaR(nr, x, y, zostalo, brak)
+	local w, h = dane.ikonaW, dane.ikonaH
+	local p = (nr - 1) * w * h * 4
+	for r = max(0, -y), min(h - 1, FH - 1 - y) do
+		for q = max(0, -x), min(w - 1, FW - 1 - x) do
+			local k = ru32(ikony, p + (r * w + q) * 4)
+			if k >= 0xFF000000 then
+				if q > 2 and q < w - 3 and r > 2 and r < h - 3 and ((r < zostalo * h and (q + r) % 2 == 0) or (brak and (q + r) % 3 == 0)) then k = INK end
+				wu32(fb, ((y + r) * FW + x + q) * 4, k)
+			end
+		end
+	end
+end
+function O.ikona(nr, x, y, zostalo, brak)
+	local w, h = dane.ikonaW, dane.ikonaH
+	zPamieci(nr, `{math.ceil(zostalo * h)} {brak}`, w, h, x, y, function() ikonaR(nr, 0, 0, zostalo, brak) end)
+end
+-- ---------- doświadczenie i złoto ----------
+local EX = { c(PAL.fiolet), c(PAL.fioletj), c(PAL.fioletc) }
+-- zaokrąglony prostokąt; r = ścięcie rogów, f(q, r) daje kolor
+local ROG = { [0] = {}, [3] = { 2, 1 }, [5] = { 5, 3, 2, 1, 1 }, [7] = { 7, 5, 4, 3, 2, 1, 1 } }
+local function owal(x, y, w, h, rog, f)
+	local t = ROG[rog]
+	for r = max(0, -y), min(h - 1, FH - 1 - y) do
+		local wc = t[min(r, h - 1 - r) + 1] or 0
+		for q = max(wc, -x), min(w - 1 - wc, FW - 1 - x) do
+			wu32(fb, ((y + r) * FW + x + q) * 4, type(f) == "number" and f or f(q, r))
+		end
+	end
+end
+O.owal, O.zPamieci = owal, zPamieci
+-- ---------- drugie pismo: karty i panele, bez obwódki (y = góra wielkich liter, ich wysokość to 10 px) ----------
+function O.szer(t)
+	local w = 0
+	for i = 1, #t do w += ru8(pismo2, (t:byte(i) - 32) * 37) end
+	return w - 2
+end
+function O.tekst(t, x, y, kolor, str) -- str: nil od lewej, 1 środek, 2 do prawej
+	if str then x -= str == 1 and O.szer(t) // 2 or O.szer(t) end
+	y -= 2
+	for i = 1, #t do
+		local p = (t:byte(i) - 32) * 37
+		local w = ru8(pismo2, p)
+		for r = 0, 17 do
+			local bity = buffer.readu16(pismo2, p + 1 + r * 2)
+			if bity ~= 0 and y + r >= 0 and y + r < FH then
+				for q = 0, w - 1 do if x + q >= 0 and x + q < FW and bit32.btest(bity, bit32.lshift(1, q)) then wu32(fb, ((y + r) * FW + x + q) * 4, kolor) end end
+			end
+		end
+		x += w
+	end
+end
+-- dowolny kształt: f(q, r) daje kolor albo nil
+function O.wz(x, y, w, h, f)
+	for r = max(0, -y), min(h - 1, FH - 1 - y) do
+		for q = max(0, -x), min(w - 1, FW - 1 - x) do
+			local k = f(q, r)
+			if k then wu32(fb, ((y + r) * FW + x + q) * 4, k) end
+		end
+	end
+end
+-- duszek jako ikona, środkiem w punkcie; kolor = sama sylwetka
+function O.ikonaSr(s, x, y, kolor)
+	x -= s.w // 2 y -= s.h // 2
+	if not kolor then return O.plat(s, x, y) end
+	O.wz(x, y, s.w, s.h, function(q, r) return ru32(s.col, (r * s.w + q) * 4) ~= 0 and kolor or nil end)
+end
+-- duszek pomniejszony albo powiększony k razy, środkiem w punkcie
+function O.ikonaSk(s, x, y, k)
+	local w, h = max(1, floor(s.w * k + .5)), max(1, floor(s.h * k + .5))
+	O.wz(x - w // 2, y - h // 2, w, h, function(q, r)
+		local p = ru32(s.col, (min(s.h - 1, floor((r + .5) * s.h / h)) * s.w + min(s.w - 1, floor((q + .5) * s.w / w))) * 4)
+		return p ~= 0 and p or nil
+	end)
+end
+-- czteroramienna iskra z obwódką
+function O.gwiazdka(x, y, m, k) O.pkt(x - m - 1, y - 2, 2 * m + 3, 5, INK) O.pkt(x - 2, y - m - 1, 5, 2 * m + 3, INK) O.pkt(x - m, y - 1, 2 * m + 1, 3, k) O.pkt(x - 1, y - m, 3, 2 * m + 1, k) O.pkt(x, y, 1, 1, PAP) end
+-- wzór pustego miejsca: ten sam rysunek, ale w odcieniach papieru
+local DU, cDUCH, hS, hJ = {}, c(PAL.duch), R.hx(PAL.slotc), R.hx(PAL.tlozw)
+function O.ikonaDuch(s, x, y)
+	local d = DU[s]
+	if not d then
+		d = { col = buffer.create(s.w * s.h * 4), w = s.w, h = s.h }
+		for i = 0, s.w * s.h - 1 do
+			local k = ru32(s.col, i * 4)
+			if k ~= 0 then
+				local l = (bit32.band(k, 255) + bit32.band(bit32.rshift(k, 8), 255) + bit32.band(bit32.rshift(k, 16), 255)) / 765
+				wu32(d.col, i * 4, k == INK and cDUCH or R.u32(R.mix(hS, hJ, math.clamp(l * 1.5 - .5, 0, 1))))
+			end
+		end
+		DU[s] = d
+	end
+	O.plat(d, x - s.w // 2, y - s.h // 2)
+end
+-- duszek przycięty do okienka
+function O.platW(s, x, y, x0, y0, x1, y1)
+	for r = max(0, y0 - y), min(s.h - 1, y1 - 1 - y, FH - 1 - y) do
+		for q = max(0, x0 - x, -x), min(s.w - 1, x1 - 1 - x, FW - 1 - x) do
+			local k = ru32(s.col, (r * s.w + q) * 4)
+			if k ~= 0 and y + r >= 0 then wu32(fb, ((y + r) * FW + x + q) * 4, k) end
+		end
+	end
+end
+-- kafel na dolnym pasku: ik = duszek ikony, s = bok wnętrza, kl = klawisz, zost = ile odnowienia zostało (0..1), brak = za mało many, wc = wciśnięty
+local GU, GUK = nil, nil
+function O.kafel(m, nazwa, x, y, s, ik, kl, zost, brak, wc, tlo, sek)
+	if not GU then GU = R.farba(PAL.guzik) GUK = c(PAL.niebc) end
+	local w, h = s + 10, s + 14
+	zPamieci("kafel" .. m, `{nazwa} {kl} {math.ceil(zost * s)} {sek} {brak} {tlo}`, w, h, x, y + (wc and 3 or 0), function()
+		owal(0, 0, w, h, 5, PAP) owal(1, 1, w - 2, h - 2, 5, INK)
+		owal(3, 3, w - 6, h - 6, 3, function(q, r) return r < 2 and GU[1] or r > s + 3 and ((q + r) % 3 == 0 and INK or GU[4]) or GU[2] end)
+		owal(5, 5, s, s, 3, tlo or function(q, r) return (r < 2 or q < 2) and TLOPC or (q + r) % 6 == 0 and TLOPC or TLOP end)
+		if ik then O.ikonaSr(ik, 5 + s // 2, 5 + s // 2) end
+		if zost > 0 or brak then
+			local g = zost * s
+			for r = 0, s - 1 do for q = 0, s - 1 do
+				local i = ((5 + r) * w + 5 + q) * 4
+				if r < g and (q + r) % 2 == 0 then wu32(fb, i, INK) elseif brak and (q + r) % 3 == 0 then wu32(fb, i, GUK) end
+			end end
+			if sek > 0 then O.napisSr(tostring(sek), 5 + s // 2, 5 + s // 2, PAP, 3) end
+		end
+		if kl ~= "" then O.napisSr(kl, 3, 9, PAP, #kl > 1 and 1 or 2, true) end
+	end)
+end
+-- ta sama ikona przygaszona (heks jeszcze zamknięty)
+local PRZ, cMAP = {}, R.hx(PAL.mapa)
+function O.przygas(s)
+	local d = PRZ[s]
+	if not d then
+		d = { col = buffer.create(s.w * s.h * 4), w = s.w, h = s.h }
+		for i = 0, s.w * s.h - 1 do
+			local k = ru32(s.col, i * 4)
+			if k ~= 0 then
+				local l = (bit32.band(k, 255) + bit32.band(bit32.rshift(k, 8), 255) + bit32.band(bit32.rshift(k, 16), 255)) / 3
+				wu32(d.col, i * 4, k == INK and INK or R.u32(R.mix({ l * .98, l * .94, l * 1.08 }, cMAP, .3)))
+			end
+		end
+		PRZ[s] = d
+	end
+	return d
+end
+-- obrys prostokąta grubości g
+function O.obrys(x, y, w, h, g, k) O.pkt(x, y, w, g, k) O.pkt(x, y + h - g, w, g, k) O.pkt(x, y + g, g, h - 2 * g, k) O.pkt(x + w - g, y + g, g, h - 2 * g, k) end
+local TAB, ileTab = {}, 0
+-- tabliczka z nazwą łupu
+function O.tabliczka(t, kolor, x, y)
+	local e = TAB[t .. kolor]
+	if not e then
+		if ileTab > 80 then TAB, ileTab = {}, 0 end
+		local w, h = O.szer(t) + 12, 19
+		e = { col = buffer.create(w * h * 4), w = w, h = h }
+		O.naBuforze(e.col, w, h, function()
+			owal(0, 0, w, h, 3, kolor) owal(1, 1, w - 2, h - 2, 3, INK)
+			O.tekst(t, 6, 5, kolor)
+		end)
+		TAB[t .. kolor] = e ileTab += 1
+	end
+	O.plat(e, x - e.w // 2, y)
+end
+-- tabliczka łupu: im rzadsza rzecz, tym ozdobniejsza ramka (jak = numer w Rz.JAK); nad = mysz nad nią; x, y = lewy górny róg
+local JAK, LUP, ileLup = nil, {}, 0
+local function ramkaLup(jak) return (jak == 1 or jak == 6) and 1 or jak == 2 and 2 or 3 end
+function O.wymLup(t, jak) local g = ramkaLup(jak) return O.szer(t) + 12 + 2 * g + (g > 2 and 10 or 0), 17 + 2 * g end
+function O.tabLup(t, jak, x, y, czas, nad)
+	JAK = JAK or require(script.Parent.Rzeczy).JAK
+	local J = JAK[jak]
+	local st = jak == 7 and floor(czas * 8) % 5 or 0 -- tęczowa ramka płynie
+	local key = `{t}{jak}{nad}{st}`
+	local e = LUP[key]
+	local g = ramkaLup(jak)
+	if not e then
+		if ileLup > 120 then LUP, ileLup = {}, 0 end
+		local ozd = g > 2 and 5 or 0 -- miejsce na ozdoby po bokach
+		local w, h = O.wymLup(t, jak)
+		e = { col = buffer.create(w * h * 4), w = w, h = h }
+		local f = R.farba(jak == 1 and PAL.papier or J.ram)
+		local TE = J.tecza and require(script.Parent.Rzeczy).TECZA
+		local function ram(q, r)
+			if TE then return R.farba(TE[((q + r) // 9 + st) % 5 + 1])[2] end
+			return g > 1 and (r < 2 and f[1] or r > h - 4 and f[4]) or f[2]
+		end
+		O.naBuforze(e.col, w, h, function()
+			owal(ozd, 0, w - 2 * ozd, h, 3, INK)
+			owal(ozd + 1, 1, w - 2 * ozd - 2, h - 2, 3, g == 1 and c(J.c) or ram)
+			owal(ozd + 1 + g, 1 + g, w - 2 * ozd - 2 - 2 * g, h - 2 - 2 * g, 0, nad and c(J.c) or function(q, r) return g > 1 and (q + r) % 4 == 0 and r > h - 2 * g - 9 and f[4] or INK end)
+			if ozd > 0 then
+				-- romby po bokach, a przy legendarnych także na górnej krawędzi
+				for i = 0, 1 do local X = i == 0 and ozd + 1 or w - ozd - 2 for q = 0, 5 do O.pkt(X - q, h // 2 - 5 + q, 2 * q + 1, 11 - 2 * q, INK) end for q = 0, 3 do O.pkt(X - q, h // 2 - 3 + q, 2 * q + 1, 7 - 2 * q, TE and R.farba(TE[(i * 2 + st) % 5 + 1])[2] or q == 0 and f[2] or f[1]) end end
+				if jak == 4 then for _, X in { w // 2 - 14, w // 2, w // 2 + 14 } do O.pkt(X - 2, 0, 5, 4, INK) O.pkt(X - 1, 0, 3, 3, f[1]) end end
+			end
+			O.tekst(t, w // 2, h // 2 - 5, nad and INK or c(J.c), 1)
+		end)
+		LUP[key] = e ileLup += 1
+	end
+	O.plat(e, x, y)
+	if jak == 4 and not nad then
+		-- błysk przebiegający po ramce
+		local q = floor(czas * 90) % (e.w * 3)
+		if q < e.w - 14 then O.pkt(x + 7 + q, y + 1, 7, 2, PAP) O.pkt(x + e.w - 14 - q, y + e.h - 3, 7, 2, PAP) end
+	end
+end
+-- słup światła nad łupem: jasny rdzeń i kropkowane brzegi, rzednie ku górze; X, Y = punkt planszy, sz = połowa szerokości, h = wysokość
+function O.slup(X, Y, sz, h, jas, kol, t)
+	X -= cx Y -= cy
+	if X < -sz or X > FW + sz or Y < 0 or Y - h > FH then return end
+	local faza = floor(t * 34)
+	for q = max(0, Y - FH + 1), min(h, Y) do
+		local y, u = Y - q, q / h
+		local zq = min(255, floor((q / R.KZ + 1) * 15.5) + 6)
+		local w = floor(sz * (1 - u * .5) + .5)
+		local pas = (q - faza) % 18 < 4 -- jaśniejsze pasma płyną w górę
+		local rz, wr = y * FW, floor(w * .6)
+		-- rdzeń prawie do końca pełny
+		if u < .92 or y % 2 == 0 then
+			local wj, k = pas and wr or floor(w * .25), u < .78 and 1 or 2
+			local x0 = max(0, X - wr)
+			if k == 2 then x0 += (x0 + y) % 2 end
+			for x = x0, min(FW - 1, X + wr), k do
+				if zq >= ru8(zb, rz + x) then wu32(fb, (rz + x) * 4, abs(x - X) <= wj and jas or kol) end
+			end
+		end
+		-- po bokach kropkowana poświata, rzednie ku górze
+		if w > wr and (u < .7 or y % (u < .88 and 2 or 4) == 0) then
+			local pa = u < .7 and y or 0
+			for bok = 0, 1 do
+				local x0 = max(0, bok == 0 and X - w or X + wr + 1)
+				x0 += (x0 + pa) % 2
+				for x = x0, min(FW - 1, bok == 0 and X - wr - 1 or X + w), 2 do
+					if zq >= ru8(zb, rz + x) then wu32(fb, (rz + x) * 4, kol) end
+				end
+			end
+		end
+	end
+end
+-- runa 5 na 5 z obwódką; w = pięć wierszy po pięć bitów
+function O.znakiRun(w, x, y, k)
+	for faza = 1, 2 do for r = 0, 4 do for q = 0, 4 do
+		if bit32.btest(w[r + 1], bit32.lshift(1, q)) then if faza == 1 then O.pkt(x + q - 1, y + r - 1, 3, 3, INK) else O.pkt(x + q, y + r, 1, 1, k) end end
+	end end end
+end
+O.expH = 18
+-- pasek: papierowa obwódka, tusz, wypełnienie z połyskiem; po lewej odznaka z poziomem
+local function pasekR(x, y, w, ile, blysk, poziom, napis_)
+	local h = O.expH
+	local pelne = floor(ile * w + .5)
+	owal(x - 3, y - 3, w + 6, h + 6, 7, PAP)
+	owal(x - 2, y - 2, w + 4, h + 4, 7, INK)
+	owal(x, y, w, h, 5, function(q, r)
+		if q < pelne then
+			if blysk or q == pelne - 1 then return PAP end
+			if r < 2 or r == 3 and q % 4 ~= 0 then return EX[2] end
+			return (r > h - 4 or r > h - 8 and (q + r) % 4 == 0) and EX[3] or EX[1]
+		end
+		return r < 2 and TLOPC or (q + r) % 4 == 0 and TLOPC or TLOP
+	end)
+	O.napisSr(napis_, x + 12 + w // 2, y + h // 2, PAP, 2)
+	local b = 40
+	local bx, by = x - b + 12, y + h // 2 - b // 2
+	owal(bx - 3, by - 3, b + 6, b + 6, 7, PAP)
+	owal(bx - 2, by - 2, b + 4, b + 4, 7, INK)
+	owal(bx, by, b, b, 5, function(q, r)
+		if blysk then return PAP end
+		if r < 2 then return EX[2] end
+		return (r > b - 5 or r > b - 12 and (q + r) % 4 == 0) and EX[3] or EX[1]
+	end)
+	O.napisSr("LV", bx + b // 2, by + 9, PAP, 1)
+	O.napisSr(tostring(poziom), bx + b // 2, by + 24, blysk and EX[2] or PAP, poziom > 9 and 2 or 3)
+end
+function O.pasekExp(x, y, w, ile, blysk, poziom, napis_)
+	zPamieci("exp", `{floor(ile * w + .5)} {blysk} {poziom} {napis_} {w}`, w + 40, 48, x - 34, y - 15, function() pasekR(34, 15, w, ile, blysk, poziom, napis_) end)
+end
+-- złoto: sama moneta i liczba, bez tła
+function O.zloto(s, x, y, ile, skok)
+	O.plat(s, x, y - s.h // 2 - skok)
+	O.napisSr(tostring(ile), x + s.w + 4, y, c(PAL.zloto), 3, true)
+end
+-- tylko do prób: wycinki kolejnych klatek (4 na 2) ułożone na jednym ekranie
+local film = {}
+function O.kadr(i, x, y)
+	local w, h = FW // 4 - 2, FH // 2 - 2
+	local b = film[i] or buffer.create(w * h * 4)
+	x, y = math.clamp(floor(x - w / 2), 0, FW - w), math.clamp(floor(y - h / 2), 0, FH - h)
+	for r = 0, h - 1 do copy(b, r * w * 4, fb, ((y + r) * FW + x) * 4, w * 4) end
+	film[i] = b
+end
+function O.film()
+	local w, h = FW // 4 - 2, FH // 2 - 2
+	for i, b in film do local x, y = (i - 1) % 4 * (w + 2), (i - 1) // 4 * (h + 2) for r = 0, h - 1 do copy(fb, ((y + r) * FW + x) * 4, b, r * w * 4, w * 4) end end
+end
+-- przejście między miejscami: wszystko poza kołem o promieniu r zalewa tusz, a brzeg ma papierową kreskę
+local czern = nil
+function O.kolo(x, y, r)
+	if not czern or buffer.len(czern) < FW * 4 then czern = buffer.create(FW * 4) for i = 0, FW - 1 do wu32(czern, i * 4, INK) end end
+	x, y = floor(x), floor(y)
+	for q = 0, FH - 1 do
+		local d = r * r - (q - y) * (q - y)
+		local w = d > 0 and floor(math.sqrt(d)) or -1
+		local a, b = math.clamp(x - w, 0, FW), math.clamp(x + w + 1, 0, FW)
+		if w < 0 then a, b = FW, FW end
+		copy(fb, q * FW * 4, czern, 0, a * 4)
+		if b < FW then copy(fb, (q * FW + b) * 4, czern, 0, (FW - b) * 4) end
+		if w >= 0 then
+			local v = d - 5 * r -- wewnętrzny brzeg kreski
+			local e = v > 0 and w - floor(math.sqrt(v)) + 1 or w
+			for i = 0, min(e, 60) do
+				if a + i < b and x - w + i >= 0 then wu32(fb, (q * FW + x - w + i) * 4, PAP) end
+				if x + w - i < FW and x + w - i >= a then wu32(fb, (q * FW + x + w - i) * 4, PAP) end
+			end
+		end
+	end
+end
+function O.wyslij()
+	for _, k in kafle do
+		if k.b ~= fb then for r = 0, FH - 1 do copy(k.b, r * k.w * 4, fb, (r * FW + k.x) * 4, k.w * 4) end end
+		k.img:WritePixelsBuffer(Vector2.zero, Vector2.new(k.w, FH), k.b)
+	end
+end
+return O

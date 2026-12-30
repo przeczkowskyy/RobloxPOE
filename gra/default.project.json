@@ -1,0 +1,55 @@
+{
+ "name": "Makieta",
+ "tree": {
+  "$className": "DataModel",
+  "Players": {
+   "$className": "Players",
+   "$properties": {
+    "CharacterAutoLoads": false
+   }
+  },
+  "StarterPlayer": {
+   "$className": "StarterPlayer",
+   "StarterPlayerScripts": {
+    "$className": "StarterPlayerScripts",
+    "Gra": {
+     "$path": "zrodla/klient"
+    },
+    "PlayerModule": {
+     "$path": "zrodla/puste/PlayerModule.luau"
+    },
+    "PlayerScriptsLoader": {
+     "$path": "zrodla/puste/PlayerScriptsLoader.client.luau"
+    }
+   }
+  },
+  "Workspace": {
+   "$className": "Workspace",
+   "PodgladPlanszy": {
+    "$path": "zrodla/podglad.rbxmx"
+   }
+  },
+  "Lighting": {
+   "$className": "Lighting",
+   "$properties": {
+    "Ambient": [
+     0.42,
+     0.4,
+     0.5
+    ],
+    "OutdoorAmbient": [
+     0.5,
+     0.48,
+     0.56
+    ],
+    "Brightness": 1.35,
+    "ClockTime": 10.5,
+    "GeographicLatitude": 35,
+    "GlobalShadows": true,
+    "EnvironmentDiffuseScale": 0,
+    "EnvironmentSpecularScale": 0,
+    "ExposureCompensation": -0.25
+   }
+  }
+ }
+}
