@@ -32,6 +32,7 @@ St.KOL = KOL
 function St.start(x) G = x end
 local function stosy() return Po.S.spec.zelazo and 12 or OGIEN.stosy end
 St.BAZA = { prog = PROG, stosy = stosy }
+function St.sprzataj() table.clear(odl) table.clear(poz) end
 function St.pozniej(t, f) table.insert(poz, { t = t, f = f }) end
 local function duzy(w) return w.k > 1 end
 function St.prog(w) return (duzy(w) and PROG.duzy or PROG[w.typ]) * (Po.S.spec.zywiolak and .8 or 1) end

@@ -8,7 +8,7 @@ local Um = require(script.Parent.Umiejetnosci)
 local Zn, M = require(script.Parent.Znaki), require(script.Parent.Modele)
 local St = require(script.Parent.Stany)
 local Ks, Sk = require(script.Parent.Ksiegi), require(script.Parent.Sklep)
-local OKN = { skryt = require(script.Parent.Skrytka), targ = require(script.Parent.Targ), mapa = require(script.Parent.Mapa) } -- okna z własnych modułów: skrytka, sklepy, mapa krain
+local OKN = { skryt = require(script.Parent.Skrytka), targ = require(script.Parent.Targ), mapa = require(script.Parent.Mapa), quest = require(script.Parent.Questy) } -- okna z własnych modułów: skrytka, sklepy, mapa krain, zadania
 local floor, max, min, abs, ceil, sin = math.floor, math.max, math.min, math.abs, math.ceil, math.sin
 local Pa = {}
 local c = O.c
@@ -16,7 +16,7 @@ local INK, PAP = R.INK, R.PAP
 local KREM, KROP, PUSTE, PUSK, SYL = c(PAL.krem), c(PAL.kropka), c(PAL.slot), c(PAL.slotc), c(PAL.sylw)
 local cTXT, cSZ, cZIE, cCZE, cNIE, cZOL = INK, c(PAL.szary), c(PAL.zielc), c(PAL.czerc), c(PAL.niebc), c(PAL.zloto)
 local X = nil -- co daje gra: kot, dzwiek, upusc, napisz, dotyk
-local PAN = { ekw = { a = 0, tab = "rz", str = 1, byla = { rz = 1, ["in"] = 1 } }, postac = { a = 0 }, drzewo = { a = 0, ox = 0, oy = 0, zo = 1 }, um = { a = 0, tab = "miecz" }, tom = { a = 0, tab = "miecz" }, skryt = { a = 0 }, targ = { a = 0 }, mapa = { a = 0 } }
+local PAN = { ekw = { a = 0, tab = "rz", str = 1, byla = { rz = 1, ["in"] = 1 } }, postac = { a = 0 }, drzewo = { a = 0, ox = 0, oy = 0, zo = 1 }, um = { a = 0, tab = "miecz" }, tom = { a = 0, tab = "miecz" }, skryt = { a = 0 }, targ = { a = 0 }, mapa = { a = 0 }, quest = { a = 0 } }
 local KOL = { "postac", "ekw", "um", "drzewo" }
 local NRI = { ekw = 1, postac = 2, drzewo = 3, um = 4 }
 local kx, ky = -1, -1
@@ -28,6 +28,8 @@ local S, KR = 48, 51 -- miejsce na przedmiot i krok siatki
 
 function Pa.otwarte(n) return PAN[n].otw == true end
 function Pa.cokolwiek() for _, p in PAN do if p.otw then return true end end return false end
+-- czy w tym prostokącie ekranu stoi jakieś okno
+function Pa.zaslania(x, y, w, h) for _, p in PAN do if p.a > 0 and p.x and x < p.x + p.w and p.x < x + w and y < p.y + p.h and p.y < y + h then return true end end return false end
 Pa.zajety, Pa.odsun, Pa.wDrodze = Ks.zajety, Ks.odsun, Ks.wDrodze -- kotek czyta tom; o ile pikseli kamera robi wtedy miejsce na księgę
 
 -- ---------- rozkład ----------
@@ -174,7 +176,7 @@ function Pa.przelacz(n)
 	elseif n == "ekw" then PAN.skryt.otw, PAN.targ.otw = false, false -- skrytka i sklep bez plecaka na nic się nie przydadzą
 	elseif p.zEkw then PAN.ekw.otw = false end
 	p.zEkw = nil
-	X.dzwiek(n == "skryt" and (p.otw and "karton" or "kartonz") or n == "mapa" and "mapa" or p.otw and "otworz" or "zamknij")
+	X.dzwiek(n == "skryt" and (p.otw and "karton" or "kartonz") or n == "mapa" and "mapa" or n == "quest" and p.otw and "kartka" or p.otw and "otworz" or "zamknij")
 end
 -- okno otwierane w świecie gry (skrytka, sklep, mapa); obok skrytki i sklepu od razu staje plecak, o ile oba się mieszczą
 function Pa.otworz(n)
@@ -183,7 +185,7 @@ function Pa.otworz(n)
 	if PAN[n].otw then return true end
 	local byl = PAN.ekw.otw
 	Pa.przelacz(n)
-	if n ~= "mapa" and not nachodza(PAN[n], PAN.ekw) then PAN.ekw.otw = true PAN[n].zEkw = not byl end
+	if (n == "skryt" or n == "targ") and not nachodza(PAN[n], PAN.ekw) then PAN.ekw.otw = true PAN[n].zEkw = not byl end
 	return true
 end
 function Pa.zamknij(n) if PAN[n].otw then Pa.przelacz(n) end end
@@ -262,7 +264,7 @@ end
 
 -- co jest pod punktem (piksele obrazu)
 local function pod(x, y)
-	for _, n in { "tom", "drzewo", "mapa", "targ", "skryt", "um", "ekw", "postac" } do
+	for _, n in { "tom", "drzewo", "quest", "mapa", "targ", "skryt", "um", "ekw", "postac" } do
 		local p = PAN[n]
 		if p.otw and x >= p.x and x < p.x + p.w and y >= p.y and y < p.y + p.h then
 			local X_, Y_ = x - p.x, y - p.y
@@ -281,6 +283,8 @@ local function pod(x, y)
 		end
 	end
 	for i = 1, 4 do local bx, by = przycisk(i) if x >= bx and x < bx + O.ikonaW and y >= by and y < by + O.ikonaH then return "menu", { typ = "menu", id = KOL[i] } end end
+	local q = OKN.quest.podGuzikiem(x, y)
+	if q then return "quest", q end
 	return nil, nil
 end
 function Pa.nad(x, y) return pod(x, y) ~= nil end
@@ -295,7 +299,7 @@ local function wynik(ok, powod, it)
 	if ok then if it then brzmi(it.d) end
 	elseif powod then blad = { t = powod, w = 0 } X.dzwiek("nie") end
 end
-local function nie(t) blad = { t = t, w = 0 } X.dzwiek("nie") end
+local function nie(t, p) blad = { t = t, w = 0, p = p, c = p and PAL.czerj } X.dzwiek("nie") end
 local function dobrze(t, p, w) blad = { t = t, w = w or -.6, c = PAL.zielj, p = p } end
 -- kupno ze Sklepu: strona ekwipunku albo piąte miejsce na umiejętność
 local function kup(k)
@@ -324,6 +328,7 @@ local function nawin(w, it, s, nr)
 	wlocz = nil
 	skonczNawijanie()
 	Po.zuzyj(w, 1)
+	if w.d.m == "klebek" then OKN.quest.zdarzenie("wlo") end
 	nawij = { it = it, s = s, kr = kr, T = NAW[kr], jak = kr == "igla" and Rz.KOLEJ[nr] or w.d.jak, nr = nr, w = 0, mx = kx, my = ky, wyb = PAN.ekw.wyb, rzut = kr == "kosc" and Rz.oczka() or nil }
 	if kr == "kosc" then X.dzwiek("rzut", .8) elseif kr == "igla" then X.dzwiek("rzut", .7, 1.4) else X.dzwiek("nawija") if kr == "chaos" then X.dzwiek("grom", .5, .6) end end
 end
@@ -559,6 +564,13 @@ local function okienko(x, y, w, h, tlo, pusty, jak)
 	end)
 end
 local function kreska(x, y, w) for i = 0, w - 1, 6 do O.pkt(x + i, y, 4, 2, SYL) end end
+-- kreska z podpisem pośrodku: rozdziela na karcie prefiks i sufiksy
+local function kreskaN(x, y, w, t)
+	local s = O.dlN(t, 1) + 12
+	local a = (w - s) // 2
+	kreska(x, y, a) kreska(x + a + s, y, w - a - s)
+	O.napisSr(t, x + w // 2, y + 1, PAP, 1)
+end
 
 -- ---------- karty ----------
 -- pięć oczek w kolorach kolejnych włóczek: pełne to zrobione ulepszenia, puste podpowiadają, co dalej
@@ -583,30 +595,41 @@ function tekstK(t, x, y, k)
 	local i = 0
 	for sl in t:gmatch("%S+") do i += 1 O.tekst(sl, x, y, k[(i - 1) % 3 + 1]) x += O.szer(sl .. " ") + 2 end
 end
--- wiersze: { tekst, kolor, dopisek z prawej, jego kolor, z = znak statystyki }, { oczka = n } albo "-" (kreska)
-local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek)
+-- wiersze: { tekst, kolor, dopisek z prawej, jego kolor, z = znak statystyki }, { oczka = n }, "-" (kreska) albo "-NAPIS" (kreska z podpisem)
+-- ile = pokaż tylko tyle pierwszych wierszy (karta od razu ma pełną wysokość), bl = ostatni z nich właśnie wskoczył; trzeci wynik to liczba wszystkich wierszy
+local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek, ile, bl)
 	local w = max(176, O.szer(lewy) + O.szer(prawy_ or "") + 40)
 	w = max(w, #tyt * 13 + 26)
-	for _, q in w_ do if q ~= "-" then w = max(w, q.oczka and 176 + (q.it.tecz and 16 or 0) + (q.it.chaos and 16 or 0) or O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.byla and O.szer(q.byla) + 22 or 0) + (q.z and 45 or 28)) end end
+	for _, q in w_ do if type(q) ~= "string" then w = max(w, q.oczka and 200 + (q.it.tecz and 16 or 0) + (q.it.chaos and 16 or 0) or O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.byla and O.szer(q.byla) + 22 or 0) + (q.z and 45 or 28)) end end
 	local h = 56
-	for _, q in w_ do h += q == "-" and 9 or 17 end
+	local wr, nw = 17, 0 -- wysokość wiersza; na niskim ekranie długa karta ściska się tak, żeby zmieścić się cała
+	for _, q in w_ do if q == "-" then h += 9 else h += 17 nw += 1 end end
 	if dopisek then h += 16 end
+	if h > O.FH - 4 then wr = max(13, 17 - math.ceil((h - O.FH + 4) / nw)) h -= (17 - wr) * nw end
 	-- karta zawsze mieści się na ekranie; x = { pr = } to miejsce prawego brzegu, y = { y =, dol = } to najniższe miejsce dolnego
 	if type(x) == "table" then x = x.pr - w end
 	if type(y) == "table" then y = min(y.y, y.dol - h) end
 	x = max(2, min(x, O.FW - w - 2)) y = max(2, min(y, O.FH - h - 2))
-	O.zPamieci("karta" .. nr, klucz .. w .. h, w, h, x, y, function()
+	local ost = 0
+	for _, q in w_ do if type(q) ~= "string" then ost += 1 end end
+	O.zPamieci("karta" .. nr, `{klucz}{w}{h}{ile and min(ile, ost)}{bl}`, w, h, x, y, function()
 		ramka(w, h, tyt, kol, true)
 		O.tekst(lewy, 12, 37, cSZ)
 		if prawy_ then O.tekst(prawy_, w - 12, 37, cSZ, 2) end
-		local Y = 54
+		local Y, nr_ = 54, 0
 		for _, q in w_ do
+			if type(q) ~= "string" then
+				nr_ += 1
+				if ile and nr_ > ile then Y += wr continue end
+				if bl and nr_ == ile then O.pkt(8, Y - 4, w - 16, wr, PAP) end
+			end
 			if q == "-" then kreska(12, Y + 1, w - 24) Y += 9
-			elseif q.oczka then O.tekst("Upgrades", 12, Y, cSZ) oczka(w - 90 - (q.it.tecz and 16 or 0) - (q.it.chaos and 16 or 0), Y - 1, q.oczka, q.it) Y += 17
+			elseif type(q) == "string" then kreskaN(12, Y + wr // 2 - 4, w - 24, q:sub(2)) Y += wr
+			elseif q.oczka then O.tekst("Upgrades", 12, Y, cSZ) oczka(w - 90 - (q.it.tecz and 16 or 0) - (q.it.chaos and 16 or 0), Y - 1, q.oczka, q.it) Y += wr
 			else if q.z then O.znak(q.z, 11, Y - 2) end tekstK(q[1], q.z and 29 or 12, Y, q[2]) if q[3] then O.tekst(q[3], w - 12, Y, q[4] or cSZ, 2) end
 				-- co było przed ulepszeniem i strzałka do nowej wartości
 				if q.byla then local X_ = w - 12 - O.szer(q[3]) - 15 Ks.wPrawo(X_, Y + 5, q[4]) O.tekst(q.byla, X_ - 5, Y, cSZ, 2) end
-				Y += 17
+				Y += wr
 			end
 		end
 		if dopisek then
@@ -614,7 +637,7 @@ local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek)
 			O.napisSr(dopisek, w - 10 - (#dopisek * 7 + 4) // 2, h - 12, PAP, 1)
 		end
 	end)
-	return w, h
+	return w, h, ost
 end
 -- nazwa włóczki zwykłymi literami: "Blue Yarn"
 local function nWlo(i) return (Rz.W["wl" .. i].n:lower():gsub("%f[%a]%a", string.upper)) end
@@ -637,6 +660,7 @@ local function opisRzeczy(it, zalozone, porown, uwaga)
 	if d.kr then
 		for _, t in OPW[it.id] do table.insert(w, { t, cTXT }) end
 		table.insert(w, "-")
+		if uwaga then table.insert(w, uwaga) return w end
 		if PAN.skryt.otw then table.insert(w, { X.dotyk and "Tap again to stash" or "Click to stash", cZIE }) else table.insert(w, { X.dotyk and "Tap again, then tap an item" or "Right click, then click an item", cNIE }) end
 		if d.wlo and d.wlo < 4 then table.insert(w, { `With 3 balls: wind into 1 {nWlo(d.wlo + 1)}`, cSZ }) end
 		return w
@@ -646,8 +670,17 @@ local function opisRzeczy(it, zalozone, porown, uwaga)
 	if d.armor then table.insert(w, { `Armor  {d.armor}`, cTXT, z = "armor" }) end
 	if d.blok then table.insert(w, { `Blocks  {d.blok}% of damage`, cTXT, z = "blok" }) end
 	for _, b in d.st or {} do table.insert(w, { b[2] > 0 and Rz.podst(b[1], b[2]) or Rz.opis(b[1], b[2]), b[2] > 0 and cTXT or cCZE, z = b[1] }) end
-	table.insert(w, "-")
-	-- ulepszenia: każde ze swoją ikonką i kolorem, z prawej przedział, z którego losowano wartość
+	-- broń z żywiołem: ile samego żywiołu dokłada do ciosu
+	local zy, z1, z2 = Rz.zywiol(it)
+	if zy then table.insert(w, 3, { `{Rz.NAZ[zy]:sub(3)}  {z1 == z2 and z1 or `{z1}-{z2}`}`, kolStat(zy), z = zy }) end
+	-- prefiks: baza tej odmiany; na wzorze w kartonach zamiast wartości jest przedział
+	if #w == 1 then w[1] = nil end -- biżuteria nie ma nic ponad prefiksem
+	table.insert(w, "-PREFIX")
+	local p = it.pre
+	if p then table.insert(w, { Rz.opis(p[1], p[2]), kolStat(p[1]), p[2] >= p[4] and "MAX" or `{p[3]}-{p[4]}`, p[2] >= p[4] and c(PAL.zlotoc) or cSZ, z = p[1] })
+	else table.insert(w, { (Rz.opis(d.pre[1], d.pre[2]):gsub("^%+%d+", `{d.pre[2]}-{d.pre[3]}`)), kolStat(d.pre[1]), z = d.pre[1] }) end
+	table.insert(w, "-SUFFIXES")
+	-- sufiksy: każdy ze swoją ikonką i kolorem, z prawej przedział, z którego losowano wartość
 	for _, b in it.bon do table.insert(w, wierszB(b)) end
 	if it.tecz then table.insert(w, wierszB(it.tecz, "RAINBOW")) end
 	if it.chaos then
@@ -667,12 +700,12 @@ local function opisRzeczy(it, zalozone, porown, uwaga)
 	table.insert(w, { zalozone and (X.dotyk and "Tap again to take off" or "Click to take off") or (X.dotyk and "Tap again to equip" or "Click to equip"), cSZ })
 	return w
 end
-local function kartaRzeczy(nr, it, zal, x, y, porown, uwaga)
-	return karta(nr, `r{it.nr}{zal}{porown}{it.wer}{it.ile}{uwaga and uwaga[1]}{PAN.skryt.otw}`, x, y, Rz.nazwa(it), Rz.JAK[it.jak].pas, it.d.rodz, it.ile and "x" .. it.ile or Rz.JAK[it.jak].n, opisRzeczy(it, zal, porown, uwaga), porown and "EQUIPPED" or nil)
+local function kartaRzeczy(nr, it, zal, x, y, porown, uwaga, ile, bl)
+	return karta(nr, `r{it.nr}{zal}{porown}{it.wer}{it.ile}{uwaga and uwaga[1]}{PAN.skryt.otw}`, x, y, Rz.nazwa(it), Rz.JAK[it.jak].pas, it.d.rodz, it.ile and "x" .. it.ile or Rz.JAK[it.jak].n, opisRzeczy(it, zal, porown, uwaga), porown and "EQUIPPED" or nil, ile, bl)
 end
 local function szerRzeczy(it, uwaga)
 	local w = max(176, O.szer(it.d.rodz) + O.szer(it.ile and "x99" or Rz.JAK[it.jak].n) + 40, #Rz.nazwa(it) * 13 + 26)
-	for _, q in opisRzeczy(it, false, false, uwaga) do if q ~= "-" and not q.oczka then w = max(w, O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.z and 45 or 28)) end end
+	for _, q in opisRzeczy(it, false, false, uwaga) do if type(q) ~= "string" and not q.oczka then w = max(w, O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.z and 45 or 28)) end end
 	return w
 end
 local function kartaMik(id, x, y)
@@ -1688,7 +1721,16 @@ local KLA = { "C", "TAB", "B", "K" }
 -- krótki komunikat: odmowa przy kursorze, dobra wiadomość nad oknem
 local function rysBlad()
 	if not blad then return end
-	if blad.c then local q = blad.p or PAN.ekw O.napisSr(blad.t, q.x + q.w // 2, max(20, q.y - 16) - floor(max(0, blad.w) * 10), c(blad.c), q == PAN.ekw and 2 or 3)
+	if blad.c then
+		local q = blad.p or PAN.ekw
+		if q.y < 34 then
+			-- okno sięga góry ekranu: komunikat staje na pasku tytułu, na ciemnej tabliczce
+			local w = O.dlN(blad.t, 2) + 20
+			local x, y = q.x + (q.w - w) // 2, q.y + 3
+			O.owal(x, y, w, 25, 5, PAP) O.owal(x + 1, y + 1, w - 2, 23, 5, INK) O.napisSr(blad.t, x + w // 2, y + 12, c(blad.c), 2)
+			return
+		end
+		O.napisSr(blad.t, q.x + q.w // 2, max(20, q.y - 16) - floor(max(0, blad.w) * 10), c(blad.c), q == PAN.ekw and 2 or 3)
 	else local w = O.dlN(blad.t, 2) // 2 + 6 O.napisSr(blad.t, math.clamp(kx, w, max(w, O.FW - w)), ky - 26 - floor(blad.w * 14), c(PAL.czerj), 2) end
 end
 function Pa.rysuj(dt, czas, x, y, g, jestMysz)
@@ -1735,10 +1777,14 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 			O.pkt(bx + 25, py + 7, 6, 10, PAP) O.pkt(bx + 26, py + 17, 4, 1, PAP) O.pkt(bx + 25, py + 20, 6, 4, PAP)
 		end
 	end
-	-- co wpadło do plecaka: krótka lista pod przyciskami
+	local podPrz = gora + O.ikonaH + 8
+	OKN.quest.pasek(dt, czas, podPrz, Pa.zaslania, Pa.nowe)
+	podPrz += max(OKN.quest.dol, Pa.nowe and 36 or 0) + 7
+	local prawa = O.FW - (X.dotyk and podPrz > O.FH - 170 and 74 or 8) -- na telefonie nie wchodzi na okrągłe przyciski
+	-- co wpadło do plecaka: krótka lista pod przyciskami i zadaniami
 	for i = #wpisy, 1, -1 do local q = wpisy[i] q.w += dt if q.w > 2.2 then table.remove(wpisy, i) end end
 	for i, q in wpisy do
-		if q.w < 1.9 or q.w % .1 < .06 then O.napisSr(q.t, O.FW - 8 - O.dlN(q.t, 2) + floor((1 - min(1, q.w / .14)) * 40), gora + O.ikonaH + 12 + (Pa.nowe and 36 or 0) + (i - 1) * 19, q.k, 2, true) end
+		if q.w < 1.9 or q.w % .1 < .06 then O.napisSr(q.t, prawa - O.dlN(q.t, 2) + floor((1 - min(1, q.w / .14)) * 40), podPrz + (i - 1) * 19, q.k, 2, true) end
 	end
 	-- kotek na podglądzie jest żywy i nosi to samo co w grze
 	if PAN.postac.a > 0 or PAN.ekw.a > 0 or Pa.cokolwiek() then
@@ -1749,9 +1795,10 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 			kotS, kotD = K.rysuj(st2, 30, Po.wyglad, 1.12), K.rysuj(st2, 38, Po.wyglad, 1.62)
 		end
 	end
-	for _, n in { "postac", "ekw", "um", "drzewo", "skryt", "targ", "mapa", "tom" } do
+	for _, n in { "postac", "ekw", "um", "drzewo", "skryt", "targ", "mapa", "quest", "tom" } do
 		local p = PAN[n]
 		p.a = math.clamp(p.a + (p.otw and dt or -dt) / (n == "tom" and .32 or .16), 0, 1)
+		if not p.otw and OKN[n] and OKN[n].zamk then OKN[n].zamk() end
 		if p.a > 0 and n == "tom" then Ks.okno(p, `{Po.wersja} {O.FW} {O.FH}`, czas)
 		elseif p.a > 0 and OKN[n] then
 			local m, px = OKN[n], p.x
@@ -1878,6 +1925,7 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 				local kX = p.x - w - 6
 				local kY = p.y + s.y - 20
 				if kX < 2 then kX = max(2, p.x + s.x - w - 6) if kX < 4 then kX = p.x + s.x + s.w + 6 end end
+				kX = min(kX, O.FW - w - 2) -- szeroką kartę przesuwa brzeg ekranu, a karta obok musi o tym wiedzieć
 				kartaRzeczy(1, it, s.typ == "eq", kX, kY)
 				if s.typ == "pl" then
 					local cel = Po.miejsce(it.d)
@@ -1958,7 +2006,7 @@ function Pa.start(x)
 	Ks.miejscePaska = function(i) return Pa.bx + (i - 1) * Pa.od + 27, Pa.by + 27 end
 	local ulozone = function() uklad = "" rozloz(gora) end
 	for _, m in OKN do
-		m.start({ X = x, PAN = PAN, ramka = ramka, okienko = okienko, karta = karta, kartaRzeczy = kartaRzeczy, szerRzeczy = szerRzeczy, nie = nie, dobrze = function(t) dobrze(t, PAN.targ) end, wpadlo = Pa.wpadlo, odznacz = function() wybrany = nil end, zaznacz = function(s) wybrany = s end, ulozone = ulozone,
+		m.start({ X = x, PAN = PAN, ramka = ramka, okienko = okienko, karta = karta, kartaRzeczy = kartaRzeczy, szerRzeczy = szerRzeczy, nie = nie, dobrze = function(t, p) dobrze(t, p or PAN.targ) end, wpadlo = Pa.wpadlo, odznacz = function() wybrany = nil end, zaznacz = function(s) wybrany = s end, ulozone = ulozone,
 			mignij = function(p, s) table.insert(blyski, { p = p, s = s, w = 0, k = cZOL }) end, miejsce = miejsce, rzecz = rzecz, strona = strona, kartaKupna = kartaKupna, glowa = Pa.glowa })
 	end
 	Ks.start({ X = x, PAN = PAN, ramka = ramka, okienko = okienko, karta = karta, kreska = kreska, blad = function(t) blad = { t = t, w = 0 } end, ulozone = ulozone })

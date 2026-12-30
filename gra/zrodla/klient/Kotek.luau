@@ -169,7 +169,8 @@ end
 local PUSTY = {}
 local STROJ = { t = TE, n = NB, b = BR, pel = RE } -- zwykłe ubranie: kamizelka, portki, buty, peleryna z kołnierzem
 -- wy = co ma na sobie; inne koty mają też fut (futerko), stroj, glowa i tulow (funkcje dokładające klocki: czapka, fartuch)
-function K.rysuj(st, rot, wy, k)
+-- bezC = bez cienia pod łapami
+function K.rysuj(st, rot, wy, k, bezC)
 	local p = st.p
 	k = k or K.k
 	wy = wy or PUSTY
@@ -245,9 +246,9 @@ function K.rysuj(st, rot, wy, k)
 	if wy.glowa then wy.glowa(h, p) end
 	local he = wy.helm
 	if he then
-		h:m(0, .1, 7.5, 14.9, 12.9, 4.6, he.a) h:m(0, -.1, 7.1, 15.6, 13.6, 1.5, he.b) h:m(0, 0, 11.9, 2.2, 9.4, 2, RE)
+		h:m(0, .1, 7.5, 14.9, 12.9, 4.6, he.a) h:m(0, -.1, 7.1, 15.6, 13.6, 1.5, he.b) if he.pio then h:at(.72, .1, .86, 0, 1, 24, 16):m(0, 0, 0, 1.2, 3, 9, PAL.papier) else h:m(0, 0, 11.9, 2.2, 9.4, 2, he.kita or RE) end
 		for q = -1, 1, 2 do h:m(q * 7.2, 1.6, 1.4, .9, 7.4, 6, he.a) end
 	end
-	return R.duszek(o, { prog = .42 * k, sq = p.sq, r0 = 70, r1 = 312 })
+	return R.duszek(o, { prog = .42 * k, sq = p.sq, r0 = 70, r1 = 312, cien = not bezC })
 end
 return K

@@ -63,7 +63,6 @@ local function jedz(n)
 	local p = PAN.mapa
 	if p.jazda or n == O.gdzie then return end
 	p.jazda, p.cel = 0, n
-	X.dzwiek("kroki")
 end
 function Ma.wcisk(s, prawy)
 	if PAN.mapa.jazda then return true end
@@ -93,7 +92,7 @@ function Ma.rys(p)
 		local a = i * pi / 2
 		for t = 0, wr do local sz = floor((1 - t / wr) * 4) local x, y = wx + floor(sin(a) * t + .5), wy - floor(cos(a) * t + .5) if i % 2 == 0 then O.pkt(x - sz, y, sz, 1, cDR) O.pkt(x, y, sz + 1, 1, SYL) else O.pkt(x, y - sz, 1, sz, SYL) O.pkt(x, y, 1, sz + 1, cDR) end end
 	end
-	O.owal(wx - 4, wy - 4, 9, 9, 3, cDR) O.owal(wx - 2, wy - 2, 5, 5, 3, KREM) O.napisSr("N", wx + 1, wy - wr - 8, cDR, 1)
+	O.owal(wx - 4, wy - 4, 9, 9, 3, cDR) O.owal(wx - 2, wy - 2, 5, 5, 3, KREM) O.tekst("N", wx + 1, wy - wr - 13, cDR, 1)
 	-- ścieżki ze śladów łapek
 	for _, n in KOL do
 		local k = Ma.KRAJ[n]
@@ -145,6 +144,7 @@ function Ma.zywe(p, px, py, czas, dt)
 		local dal = Ma.KRAJ[p.cel].z == O.gdzie
 		if dal then x, y = droga(p, a, b, u) else x, y = droga(p, b, a, 1 - u) end
 		y -= 8 sk = abs(sin(p.jazda * 16)) * 9
+		local h = floor(p.jazda * 16 / pi) if p.hop ~= h then p.hop = h X.dzwiek("krok", 2, 1, .05) end
 		if p.jazda > JAZDA + .12 then local n = p.cel p.jazda, p.cel = nil, nil X.podroz(n) end
 	end
 	x, y = floor(px + x), floor(py + y - sk)

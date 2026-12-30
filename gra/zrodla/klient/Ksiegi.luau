@@ -360,6 +360,7 @@ local function ucz()
 	local p = PAN.tom
 	local s for _, q in p.st do if q.typ == "uk" and Ks.umie(q) == id then s = q end end
 	local co, _, j = Um.ucz(ksi.nr, id)
+	if co then require(script.Parent.Questy).zdarzenie("tom") end
 	if not co then X.dzwiek("nie") return end
 	ksi.etap = "nauka" p.otw = false
 	X.dzwiek("zaciska") X.dzwiek("kartka")

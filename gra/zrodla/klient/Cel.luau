@@ -39,6 +39,8 @@ function Ce.trafiony(w, przed, czas, dot)
 	if not dot then q.tg = czas end
 end
 
+function Ce.ukryj() q = nil end
+
 local M = 12 -- miejsce po bokach paska na ramkę i romby
 -- lewo, prawo = wolny kawałek góry ekranu; lewoZ, prawoZ = to samo dla zawieszki pod paskiem, która sięga niżej, między serca a przyciski
 function Ce.rysuj(dt, czas, lewo, prawo, lewoZ, prawoZ)

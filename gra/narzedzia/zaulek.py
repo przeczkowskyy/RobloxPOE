@@ -230,16 +230,33 @@ pudlo(-15.7,8.9,0,2.2,1.9,1.5); pudlo(-15.5,8.9,1.5,1.5,1.4,1.1,8); pudlo(-13.3,
 skrzynia(5.4,9.6,0); skrzynia(3.6,9.9,0,1.2); opona(-10.6,9.7); opona(-10.6,9.7,.5); beczka(-13.1,8.); doniczka(-.1,10.1,.8)
 beczka(13.9,-10.6,'ceglac'); beczka(12.2,-10.9); skrzynia(14,-8.4,0); worek(8.1,12.8,.8); doniczka(13.9,20.4); doniczka(8.2,21.2,.9)
 pudlo(14,1.2,0,1.5,1.7,1.); pudlo(14,1.2,1.,1.1,1.2,.8,12)
-for x,y in((-9,-11.3),(-3.2,-11.2),(4.4,-11.4),(7.8,15.6),(14.4,5.4),(14.3,13.7),(-7.6,10.6),(14.4,-3.8),(-12.2,-11.3),(7.7,18.6)): kepka(x,y)
-# stragan sklepikarza: jeden duży karton, na nim leży towar
-def stragan(x,y):
+for x,y in((-9,-11.3),(-3.2,-11.2),(4.4,-11.4),(7.8,15.6),(14.3,13.7),(-7.6,10.6),(14.4,-3.8),(-12.2,-11.3),(7.7,18.6)): kepka(x,y)
+LIT=dict(G='###|#..|#.#|#.#|###',O='###|#.#|#.#|#.#|###',T='###|.#.|.#.|.#.|.#.',A='.#.|#.#|###|#.#|#.#',D='##.|#.#|#.#|#.#|##.',V='#.#|#.#|#.#|#.#|.#.',E='###|#..|##.|#..|###',N='#.#|###|###|#.#|#.#',U='#.#|#.#|#.#|#.#|###',R='##.|#.#|##.|#.#|#.#',S='###|#..|###|..#|###',H='#.#|#.#|###|#.#|#.#',P='###|#.#|###|#..|#..')
+def napis(t,x,y,z,k,kol='papier',kind='glow',g=.1):   # litery z klocków na ścianie patrzącej na -y
+    n=len(t)*4-1
+    for i,ch in enumerate(t):
+        if ch!=' ':
+            for r,row in enumerate(LIT[ch].split('|')):
+                for q,c in enumerate(row):
+                    if c=='#': b(x+(i*4+q-n/2+.5)*k,y,z+(4-r)*k,k+.01,g,k+.01,kol,kind)
+# lada sklepikarza: dwa kartony obok siebie, na nich tekturowy blat z towarem; sklepikarz stoi za nią
+def lada(x,y):
     obj()
     with at(x,y):
-        b(0,0,0,6.6,2.6,1.,'karton'); b(0,0,1.,6.6,2.6,.05,'kartonj'); b(-3.32,0,.3,.04,1.,.4,'kartonc'); b(3.32,0,.3,.04,1.1,.4,'kartonc')
-        for q in(-1.65,1.65): b(q,-1.32,0,.34,.04,1.,'kartonj'); b(q,0,1.05,.34,2.6,.02,'karton')
-        for q in(-1,1): b(q*1.1,-1.33,.36,.5,.04,.34,'kartonc')
-stragan(-6.4,7.7); skrzynia(-11.7,7.2,0,1.3); pudlo(-1.6,8.4,0,1.3,1.2,1.,0,True)
-# żarówki na sznurku nad straganem
+        for q in(-1,1):
+            b(q*1.66,0,0,3.26,1.7,1.4,'karton'); b(q*3.31,0,.35,.04,.8,.4,'kartonc'); b(q*2.72,-.87,0,.32,.04,1.4,'kartonj')
+        b(0,0,1.4,7.1,2.15,.17,'kartonj')
+        for q in(-2.72,2.72): b(q,0,1.57,.32,2.15,.02,'karton')
+        b(0,-.89,.14,4.1,.07,1.14,'papier')
+    obj(.3); cien(False); napis('SHOP',x,y-.94,.3,.17,'czerc','plain',.03); cien(True)
+lada(-6.4,7.35); skrzynia(-11.7,7.2,0,1.3); pudlo(-1.6,8.4,0,1.3,1.2,1.,0,True)
+# tablica z zadaniami na bocznej ścianie, tuż przed wyjściem na ulicę
+cien('mur'); obj(); UT=14.2
+AB.p(UT,1.2,3.5,2.35,.16,'pien',od=.32); AB.p(UT,1.36,3.18,2.03,.05,'kartonc',od=.48)
+for u,z,w,h,c in((-1.02,1.62,.86,1.05,'papier'),(-1.,2.75,.7,.5,'krem'),(-.02,1.52,.88,1.6,'papier'),(1.02,2.2,.82,1.,'krem'),(1.,1.5,.72,.55,'papier')): AB.p(UT+u,z,w,h,.03,c,od=.53)
+for u,z,w,h,c in((-.02,2.02,.2,.72,'czerc'),(-.02,1.7,.2,.2,'czerc'),(-.02,2.98,.16,.16,'tusz'),(-1.02,2.52,.14,.14,'tusz'),(1.02,3.05,.14,.14,'tusz')): AB.p(UT+u,z,w,h,.03,c,od=.56)
+for u,z,w in((-1.02,2.3,.56),(-1.08,2.08,.44),(-1.02,1.86,.56),(1.02,2.8,.54),(.96,2.58,.42)): AB.p(UT+u,z,w,.08,.02,'szary',od=.56)
+# żarówki na sznurku nad ladą
 cien('mur'); obj()
 for i in range(12):
     x=-13.6+i*.98; z=6.6-1.1*math.sin(i/11*math.pi); b(x,YB-.55,z+.42,1.02,.09,.09,'latarnia'); b(x,YB-.55,z,.34,.34,.4,'swiatlo','glow')
@@ -286,22 +303,14 @@ for i in range(8):
     a=i*math.pi/4; b(FX+1.25*math.cos(a),FY+1.25*math.sin(a),0,.62,.62,.36,los(['skala','skalaj']))
 b(FX,FY,0,1.7,.4,.3,'pien'); b(FX,FY,.1,.4,1.7,.3,'skrzynia')
 # lampy
-latarnia(XR-1.,8.8,-1,0); latarnia(17.6,YS+1.,0,1); latarnia(1.2,YS+1.6,0,1); latarnia(33.5,YS+1.,0,1); latarnia(28.6,YD-1.6,0,-1); latarnia(8.4,YD-1.6,0,-1)
+latarnia(XR-1.,5.6,-1,0); latarnia(17.6,YS+1.,0,1); latarnia(1.2,YS+1.6,0,1); latarnia(33.5,YS+1.,0,1); latarnia(28.6,YD-1.6,0,-1); latarnia(8.4,YD-1.6,0,-1)
 drzewko(16.4,YD-1.3); drzewko(23.4,YS+1.3,2.4,1.5); drzewko(33.4,YD-1.3,2.5,1.6)
 obj(); b(20.4,YS+1.9,.12,.8,.8,1.,'czerc'); b(20.4,YS+1.9,1.1,.55,.55,.35,'czerc'); b(20.4,YS+1.9,.6,1.15,.36,.36,'czerc')
 # ---------- brama z napisem ----------
-LIT=dict(G='###|#..|#.#|#.#|###',O='###|#.#|#.#|#.#|###',T='###|.#.|.#.|.#.|.#.',A='.#.|#.#|###|#.#|#.#',D='##.|#.#|#.#|#.#|##.',V='#.#|#.#|#.#|#.#|.#.',E='###|#..|##.|#..|###',N='#.#|###|###|#.#|#.#',U='#.#|#.#|#.#|#.#|###',R='##.|#.#|##.|#.#|#.#')
 obj(); YG=YS-.7; cx=(XA+XR)/2
 for x in(XA+.75,XR-.75): b(x,YG,0,.9,.9,.5,'latarnia'); b(x,YG,.5,.55,.55,7.3,'pien'); b(x,YG,7.8,.8,.8,.25,'wieko')
 YT=YG-.5; b(cx,YT,4.3,8.3,.3,1.9,'skrzynia'); b(cx,YT,4.1,8.5,.4,.22,'wieko'); b(cx,YT,6.1,8.5,.4,.22,'wieko'); b(cx,YT,6.3,5.2,.3,1.5,'skrzynia'); b(cx,YT,7.7,5.4,.4,.22,'wieko')
-def napis(t,x,z,k):
-    n=len(t)*4-1
-    for i,ch in enumerate(t):
-        if ch!=' ':
-            for r,row in enumerate(LIT[ch].split('|')):
-                for q,c in enumerate(row):
-                    if c=='#': b(x+(i*4+q-n/2+.5)*k,YT-.2,z+(4-r)*k,k+.01,.1,k+.01,'papier','glow')
-obj(.3); napis('ADVENTURE',cx,4.62,.2222); napis('GO TO',cx,6.56,.2)
+obj(.3); napis('ADVENTURE',cx,YT-.2,4.62,.2222); napis('GO TO',cx,YT-.2,6.56,.2)
 # ---------- kolizje ----------
 kolizje()
 def zl(x0,y0,x1,y1,w=1): zam(x0+PX,y0+PY,x1+PX,y1+PY,w)
@@ -310,4 +319,5 @@ for j in range(N):
         x,y=(i+.5)/2-85-PX,(j+.5)/2-85-PY
         if not(XL+.6<x<XR-.55 and YF+.5<y<YB-.7 or XA+.7<x<XR-.55 and YB-1<y<JZ0-1.2): B[j,i]=2
 zl(FX-1.7,FY-1.7,FX+1.7,FY+1.7); zl(FX-2.9,FY+1.3,FX-.9,FY+3.3)      # ognisko, zaklinacz
-renderuj(MW,MH,zs=48,cienie=[[XL+PX,XL+2.3+PX,YF+PY,YB+PY],[XA+PX,XA+2.3+PX,YB+PY,YS+PY]],fuga='cien',pocz=[PX,PY],swiatla=[[FX+PX,FY+PY,5.2],[XR-2.4+PX,8.8+PY,4.],[-1.6+PX,YB-1.6+PY,3.4],[-6.4+PX,YB-2.6+PY,5.4],[17.6+PX,YS+2.4+PY,3.6]])
+zl(-10.4,6.6,-2.6,YB)                                                  # za ladę wchodzi tylko sklepikarz
+renderuj(MW,MH,zs=48,cienie=[[XL+PX,XL+2.3+PX,YF+PY,YB+PY],[XA+PX,XA+2.3+PX,YB+PY,YS+PY]],fuga='cien',pocz=[PX,PY],swiatla=[[FX+PX,FY+PY,5.2],[XR-2.4+PX,5.6+PY,4.],[-1.6+PX,YB-1.6+PY,3.4],[-6.4+PX,YB-2.6+PY,5.4],[17.6+PX,YS+2.4+PY,3.6]])

@@ -4,6 +4,7 @@
 local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
 local Rz, Po, Um = require(script.Parent.Rzeczy), require(script.Parent.Postac), require(script.Parent.Umiejetnosci)
+local Qu = require(script.Parent.Questy)
 local Lu = { lista = {} }
 local floor, sin, cos, abs, min, max, pi = math.floor, math.sin, math.cos, math.abs, math.min, math.max, math.pi
 local g = Random.new()
@@ -55,7 +56,7 @@ local function bierz(l)
 		if not jest then t = `{Rz.nazwa(it)} x{przed - it.ile}` end -- na stos weszła tylko część
 		local q = J[it.jak]
 		if it.tom then Um.wLocie += 1 elseif jest and (not przed or it.ile > 0) then it.leci = true end
-		table.insert(loty, { it = it, jak = it.jak, ik = Rz.ikona(it), t = 0, nap = t, x = l.x, y = l.y, tw = l.tw, th = l.th, tx = l.tx, ty = l.ty, dx = l.ex, dy = l.ey })
+		table.insert(loty, { it = it, swoje = l.rzut, jak = it.jak, ik = Rz.ikona(it), t = 0, nap = t, x = l.x, y = l.y, tw = l.tw, th = l.th, tx = l.tx, ty = l.ty, dx = l.ex, dy = l.ey })
 		G.dzwiek("rzut", .55, 1.35)
 		for n = 1, 6 + q.il // 2 do G.kostka(l.x, l.y, .4, q.tecza and Rz.TECZA[n % 5 + 1] or n % 2 == 0 and q.a or q.b, 3, .2) end
 		G.krag(l.x, l.y, .9, .25, q.cb, true)
@@ -104,6 +105,14 @@ end
 local ide = nil
 function Lu.stoj() ide = nil end
 function Lu.cel() return ide and ide.l end
+-- dojście do kogoś albo czegoś na planszy: x, y = dokąd, zas = jak blisko, gdy = co zrobić na miejscu
+function Lu.dojdz(o)
+	local pr = prosto(o.x, o.y)
+	local tr = not pr and trasa(o.x, o.y) or nil
+	if not pr and not tr then G.dzwiek("nie") G.nagroda("CAN'T REACH", kot.x, kot.y, 3.6, JAKC[1], 2, 0) return end
+	ide = { l = o, tr = tr, t = 0, nd = 1e9, st = 0 }
+	G.dzwiek("klik", .7)
+end
 -- kliknięta tabliczka: z bliska rzecz od razu leci do plecaka, z daleka kotek najpierw podchodzi
 function Lu.idz(l)
 	local it = l.it
@@ -123,10 +132,11 @@ end
 function Lu.kierunek(dt)
 	if not ide then return nil end
 	local l = ide.l
-	if not table.find(Lu.lista, l) then ide = nil return nil end
+	if not l.gdy and not table.find(Lu.lista, l) then ide = nil return nil end
 	local dx, dy = l.x - kot.x, l.y - kot.y
 	local d = math.sqrt(dx * dx + dy * dy)
-	if d < 2.6 then
+	if l.gdy and d < l.zas then ide = nil l.gdy() return nil end
+	if not l.gdy and d < 2.6 then
 		if bierz(l) then table.remove(Lu.lista, table.find(Lu.lista, l)) end
 		ide = nil
 		return nil
@@ -268,6 +278,16 @@ end
 -- ---------- lot do plecaka ----------
 local HOP = .2 -- tyle trwa podskok znad ziemi
 local function w4(p, a, b, d) local r = 1 - p return r * r * a + 2 * r * p * b + p * p * d end
+local function doszlo(l)
+	local q = J[l.jak]
+	if l.it.tom then Um.wLocie -= 1 Um.wersja += 1 elseif l.it.leci then l.it.leci = nil Po.wersja += 1 end
+	G.dzwiek("wez")
+	if q.il > 0 then G.dzwiek(q.dz, .4, 1.3) end
+	G.wpadlo(l.it, l.nap, l.jak)
+	if not l.swoje then Qu.zdarzenie("lup") end -- wyrzucone i podniesione z powrotem się nie liczy
+end
+-- przejście do innego miejsca: co było w locie, od razu jest w plecaku
+function Lu.dokoncz() for _, l in loty do doszlo(l) end table.clear(loty) end
 function Lu.lot(ekran, dt, czas)
 	for i = #loty, 1, -1 do
 		local l = loty[i]
@@ -305,10 +325,7 @@ function Lu.lot(ekran, dt, czas)
 			if p > .72 then O.ikonaSk(l.ik, x, y, 1 - (p - .72) / .28 * .5) else O.ikonaSr(l.ik, x, y) end
 			if p >= 1 then
 				table.remove(loty, i)
-				if l.it.tom then Um.wLocie -= 1 Um.wersja += 1 elseif l.it.leci then l.it.leci = nil Po.wersja += 1 end
-				G.dzwiek("wez")
-				if q.il > 0 then G.dzwiek(q.dz, .4, 1.3) end
-				G.wpadlo(l.it, l.nap, l.jak)
+				doszlo(l)
 			end
 		end
 	end

@@ -31,34 +31,69 @@ class I:
     def kres(s,m): s.c[m&s.a]=INK
     def gotowe(s):
         o=np.zeros((s.h,s.w,4),np.uint8);k=dil(s.a,2);o[k]=[*INK,255];o[s.a,:3]=np.clip(s.c[s.a],0,255);return o
-def miecz(s,kat,sk,dlugi):
+# ksz = odmiana: None zwykły, 'lekki' (rapier albo smukły długi miecz), 'ogien', 'zimno', 'blysk'
+OPR={None:('skora','zloto'),'lekki':('kamizelka','zloto'),'ogien':('czerc','ogienj'),'zimno':('niebc','stalj'),'blysk':('fioletc','mapaj')}
+def miecz(s,kat,sk,dlugi,ksz=None):
     # u w poprzek, v wzdłuż (0 = głowica); środek ikony = środek miecza
-    L=(54 if dlugi else 43);a=np.radians(kat);cx,cy=s.w/2,s.h/2
+    L=(55 if dlugi and ksz else 54 if dlugi else 46 if ksz=='lekki' else 39 if ksz else 43);a=np.radians(kat);cx,cy=s.w/2,s.h/2
     s.t=lambda u,v:(cx+(u*np.cos(a)+(v-L/2)*np.sin(a))*sk,cy+(u*np.sin(a)-(v-L/2)*np.cos(a))*sk)
-    g=16 if dlugi else 12;b=4.3 if dlugi else 3.6;k='stalj' if dlugi else 'papier'
-    s.cz(s.pol([(-b,g),(b,g),(b,L-6),(0,L),(-b,L-6)]),k)
-    s.cz(s.pol([(0,g),(b,g),(b,L-6),(0,L)]),'stal',1,0)
-    if dlugi: s.cz(s.pol([(-1.1,g),(1.1,g),(1.1,L-13),(0,L-10),(-1.1,L-13)]),'niebc',1,0)
-    s.cz(s.pol([(-1.9,3),(1.9,3),(1.9,g),(-1.9,g)]),'czerc' if dlugi else 'skora',1)
-    for v in range(5,g-1,3): s.cz(s.pol([(-1.9,v),(1.9,v+1),(1.9,v+2),(-1.9,v+1)]),'skoraj',1,0)
+    g=16 if dlugi else 12;b=4.3 if dlugi else 3.6;k='stalj' if dlugi else 'papier';rek,jel=OPR[ksz]
+    if ksz: g=17 if dlugi else 11;b=3.7 if dlugi else 4.1
+    d=L-g
+    if dlugi and not ksz: rek='czerc'
+    if ksz=='ogien': # falujące ostrze jak płomień
+        f=lambda r:[(-b*r*x,g+d*y) for x,y in((.8,0),(1.25,.16),(.75,.3),(1.2,.46),(.6,.6),(.95,.74),(.3,.88))]+[(0,g+d*(.55+.45*r))]+[(b*r*x,g+d*y) for x,y in((.95,.8),(.5,.66),(1.15,.53),(.7,.38),(1.25,.23),(.8,.08),(.8,0))]
+        s.cz(s.pol(f(1.12)),'ogien');s.cz(s.pol([(u,g+(v-g)*.84) for u,v in f(.56)]),'ogienj',1,0);s.cz(s.pol([(-.8,g),(.8,g),(0,g+d*.55)]),'blyskj',1,0)
+    elif ksz=='zimno': # kryształ z odłamkami przy jelcu
+        for q in(-1,1): s.cz(s.pol([(q*2,g),(q*(b+4.4),g+9.6),(q*(b+.6),g+2)]),'zimno',1)
+        s.cz(s.pol([(-b*.8,g),(-b*1.35,g+d*.34),(-b*.8,g+d*.5),(-b*.95,g+d*.68),(0,L+1),(b*.7,g+d*.8),(b*.95,g+d*.56),(b*1.35,g+d*.24),(b*.8,g)]),'zimnoj')
+        s.cz(s.pol([(.4,g),(0,L),(b*.7,g+d*.8),(b*.95,g+d*.56),(b*1.35,g+d*.24),(b*.8,g)]),'zimno',1,0);s.cz(s.pol([(-b*.6,g+2),(-b*.9,g+d*.32),(-b*.2,g+d*.42)]),'papier',1,0)
+    elif ksz=='blysk': # ostrze załamane jak piorun
+        # dwa (w długim trzy) klocki ostrza przesunięte względem siebie, na końcu ostry czubek
+        n=3 if dlugi else 2;h=d*.74/n;X=lambda i:(1.5 if i%2 else -1.5)
+        lw=[];pr=[]
+        for i in range(n): lw+=[(X(i)-b*.8,g+i*h+(1.6 if i else 0)),(X(i)-b*.8,g+i*h+h+(1.6 if X(i)<0 else -1.2))];pr+=[(X(i)+b*.8,g+i*h+(0 if not i else 1.6 if X(i)>0 else -1.2)),(X(i)+b*.8,g+i*h+h-(1.2 if X(i)>0 else -1.6))]
+        k0=X(n-1);s.cz(s.pol(lw+[(-k0*.6,L+1)]+pr[::-1]),'blysk')
+        s.cz(s.pol([(X(i)-b*.35-.7*(j%2),g+i*h+j*h*.9) for i in range(n) for j in(0,1)]+[(-k0*.3,L-5)]+[(X(i)+b*.25,g+i*h+j*h*.9) for i in range(n-1,-1,-1) for j in(1,0)]),'papier',1,0)
+    elif ksz: # smukłe ostrze
+        b=2.9 if dlugi else 2.1;s.cz(s.pol([(-b,g),(b,g),(b,L-8),(0,L),(-b,L-8)]),'papier');s.cz(s.pol([(0,g),(b,g),(b,L-8),(0,L)]),'stalj',1,0)
+        if dlugi: s.cz(s.pol([(-.9,g),(.9,g),(.9,L-20),(0,L-17),(-.9,L-20)]),'ziel',1,0)
+    else:
+        s.cz(s.pol([(-b,g),(b,g),(b,L-6),(0,L),(-b,L-6)]),k)
+        s.cz(s.pol([(0,g),(b,g),(b,L-6),(0,L)]),'stal',1,0)
+        if dlugi: s.cz(s.pol([(-1.1,g),(1.1,g),(1.1,L-13),(0,L-10),(-1.1,L-13)]),'niebc',1,0)
+    s.cz(s.pol([(-1.9,3),(1.9,3),(1.9,g),(-1.9,g)]),rek,1)
+    for v in range(5,g-1,3): s.cz(s.pol([(-1.9,v),(1.9,v+1),(1.9,v+2),(-1.9,v+1)]),'skoraj' if not ksz else jel,1,0)
     w=9.5 if dlugi else 7
-    s.cz(s.pol([(-w,g-1.6),(w,g-1.6),(w,g+1.8),(-w,g+1.8)]),'zloto')
-    if dlugi:
-        for q in(-1,1): s.cz(s.el(q*w,g+.4,2.4,2.8),'zlotoc')
-    s.cz(s.el(0,2,2.9,2.9),'zloto');s.t=None
+    if ksz=='lekki' and not dlugi: # kosz rapiera i kabłąk
+        s.cz(linia(s,5.6,g-1,4.8,4,1.9),'zloto',1);s.cz(linia(s,4.8,4.4,0,1.6,1.9),'zloto',1);s.cz(s.pol([(-7.4,g+1.6),(7.4,g+1.6),(4.6,g-3.2),(-4.6,g-3.2)]),'zloto');s.cz(s.el(0,g-.8,1.4,1.4),'ziel',1,0)
+    elif ksz=='lekki': # jelec ze skrzydeł
+        for q in(-1,1):
+            for i in(0,1,2): s.cz(s.pol([(q*1.5,g-2+i*1.4),(q*(11.4-i*2.4),g+3+i*3),(q*(8-i*1.6),g-1.6+i*2.4)]),('stalj','papier','papier')[i],1)
+        s.cz(s.el(0,g,2.6,2.6),'zloto')
+    elif ksz=='ogien':
+        for q in(-1,1): s.cz(s.pol([(0,g-1.8),(q*(w-1),g-1.8),(q*(w+1.6),g+5),(q*(w-3),g+1.8),(0,g+1.8)]),'ogienc',1)
+        s.cz(s.el(0,g,2.6,2.6),'ogienj')
+    else:
+        s.cz(s.pol([(-w,g-1.6),(w,g-1.6),(w,g+1.8),(-w,g+1.8)]),jel)
+        if dlugi or ksz:
+            for q in(-1,1): s.cz(s.el(q*w,g+.4,2.4,2.8),'zlotoc' if not ksz else 'zimno' if ksz=='zimno' else 'blysk')
+    s.cz(s.el(0,2,2.9,2.9),jel if ksz!='blysk' else 'blysk');s.t=None
+KROJ=(('skora','skoraj'),('stal','stalj'),('zielc','skoraj'),('czerc','zloto'))
 def tarcza(s,zel,sk=1.):
     cx,cy=s.w/2,s.h/2;q=lambda r:[(cx+x*sk*r,cy+y*sk*r) for x,y in[(-15,-17),(0,-19),(15,-17),(15,2),(11,11),(0,19),(-11,11),(-15,2)]]
-    s.cz(s.pol(q(1)),'stal' if zel else 'skoraj');m=s.cz(s.pol(q(.78)),'nieb' if zel else 'skora')
+    ram,pol=(('skoraj','skora'),('stal','nieb'),('skora','zielc'),('zloto','czerc'))[zel];od,zel=zel,zel%2
+    s.cz(s.pol(q(1)),ram);m=s.cz(s.pol(q(.78)),pol)
     if zel:
-        s.cz(m&s.pr(cx-2*sk,0,4*sk,99),'stalj',1,0);s.cz(m&s.pr(0,cy-7*sk,99,4*sk),'stalj',1,0)
+        s.cz(m&s.pr(cx-2*sk,0,4*sk,99),'stalj' if od==1 else 'papier',1,0);s.cz(m&s.pr(0,cy-7*sk,99,4*sk),'stalj' if od==1 else 'papier',1,0)
     else:
         for x in(-6,0,6): s.kres(m&s.pr(cx+x*sk-.5,0,1,199))
     s.cz(s.el(cx,cy-5*sk,5*sk,5*sk),'zloto');s.cz(s.el(cx,cy-5*sk,1.8*sk,1.8*sk),'zlotoc',1,0)
     for x,y in((-12,-14),(12,-14),(-12,1),(12,1),(0,15)): s.cz(s.el(cx+x*sk,cy+y*sk,1.2,1.2),'papier' if zel else 'zloto',1,0)
 def helm(s,zel):
-    a,b=('stal','stalj') if zel else ('skora','skoraj')
+    a,b=KROJ[zel];od,zel=zel,zel%2
     if zel:
-        s.cz(s.pol([(20,2),(24,2),(27,5),(27,14),(17,14),(17,5)]),'czer')
+        s.cz(s.pol([(20,2),(24,2),(27,5),(27,14),(17,14),(17,5)]),'czer' if od==1 else 'papier')
         m=s.cz(s.el(22,22,16,16)&(s.y<24)|s.pol([(6,22),(38,22),(37,37),(29,42),(15,42),(7,37)]),a)
         s.cz(s.pol([(5,20),(39,20),(39,25),(5,25)]),b)
         s.cz(s.pol([(11,27),(33,27),(33,31),(24.5,31),(24.5,40),(19.5,40),(19.5,31),(11,31)]),'tusz',1,0)
@@ -69,9 +104,10 @@ def helm(s,zel):
         s.cz(s.el(22,22,17,17)&(s.y<24),a);s.cz(s.pr(4,20,36,6),b);s.kres(s.pr(21.5,6,1,14))
         for x in range(8,38,5): s.cz(s.el(x+.5,23,1.1,1.1),'skora',1,0)
         s.cz(s.el(22,6,3,3),'zloto')
+        if od==2: s.cz(s.pol([(33,21),(43,3),(36,5),(29,17)]),'papier');s.cz(linia(s,32,20,40,6,1.2),'czer',1,0)
         for q in(-1,1): s.cz(s.el(22+q*13,37,1.7,1.7),'zloto',1)
 def zbroja(s,zel):
-    a,b=('stal','stalj') if zel else ('skora','skoraj')
+    a,b=KROJ[zel];od,zel=zel,zel%2
     s.cz(s.pol([(12,6),(17,6),(22,11),(27,6),(32,6),(34,18),(32,26),(34,40),(10,40),(12,26),(10,18)]),a)
     for q in(-1,1): s.cz(s.pol([(22+q*9,4),(22+q*15,5),(22+q*19,10),(22+q*19,18),(22+q*12,17)]),b)
     if zel:
@@ -84,14 +120,14 @@ def zbroja(s,zel):
     s.cz(s.pr(10,33.5 if not zel else 36,24,4),b if not zel else 'skora')
     if not zel: s.cz(s.pr(19.5,32.5,5,6),'zloto')
 def spodnie(s,zel):
-    a,b=('stal','stalj') if zel else ('skora','skoraj')
+    a,b=KROJ[zel];od,zel=zel,zel%2
     for q in(-1,1): s.cz(s.pol([(22,10),(22+q*12,9),(22+q*14,40),(22+q*3,40),(22+q*.6,20)]),a)
     for q in(-1,1):
         if zel: s.cz(s.el(22+q*8.4,26,4.4,4.4),b);s.cz(s.pol([(22+q*4,33),(22+q*13.6,33),(22+q*13.8,36),(22+q*4,36)]),b,1)
         else: s.cz(s.pol([(22+q*3,35.5),(22+q*13.8,35.5),(22+q*14,40),(22+q*3,40)]),b);s.kres(s.pol([(22+q*10,12),(22+q*11,12),(22+q*11.6,35),(22+q*10.6,35)]))
     s.cz(s.pr(9,4,26,6.5),b if zel else 'skoraj');s.cz(s.pr(19,3.4,6,7.6),'zloto');s.cz(s.pr(20.8,5.6,2.4,3.2),'tusz',1,0)
 def rece(s,zel):
-    a,b=('stal','stalj') if zel else ('skora','skoraj')
+    a,b=KROJ[zel];od,zel=zel,zel%2
     for ox,oy,q in((30.5,3,1),(13.5,6,-1)):
         # palce, dłoń, kciuk, mankiet
         X=lambda x:ox+q*x
@@ -101,7 +137,7 @@ def rece(s,zel):
         if zel: s.cz(s.pr(min(X(-7.5),X(6)),oy+10,13.5,3),b,1)
         s.cz(s.pol([(X(-7.6),oy+21),(X(6),oy+21),(X(8),oy+34),(X(-10),oy+34)]),b);s.cz(s.pol([(X(-8.2),oy+25.5),(X(6.6),oy+25.5),(X(7),oy+28),(X(-8.8),oy+28)]),'zloto' if zel else 'skora',1,0)
 def buty(s,zel):
-    a,b=('stal','stalj') if zel else ('skora','skoraj')
+    a,b=KROJ[zel];od,zel=zel,zel%2
     for ox,oy in((16,3),(2,7)):
         s.cz(s.pol([(ox+3,oy),(ox+14,oy),(ox+14,oy+17),(ox+22,oy+20),(ox+25,oy+25),(ox+25,oy+30),(ox+3,oy+30)]),a)
         s.cz(s.pol([(ox+1.5,oy-.5),(ox+15.5,oy-.5),(ox+15.5,oy+5),(ox+1.5,oy+5)]),b)
@@ -157,21 +193,40 @@ def strzala(s,x0,y0,x1,y1,k='papier',g=2.,gr=1.):
     s.cz(s.pol([P_(0,-g/2),P_(d-5*gr,-g/2),P_(d-5*gr,g/2),P_(0,g/2)]),'skoraj',1)
     for q in(-1,1): s.cz(s.pol([P_(0,q*g/2),P_(6*gr,q*g/2),P_(4*gr,q*3.6*gr),P_(-2.4*gr,q*3.6*gr)]),'czer',1)
     s.cz(s.pol([P_(d-7*gr,-3.9*gr),P_(d+1,0),P_(d-7*gr,3.9*gr),P_(d-5.4*gr,0)]),k,1)
-def luk(s,kat,sk,ze=True):
-    obrot(s,kat,sk,None if ze else s.w/2-3.8*sk)
+LUK={None:('skora','zloto','czer','papier'),'lekki':('stalj','ziel','kamizelka','papier'),'ogien':('ogienc','ogienj','tusz','ogien'),'zimno':('zimno','papier','niebc','zimnoj'),'blysk':('fioletc','blysk','blysk','blysk')}
+def luk(s,kat,sk,ze=True,ksz=None):
+    ra,ko,uch,gr=LUK[ksz];obrot(s,kat,sk,None if ze else s.w/2-3.8*sk)
     s.cz(linia(s,-3.4,-18.6,-3.4,18.6,1.1/max(1,sk*.5)),'papier',1)
+    # odmiany żywiołów mają kolce na grzbiecie, lekka ma lotki
+    E=lambda t,r=1.:(-4.5+15.5*np.cos(t)*r,21*np.sin(t)*r)
+    if ksz and ksz!='lekki':
+        for q in(-1,1):
+            for t0,dl in((.42,1.34 if ze else 1.13),(.82,1.3 if ze else 1.2)):
+                (x0,y0),(x1,y1)=E(q*(t0-.15),.95),E(q*(t0+.17),.95);x2,y2=E(q*(t0+(.26 if ksz=='ogien' else .02)),dl);s.cz(s.pol([(x0,y0),(x2,y2),(x1,y1)]),'ogienj' if ksz=='ogien' else 'zimnoj' if ksz=='zimno' else 'blysk',1)
+    if ksz=='lekki':
+        for q in(-1,1): s.cz(s.pol([E(q*.5,.96),E(q*.62,1.4 if ze else 1.2),E(q*.95,1.34 if ze else 1.24),E(q*.9,.96)]),'papier',1);s.cz(linia(s,*E(q*.62,1.),*E(q*.8,1.3 if ze else 1.17),1.1),'ziel',1,0)
     m=s.el(-4.5,0,15.5,21)&~s.el(-7.2,0,14,19.6)
-    o=s.pol([(-3.8,-30),(30,-30),(30,30),(-3.8,30)]);s.cz(m&o,'skora')
-    for q in(-1,1): s.cz(s.el(-3.2,q*19.4,1.8,1.8),'zloto',1)
-    s.cz(s.pol([(5.6,-4.4),(11.8,-4.4),(11.8,4.4),(5.6,4.4)]),'czer')
-    if ze: strzala(s,-13,0,17,0)
+    o=s.pol([(-3.8,-30),(30,-30),(30,30),(-3.8,30)]);s.cz(m&o,ra)
+    if ksz in('ogien','zimno','blysk'): s.cz(s.el(-4.5,0,13.9,20.1)&~s.el(-6.6,0,13.9,19.8)&o&s.a,{'ogien':'ogien','zimno':'zimnoj','blysk':'fiolet'}[ksz],1,0)
+    for q in(-1,1): s.cz(s.el(-3.2,q*19.4,1.8+.5*(ksz is not None),1.8+.5*(ksz is not None)),ko,1)
+    s.cz(s.pol([(5.6,-4.4),(11.8,-4.4),(11.8,4.4),(5.6,4.4)]),uch)
+    if ze: strzala(s,-13,0,17,0,gr)
     s.t=None
-def rozdzka(s,kat,sk):
-    obrot(s,kat,sk)
-    s.cz(s.pol([(-2,-19),(2,-19),(1.5,8),(-1.5,8)]),'skora')
-    for v in(-15,-11,-7): s.cz(s.pol([(-1.9,v),(1.9,v+1.4),(1.9,v+3),(-1.9,v+1.6)]),'zloto',1,0)
-    for q in(-1,1): s.cz(s.pol([(0,5),(q*5,8),(q*7,14),(q*4.6,18.4),(q*4.4,13),(q*1.4,9)]),'zlotoc')
-    s.cz(s.pol([(0,8.4),(4.2,13.4),(0,21),(-4.2,13.4)]),'fiolet');s.cz(s.pol([(0,10),(0,18.6),(-2.8,13.4)]),'fioletj',1,0);s.t=None
+ROZ={None:('skora','zloto','zlotoc'),'gwiazda':('niebc','stalj','stalj'),'ogien':('czerc','ogienj','ogienc'),'zimno':('niebj','papier','zimnoc'),'blysk':('latarnia','blysk','fioletc')}
+def rozdzka(s,kat,sk,ksz=None):
+    kij,op,ram=ROZ[ksz];obrot(s,kat,sk)
+    s.cz(s.pol([(-2,-19),(2,-19),(1.5,8),(-1.5,8)]),kij)
+    for v in(-15,-11,-7): s.cz(s.pol([(-1.9,v),(1.9,v+1.4),(1.9,v+3),(-1.9,v+1.6)]),op,1,0)
+    if ksz=='gwiazda':
+        s.cz(s.el(0,6,2.8,2.2),'stalj',1);s.cz(s.pol([(np.sin(i*np.pi/5)*(9.6 if i%2==0 else 4.4),14+np.cos(i*np.pi/5)*(9.6 if i%2==0 else 4.4)) for i in range(10)]),'zloto');s.cz(s.el(0,14,2.6,2.6),'papier',1,0);s.t=None;return
+    if ksz=='zimno':
+        for q in(-1,1): s.cz(s.pol([(q*.6,6),(q*7.4,11),(q*8.6,18),(q*3.4,13.6)]),'zimno')
+        s.cz(s.pol([(0,6),(4,12),(0,23),(-4,12)]),'zimnoj');s.cz(s.pol([(0,6),(4,12),(0,23)]),'zimno',1,0);s.cz(s.pol([(-3,12),(-.6,9),(-.6,17)]),'papier',1,0);s.t=None;return
+    for q in(-1,1): s.cz(s.pol([(0,5),(q*5,8),(q*7,14),(q*4.6,18.4),(q*4.4,13),(q*1.4,9)]),ram)
+    if ksz=='ogien': s.cz(s.pol([(0,7),(4.6,10.4),(4.8,15),(2.2,17.4),(2.6,20.4),(-.6,24),(-1.4,19.6),(-4.4,17),(-4.8,11)]),'ogien');s.cz(s.pol([(0,8.6),(2.8,11.4),(1.6,14.8),(-.4,18.6),(-2.8,13.6)]),'ogienj',1,0);s.cz(s.el(0,11.4,1.2,1.6),'blyskj',1,0)
+    elif ksz=='blysk': s.cz(s.pol([(1.6,24),(-4.6,14.6),(-1,14.8),(-2.4,7),(4.8,15.4),(1.2,15.4),(5,22.6)]),'blysk');s.cz(s.pol([(1.6,22),(-2.4,15.4),(.4,15.6)]),'papier',1,0)
+    else: s.cz(s.pol([(0,8.4),(4.2,13.4),(0,21),(-4.2,13.4)]),'fiolet');s.cz(s.pol([(0,10),(0,18.6),(-2.8,13.4)]),'fioletj',1,0)
+    s.t=None
 # ---------- znaki: rysowane w polu 24x24, w dwóch wielkościach ----------
 def plomien(s,cx=12,cy=12,r=10,a='ogien',b='ogienj'):
     q=lambda l,k:[(cx+x*r*k,cy+y*r*k+(1-k)*r*.62) for x,y in l]
@@ -522,8 +577,14 @@ def zrob():
     def n(id,f,*a): i=I();f(i,*a);m[id]=i.gotowe()
     n('miecz',miecz,45,1.12,0);n('dlugi',miecz,45,1.02,1);n('luk',luk,45,.98);n('rozdzka',rozdzka,45,1.02);n('tarczad',tarcza,0);n('tarczaz',tarcza,1)
     for k,f in(('helm',helm),('zbroja',zbroja),('spodnie',spodnie),('rece',rece),('buty',buty)): n(k+'s',f,0);n(k+'z',f,1)
+    for k,f in(('helm',helm),('zbroja',zbroja),('spodnie',spodnie),('rece',rece),('buty',buty)): n(k+'sl',f,2);n(k+'zr',f,3)
+    n('tarczadl',tarcza,2);n('tarczazr',tarcza,3)
+    # odmiany broni: przyrostek l lekka, o ogień, i lód, b błyskawica (te same nazwy co w Rzeczy.luau)
+    OD=(('l','lekki'),('o','ogien'),('i','zimno'),('b','blysk'))
+    for q,z in OD: n('miecz'+q,miecz,45,1.12 if q!='l' else 1.08,0,z);n('dlugi'+q,miecz,45,1.02,1,z);n('luk'+q,luk,45,.98,True,z);n('rozdzka'+q,rozdzka,45,1.02,'gwiazda' if q=='l' else z)
     n('pierr',pierscien,'zloto','czer');n('piers',pierscien,'stalj','nieb');n('piere',pierscien,'zloto','ziel');n('amur',amulet,'czer');n('amus',amulet,'nieb')
-    for id,f,a in(('miecz',miecz,(0,1.9,0)),('dlugi',miecz,(0,1.72,1)),('luk',luk,(0,2.5,False)),('rozdzka',rozdzka,(0,2.1)),('tarczad',tarcza,(0,1.18)),('tarczaz',tarcza,(1,1.18))): i=I(44,134);f(i,*a);d[id]=i.gotowe()
+    for id,f,a in(('miecz',miecz,(0,1.9,0)),('dlugi',miecz,(0,1.72,1)),('luk',luk,(0,2.5,False)),('rozdzka',rozdzka,(0,2.1)),('tarczad',tarcza,(0,1.18)),('tarczaz',tarcza,(1,1.18)),('tarczadl',tarcza,(2,1.18)),('tarczazr',tarcza,(3,1.18)),
+        *[(k+q,f,(*a,'gwiazda' if k=='rozdzka' and q=='l' else z)) for q,z in OD for k,f,a in(('miecz',miecz,(0,1.9,0)),('dlugi',miecz,(0,1.72,1)),('luk',luk,(0,2.5,False)),('rozdzka',rozdzka,(0,2.1)))]): i=I(44,134);f(i,*a);d[id]=i.gotowe()
     for i in(2,3,4): n(f'wl{i}',klebek,f'rzad{i}')
     n('wlt',klebek,'papier');n('wlc',klebek,'chaosc','chaos');n('igla',igla);n('kosc',kosc)
     for id in UM: m['u_'+id]=umiej(id)

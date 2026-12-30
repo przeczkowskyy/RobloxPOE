@@ -11,6 +11,8 @@ local sin, cos, pi, floor = math.sin, math.cos, math.pi, math.floor
 local function fut(n) return { a = PAL[n], p = PAL[n .. "p"], b = PAL[n .. "b"] } end
 -- drewniana chochla: trzonek w łapie, czerpak na końcu
 function MO.lyzka(w) w:m(0, 0, -1.6, 1.1, 1.1, 15, PAL.skora) w:m(0, 0, 12.6, 3, 1.6, 3.2, PAL.skoraj) end
+-- zwinięte pergaminy z zadaniami, przewiązane wstążką
+function MO.zwoj(w) w:m(0, 0, -2, 3, 3, 10, PAL.papier) w:m(0, 0, -2.4, 2.2, 2.2, .6, PAL.skoraj) w:m(0, 0, 7.8, 2.2, 2.2, .6, PAL.skoraj) w:m(0, 0, 2, 3.5, 3.5, 1.4, PAL.czer) end
 -- wy = to, co K.rysuj dostaje jako ubranie
 Ms.KOTY = {
 	sklep = { fut = fut("popiel"), stroj = { t = PAL.krem, n = PAL.portki, b = PAL.skora, szal = PAL.guzik },
@@ -33,6 +35,10 @@ Ms.KOTY = {
 	-- przy bramie: czapka listonosza i torba
 	brama = { fut = fut("bury"), stroj = { t = PAL.niebc, n = PAL.latarnia, b = PAL.skora, szal = PAL.zloto }, tulow = function(b) b:m(0, -2.9, 0, 1.4, .5, 6.6, PAL.skoraj) b:m(4.6, -.6, -1.4, 2.4, 5, 4, PAL.skora) b:m(5.7, -.6, .6, .5, 5.2, 2, PAL.skoraj) end,
 		glowa = function(h) h:m(0, .2, 10.7, 14.8, 12.8, 1.2, PAL.niebc) h:m(0, .4, 11.9, 13, 11.2, 2, PAL.nieb) h:m(0, -7.2, 10.4, 9.6, 2.8, 1, PAL.latarnia) h:m(0, -5.6, 12, 2.4, .5, 1.7, PAL.zloto) end },
+	-- rozdaje zadania: kapelusz podróżnika z piórkiem, chusta i zwój w łapie
+	quest = { fut = fut("bialy"), stroj = { t = PAL.ziel, n = PAL.skora, b = PAL.latarnia, szal = PAL.czer }, prawa = { m = "zwoj" },
+		tulow = function(b) b:m(0, -3, 0, 1.6, .5, 6.4, PAL.skora) b:m(0, -3.4, 3.4, 2.2, .5, 2.2, PAL.zloto) end,
+		glowa = function(h) h:m(3.9, -6.02, 3.3, 5, .3, 6, PAL.bialyp) h:m(0, 0, 10.6, 19, 17, 1.2, PAL.skora) h:m(0, .2, 11.8, 12.4, 10.8, 3.6, PAL.skora) h:m(0, .2, 11.8, 13, 11.4, 1.4, PAL.czer) h:m(0, .2, 15.4, 9.6, 7.6, 1, PAL.wieko) h:m(6.8, 1.5, 12.6, 1, 2.6, 5.6, PAL.zielj) h:m(6.8, 2.6, 17.4, 1, 2.2, 2, PAL.papier) end },
 	plotka1 = { fut = fut("czarny"), stroj = { t = PAL.czerc, n = PAL.latarnia, b = PAL.skora, szal = PAL.czarnyb },
 		glowa = function(h) for q = -1, 1, 2 do h:m(q * 3.9, -6.7, 8.2, 4.4, .4, .8, PAL.zloto) h:m(q * 3.9, -6.7, 3.2, 4.4, .4, .8, PAL.zloto) h:m(q * 6, -6.7, 3.2, .8, .4, 5.6, PAL.zloto) h:m(q * 1.8, -6.7, 3.2, .8, .4, 5.6, PAL.zloto) end end },
 	plotka2 = { fut = fut("popiel"), stroj = { t = PAL.skoraj, n = PAL.guzik, b = PAL.skora, szal = PAL.ziel },

@@ -165,13 +165,11 @@ local function tlo(p)
 end
 function Skr.rys(p, cs)
 	O.plat(tlo(p), 0, 0)
-	local pelne = {}
-	for i = 1, Po.otwS * Po.STRS do if Po.skrytka[i] then pelne[(i - 1) // Po.STRS + 1] = true end end
 	for _, s in p.st do
 		local sx, sy = s.x + s.w // 2, s.y + s.h // 2
 		if s.typ == "stz" then
 			local tu, zam = s.id == p.tab, s.id > Po.otwS
-			O.owal(s.x, s.y, s.w, s.h, 5, INK) O.owal(s.x + 2, s.y + 2, s.w - 4, s.h - 4, 3, tu and c(PAL.guzik) or zam and SYL or pelne[s.id] and PAP or PUSK)
+			O.owal(s.x, s.y, s.w, s.h, 5, INK) O.owal(s.x + 2, s.y + 2, s.w - 4, s.h - 4, 3, tu and c(PAL.guzik) or zam and SYL or PUSK)
 			if zam then O.napisSr(tostring(s.id), sx - 8, sy, tu and PAP or KREM, 2) O.znak("robux", sx + 2, sy - 6)
 			else O.napisSr(tostring(s.id), sx, sy, PAP, 3) end
 		elseif s.typ == "sts" or s.typ == "sbs" then
@@ -179,8 +177,8 @@ function Skr.rys(p, cs)
 			for i = 0, 6 do O.pkt(sx + s.id * (3 - i), sy - i, 2, 2 * i + 1, INK) end
 		elseif s.typ == "zakl" then
 			local tu = s.id == PAN.ekw.tab
-			O.owal(s.x, s.y, s.w, s.h, 5, INK) O.owal(s.x + 2, s.y + 2, s.w - 4, s.h - 4, 3, tu and c(PAL.skoraj) or PAP)
-			O.tekst(s.n, sx, sy - 5, tu and INK or cSZ, 1)
+			O.owal(s.x, s.y, s.w, s.h, 5, INK) O.owal(s.x + 2, s.y + 2, s.w - 4, s.h - 4, 3, tu and PAP or PUSK)
+			O.tekst(s.n, sx, sy - 5, INK, 1)
 		elseif s.typ == "st" or s.typ == "pl" or s.typ == "in" then
 			local it = H.rzecz(s)
 			if it and not it.leci and not (cs and cs.typ == s.typ and cs.id == s.id) then H.miejsce(s, it) end

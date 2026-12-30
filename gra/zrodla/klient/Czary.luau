@@ -596,6 +596,8 @@ function POL.wstrzas(p)
 	return p.t < p.po + 1
 end
 
+-- przejście do innego miejsca: wszystko, co leciało i leżało, znika
+function Cz.czysc() for _, l in { poc, pola, gromy, kolce, wyb, spada, loty } do table.clear(l) end lowny = nil end
 function Cz.krok(dt)
 	zeg += dt
 	for i = 1, 3 do if orbita[i] < 3 then orbita[i] += dt if orbita[i] >= 3 and Um.dziala("orbity") then local x, y, z = gdzieGw(i) for _ = 1, 4 do pyl(x, y, z + .6, "swiatlo", 2, .18) end end end end
