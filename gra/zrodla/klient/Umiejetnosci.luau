@@ -1,8 +1,8 @@
 -- Umiejętności: do każdej broni dziesięć, w czterech pulach. Uczą ich tomy z poziomem 1-10, a gracz sam wybiera, czego kotek się nauczy albo co ulepszy.
 local PAL = require(script.Parent.Paleta)
-local Po = require(script.Parent.Postac)
+local Po, Rz = require(script.Parent.Postac), require(script.Parent.Rzeczy)
 local Um = { zna = {}, tomy = {}, wersja = 0, ILE = 24, MAKS = 10 } -- zna[id] = poziom umiejętności, tomy = lista poziomów ksiąg w torbie
-Um.BRON = { { id = "miecz", n = "SWORD", c = PAL.czer }, { id = "luk", n = "BOW", c = PAL.ziel }, { id = "rozdzka", n = "WAND", c = PAL.fioletc } }
+Um.BRON = { { id = "miecz", n = "SWORD", c = PAL.czer }, { id = "luk", n = "BOW", c = PAL.ziel }, { id = "rozdzka", n = "STAFF", c = PAL.fioletc } }
 Um.ZYW = {
 	ogien = { n = "Fire", c = PAL.ogien, j = PAL.ogienj, cc = PAL.ogienc, st = "Burns more with every hit" },
 	zimno = { n = "Cold", c = PAL.zimno, j = PAL.zimnoj, cc = PAL.zimnoc, st = "Stacks up, then freezes" },
@@ -138,8 +138,8 @@ function Um.co(id, lv)
 	if z then return z < lv and "ulepsz" or "ma" end
 	return lv >= Um.L[id].od and "nowa" or "za"
 end
--- ile rzeczy do wyboru daje ten tom w zakładce broni
-function Um.ileDa(lv, bron) local n = 0 for _, id in Um.KOL[bron] do local c = Um.co(id, lv) if c == "nowa" or c == "ulepsz" then n += 1 end end return n end
+-- ile rzeczy do wyboru daje ten tom w zakładce broni; tom poziomu N wymaga kotka na poziomie N, więc za wysoki nie daje nic (zawsze = licz mimo to, dla karty)
+function Um.ileDa(lv, bron, zawsze) local n = 0 if lv > Po.lvl and not zawsze then return n end for _, id in Um.KOL[bron] do local c = Um.co(id, lv) if c == "nowa" or c == "ulepsz" then n += 1 end end return n end
 -- zużywa tom: umiejętność dostaje jego poziom, a nowa od razu wskakuje w wolne miejsce na pasku; zwraca, co się stało, poprzedni poziom i miejsce na pasku
 function Um.ucz(nr, id)
 	local lv = Um.tomy[nr]
@@ -151,11 +151,11 @@ function Um.ucz(nr, id)
 	if co == "nowa" then Um.wloz(id) end
 	return co, byl, Um.gdzie(id)
 end
--- poziom znalezionego tomu: k = jak groźny był przeciwnik (królik 1, golem 2, duży golem 6); rośnie z poziomem kotka, a luck potrafi go podbić
+-- poziom znalezionego tomu: k = jak groźny był przeciwnik (królik 1, golem 2, duży golem 6); rośnie z poziomem kotka, a luck potrafi go podbić; nigdy nie wymaga dużo więcej, niż kotek ma teraz
 function Um.los(g, k)
 	local n = (k == 6 and 6 or k == 2 and 3 or 1) + math.min(3, Po.lvl / 5) + g:NextNumber(-1, 1.7)
 	for _ = 1, 2 do if g:NextNumber() * 100 < Po.S.luck then n += 1 end end
-	return math.clamp(math.floor(n + .5), 1, Um.MAKS)
+	return math.clamp(math.floor(n + .5), 1, math.min(Um.MAKS, Po.lvl + Rz.zapas(Po.lvl)))
 end
 -- wygląd księgi na planszy i w łapach: a okładka, o okucia, b łapka; ten sam zestaw ma ikona w narzedzia/ikony2d.py
 local OKL = {

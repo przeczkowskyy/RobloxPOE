@@ -3,15 +3,17 @@ import sys,os,json,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import studio_mcp as SM
 sys.stdout.reconfigure(encoding='utf-8')
+OKNO=os.environ.get('OKNO','Makieta')   # inne okno: OKNO=BlockyPaws python okno.py ...
+ZR=os.environ.get('ZRODLA') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'zrodla')
 def okno(s,t=30):
     k=time.time()
     while 1:
-        o=[x for x in s.studios() if isinstance(x,dict) and 'Makieta' in json.dumps(x)]
+        o=[x for x in s.studios() if isinstance(x,dict) and OKNO in json.dumps(x)]
         if o: return o[0]
-        if time.time()-k>t: sys.exit('Nie widzę okna Makieta: '+json.dumps(s.studios(),ensure_ascii=False)[:600])
+        if time.time()-k>t: sys.exit('Nie widzę okna '+OKNO+': '+json.dumps(s.studios(),ensure_ascii=False)[:600])
         time.sleep(1)
 def zrodla():
-    b=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'zrodla','klient');w=[]
+    b=os.path.join(ZR,'klient');w=[]
     for d,_,fs in os.walk(b):
         for f in fs:
             sc=[x for x in os.path.relpath(d,b).replace('\\','/').split('/') if x!='.'];n=f[:-5]
@@ -20,6 +22,17 @@ def zrodla():
             elif n=='init': w.append((sc,'ModuleScript',t))
             else: w.append((sc+[n],'ModuleScript',t))
     return sorted(w,key=lambda x:len(x[0]))
+def lekkie(sceny=''):
+    # źródła do testów: plansze, których test nie używa, dostają tylko dane do mapy (test zostawia wtedy w pamięci Studia trzy razy mniej)
+    import re
+    ma={'zaulek','trening',os.environ.get('MIEJSCE','proba')}
+    def zbedne(sc): return len(sc)==3 and sc[0]=='dane' and sc[1] not in ma and sc[1] not in sceny and not re.match('mapka|paleta',sc[2])
+    return [x for x in zrodla() if os.environ.get('PLANSZE')=='1' or not zbedne(x[0])]
+def moje(s):
+    # testy tylko w osobnym pliku na dysku: każdy zostawia w Studio setki MB, a we wspólnym miejscu widzą to wszyscy
+    o=okno(s)
+    if o.get('placeId') and os.environ.get('WSPOLNE')!='1': sys.exit('To wspólne miejsce w chmurze. Testy uruchamiać w osobnym pliku (OKNO=Makieta).')
+    return o['id']
 def wgraj(c):
     import hashlib
     ile=0

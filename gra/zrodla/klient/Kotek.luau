@@ -17,6 +17,11 @@ K.CIOSY = {
 	{ a0 = -112, a1 = 104, z = .055, s = .165, t = .29, traf = .1 },
 	{ a0 = 112, a1 = -104, z = .05, s = .16, t = .29, traf = .1 },
 	{ a0 = -60, a1 = 330, z = .08, s = .27, t = .44, traf = .15 },
+	-- ruchy broni, które nie machają na boki (d.cios w Rzeczy): moc = razy obrażenia, pch = rozpęd kotka, dz = dźwięk zamachu
+	-- młot: zamach znad głowy i walnięcie w ziemię; od = jak daleko przed kotkiem spada, rdzen = w tym promieniu cały cios, wali = dokąd sięga wstrząs (Ground Slam Damage)
+	{ a0 = 0, a1 = 0, z = .16, s = .23, t = .37, traf = .22, moc = 1.15, od = 1.8, rdzen = 1.6, wali = 3.5, pch = 6, dz = { "ciecie3", .9, .75 } },
+	-- włócznia: cofnięcie i pchnięcie; luk = ile stopni w bok od kierunku ciosu jeszcze trafia
+	{ a0 = 0, a1 = 0, z = .09, s = .15, t = .34, traf = .12, moc = 1.3, luk = 26, pch = 8, dz = { "ciecie1", 1, 1.2 } },
 }
 function K.nowy() return { s = {}, faza = 0, bieg = 0, czas = 0 } end
 local function sp(st, n, cel, w, tl, dt)
@@ -39,7 +44,8 @@ local function wyj(x) x = clamp(x, 0, 1) return 1 - (1 - x) ^ 3 end
 -- we: v (0..1 prędkość), skret (st./s), przysp (przód/tył), glowa (st.), cios, tc, zryw, pada, mruga
 -- rol = 0..1 przewrót do przodu
 -- czyta = { d = wygląd księgi, g = 0..1 księga nad głową, o = rozchylenie, k = lot kartki }: stoi z księgą w łapach
--- siedzi = nogi wyciągnięte do przodu; miesza = kąt, na którym jest teraz łyżka w misce; spi = głowa opada
+-- siedzi = nogi wyciągnięte do przodu; miesza = kąt, na którym jest teraz łyżka w misce; gra = kąt w takcie, gdy kot gra na gitarze; spi = głowa opada
+-- trz = "dwie": kusza albo armatka przed sobą w obu łapach, "fokus": coś w lewej łapie do kostura
 -- luk = naciąg cięciwy 0..1 (gora = celuje w niebo), czar = czas od początku czaru (czarG = obie łapy w górę), wir = kąt ostrza w młynku, skok = 0..1 lot, potem lądowanie, maLuk = trzyma łuk
 function K.krok(st, dt, i)
 	st.czas += dt
@@ -57,12 +63,28 @@ function K.krok(st, dt, i)
 	if b > .15 then yaw, pit, wri = -26 + 6 * s, we(20, -44, b) + 13 * c, we(118, 232, b) end
 	local poch, skr, sq, z, lpit, lyaw = 14 * b + clamp(i.przysp * .9, -12, 12), 11 * s * b, 1 + .018 * sin(t * 2.6) * (1 - b) + .05 * cos(2 * f) * b, .17 * abs(s) * b, 6 + 4 * sin(t * 2.6 + 1) * (1 - b) - 62 * s * b, 0
 	p.spin = 0
+	local pch = 0 -- włócznia: o ile wysunięta wzdłuż drzewca
 	p.noga = 50 * b * s
 	p.nogaR = nil
 	local szyb, tlu = 17, .72
 	if i.dlugi then pit, wri = 74 + 3 * sin(t * 2.6) + 6 * c * b, 24 - 8 * b end -- ciężki miecz leży na ramieniu
+	if i.trz == "dwie" then pit, yaw, lpit, lyaw = 62 + 2 * sin(t * 2.6) + 4 * c * b, -30, 62 + 2 * sin(t * 2.6) + 4 * c * b, 30 poch = 9 * b + 2
+	elseif i.trz == "fokus" then lpit, lyaw = 46 + 4 * sin(t * 2.6) + 5 * c * b, 6 end
 	if i.blok then lpit, lyaw, pit, wri, yaw, poch, sq = 66, 24, 12, 96, -34, 9, .94 szyb = 34 end
-	if i.cios then
+	if i.cios == 4 then
+		-- młot w obu łapach: w górę za głowę, a potem z całym ciałem w ziemię
+		local C, x = K.CIOSY[4], i.tc
+		p.ostrze = 0 tlu = .9
+		if x < C.z then szyb = 26 pit, wri, yaw, lpit, lyaw, sq, poch, p.nogaR = 168, 140, -14, 160, 18, 1.12, -12, -10
+		else szyb = 60 pit, wri, yaw, lpit, lyaw, poch, p.nogaR = 62, 132, -14, 66, 30, 30, 34 sq = x < C.t * .75 and .8 or .92 end
+	elseif i.cios == 5 then
+		-- włócznia: skręt i cofnięcie, potem proste pchnięcie z wykrokiem
+		local C, x = K.CIOSY[5], i.tc
+		p.ostrze, szyb, tlu = 0, 60, .9
+		if x < C.z then pit, wri, skr, poch, p.nogaR, lpit, lyaw, pch, sq = 60, 156, -30, -4, -16, 60, 30, -.7, .95
+		else pit, wri, skr, poch, p.nogaR, lpit, lyaw, sq = 86, 166, 24, 14, 40, 82, 20, 1.04 pch = x < C.s + .06 and .8 or .1 end
+		yaw = -12 - skr
+	elseif i.cios then
 		local C, x = K.CIOSY[i.cios], i.tc
 		szyb = 60 tlu = .9
 		local a
@@ -102,7 +124,8 @@ function K.krok(st, dt, i)
 	elseif i.luk then
 		szyb = 50
 		lpit, lyaw, skr, poch, p.nogaR = i.gora and 138 or 84, 34, -34, i.gora and -10 or 2 + 4 * i.luk, 20
-		pit, yaw, wri = i.gora and 120 or 80, 26 + 26 * i.luk, 90
+		pit, yaw, wri = i.gora and 104 or 74, 52 + 62 * i.luk, 90 -- prawa łapa ciągnie cięciwę do siebie
+		if i.trz == "dwie" then pit, yaw, lpit, lyaw, skr, poch = i.gora and 118 or 80, -30, i.gora and 118 or 80, 30, 0, i.luk == 0 and -13 or 5 end
 	elseif i.czar then
 		szyb = 52
 		if i.czarG then pit, wri, lpit, lyaw, yaw, poch, z, sq = 164, 176, 164, 10, -6, i.czar < .12 and 8 or -12, i.czar < .12 and 0 or .22, i.czar < .12 and .88 or 1.12
@@ -117,6 +140,7 @@ function K.krok(st, dt, i)
 	end
 	if i.miesza then szyb = 30 pit, yaw, wri, lpit, lyaw = 113 + 4 * sin(i.miesza), -14 + 13 * cos(i.miesza), 213 + 4 * sin(i.miesza), 24, 14
 	elseif i.siedzi and not i.gest then pit, yaw, lpit, lyaw = 30 + 2 * sin(t * 2.6), 10, 30 + 2 * sin(t * 2.6), -10 end
+	if i.gra then szyb = 30 pit, yaw, lpit, lyaw = 66 + 12 * sin(i.gra * 3), -34 + 5 * cos(i.gra * 3), 80 + 3 * sin(i.gra), -20 + 9 * sin(i.gra) end -- gitara: prawa łapa trąca struny, lewa wędruje po gryfie
 	if i.gest then szyb = 26 pit, yaw = 128 + 6 * sin(t * 9), -14 + 20 * sin(t * 9) end -- macha łapą
 	if i.siedzi then poch = i.spi and 7 or 3 end
 	p.siad = i.siedzi
@@ -126,7 +150,11 @@ function K.krok(st, dt, i)
 	p.rol = i.rol and 360 * (.35 * i.rol + .65 * gladko(i.rol / .92)) or nil
 	p.kul = i.rol and min(gladko(i.rol / .2), gladko((1 - i.rol) / .26)) or 0
 	p.mier = sp(st, "mier", i.luk and 1 or 0, 26, .85, dt)
-	p.yaw = (i.cios or i.wir) and yaw or sp(st, "yaw", yaw, szyb, tlu, dt)
+	p.lad = clamp(sp(st, "lad", i.luk == 0 and 0 or 1, i.luk == 0 and 90 or 13, 1, dt), 0, 1) -- kusza i armatka: 1 = załadowana, po strzale ładuje się od nowa
+	p.odr = sp(st, "odr", 0, 20, .7, dt) -- odrzut armatki
+	p.cela = sp(st, "cela", i.gora and i.luk and 58 or 0, 24, .8, dt)
+	p.pch = sp(st, "pch", pch, 50, .9, dt)
+	p.yaw = (i.cios and i.cios < 4 or i.wir) and yaw or sp(st, "yaw", yaw, szyb, tlu, dt)
 	p.pit, p.wri = sp(st, "pit", pit, szyb, tlu, dt), sp(st, "wri", wri, szyb * .9, tlu, dt)
 	p.lpit, p.lyaw = sp(st, "lpit", lpit, max(szyb, 26), .8, dt), sp(st, "lyaw", lyaw, szyb, .8, dt)
 	p.poch, p.skr = sp(st, "poch", poch, 16, .55, dt), sp(st, "skr", skr, (i.cios or i.luk or i.czar) and 60 or 30, .8, dt)
@@ -170,6 +198,7 @@ local PUSTY = {}
 local STROJ = { t = TE, n = NB, b = BR, pel = RE } -- zwykłe ubranie: kamizelka, portki, buty, peleryna z kołnierzem
 -- wy = co ma na sobie; inne koty mają też fut (futerko), stroj, glowa i tulow (funkcje dokładające klocki: czapka, fartuch)
 -- bezC = bez cienia pod łapami
+-- unikaty (UniModele.luau) mogą mieć własne klocki zamiast zwykłych: nos (hełm, tułów, nogawka, but, łapa), bark (naramiennik) i pas (góra spodni)
 function K.rysuj(st, rot, wy, k, bezC)
 	local p = st.p
 	k = k or K.k
@@ -191,12 +220,17 @@ function K.rysuj(st, rot, wy, k, bezC)
 		local kat = we(p.siad and 83 + 4 * q or p.nogaR and p.nogaR * q or p.noga * q, 104 + 8 * q, p.kul)
 		local l = o:at(q * .24, 0, .48 + p.z + (abs(kat) > 20 and .03 or 0), 0, 1, -kat)
 		l:m(0, .2, -3.6, 3, 3.3, 3.9, sd and sd.a or sr.n)
-		l:m(0, -.3, -4.8, 3.4, 4.7, 1.7, bu and bu.a or sr.b)
-		if bu then l:m(0, .1, -3.2, 3.6, 3.9, 1, bu.b) end
-		if sd then l:m(0, .1, -1.6, 3.4, 3.7, 1, sd.b) end
+		if sd then if sd.nos then sd.nos(l, q, p) else l:m(0, .1, -1.6, 3.4, 3.7, 1, sd.b) end end
+		if bu and bu.nos then bu.nos(l, q, p)
+		else
+			l:m(0, -.3, -4.8, 3.4, 4.7, 1.7, bu and bu.a or sr.b)
+			if bu then l:m(0, .1, -3.2, 3.6, 3.9, 1, bu.b) end
+		end
 	end
 	local b = o:at(0, 0, .44 + p.z, p.skr, 1, p.poch, p.bok)
 	b:m(0, 0, 0, 8, 5.4, 7, cz) b:m(0, -.2, .2, 8.4, 5.8, 1.2, BR) b:m(0, -3, .2, 1.6, .6, 1.3, YE) b:m(0, -2.8, 2.4, 3.4, .4, 3.2, zb and zb.b or fu.b)
+	if sd and sd.pas then sd.pas(b, p) end
+	if zb and zb.nos then zb.nos(b, p) end
 	if wy.tulow then wy.tulow(b, p) end
 	if wy.amulet then b:m(0, -3.3, 4, 1.9, .7, 1.9, wy.amulet.b) end
 	-- peleryna: łańcuch pięciu pasów, który faluje w biegu
@@ -215,8 +249,8 @@ function K.rysuj(st, rot, wy, k, bezC)
 	b:m(0, -.1, 6.4, 9.4, 6.8, 1.6, sr.szal or sr.pel or cz)
 	-- lewa łapa
 	local l = b:at(-.52, -.02, .62, p.lyaw, 1, -p.lpit, 7)
-	l:m(0, 0, -3.2, 2.8, 3, 3.6, cz) l:m(0, 0, -5.9, 2.4, 2.6, 2.8, cl)
-	if zb then l:m(-.2, 0, -1.2, 3.8, 3.8, 1.9, zb.b) end
+	l:m(0, 0, -3.2, 2.8, 3, 3.6, cz) if re and re.nos then re.nos(l, -1, p) else l:m(0, 0, -5.9, 2.4, 2.6, 2.8, cl) end
+	if zb then if zb.bark then zb.bark(l, -1) else l:m(-.2, 0, -1.2, 3.8, 3.8, 1.9, zb.b) end end
 	local lw, pr = wy.lewa, wy.prawa
 	if p.czyta then
 		-- na czas czytania broń znika, a księga zjeżdża znad głowy prosto w łapy
@@ -225,30 +259,55 @@ function K.rysuj(st, rot, wy, k, bezC)
 		if q.d and q.g > .35 then MO.tom(b:at(0, -.2 - .5 * (1 - q.g), 1.1 + 2.1 * q.g + .05 * sin(p.t * 5), 8 * sin(p.t * 3), q.s or 1, 74), q.d)
 		elseif q.d then MO.otwarta(b:at(0, -.98, .5 + 1.3 * q.g + .02 * sin(p.t * 2.6), 0, q.s or 1, -4), q.d, q.o, q.k) end
 	end
-	if pr and pr.typ == "luk" then
-		-- łuk siedzi w lewej łapie: w spoczynku na ukos, przy strzale pionowo
-		MO.luk(l:at(0, -.06, -.5, 0, 1, p.lpit + 52 * (1 - p.mier) - (p.lpit > 110 and 48 or 0)), pr, p.nac)
+	if pr and pr.trz then
+		-- kusza i armatka: przed kotkiem, w obu łapach, równolegle do ziemi
+		local w = b:at(0, -.9 + p.odr, .36 + .1 * p.mier + .006 * p.cela, 0, .92, 7 * (1 - p.mier) - p.poch - p.cela)
+		MO[pr.m](w, pr, p.lad)
+		if pr.zyw then MO.zywiol(w, pr, p.t) end
+		pr = nil
+	elseif pr and pr.typ == "luk" then
+		-- łuk siedzi w lewej łapie na ukos; przy strzale wychodzi przed kotka, lekko położony, żeby głowa nie zasłaniała ramion i cięciwy
+		local w = l:at(0, -.06, -.5, 0, 1, p.lpit + 52)
+		w.cf = w.cf:Lerp(b:at(0, 0, .3, -p.skr, 1, -p.poch - p.cela):at(-.1, -1.08, .1, 0, 1, 0, -38).cf, clamp(p.mier, 0, 1))
+		MO[pr.m](w, pr, p.nac)
+		if pr.zyw then MO.zywiol(w, pr, p.t) end
 		pr = nil
 	end
 	if lw and lw.tarcza then
 		-- tarcza wisi przy boku, a przy bloku staje przed kotkiem
 		local e = p.tar
-		MO.tarcza(b:at(-.8 + .66 * e, -.06 - .74 * e - (1 - e) * .3 * sin(math.rad(p.lpit)), .12 + .3 * e, -78 * (1 - e), .92, -6 * e), lw)
-	elseif lw then MO[lw.m](l:at(0, 0, -.5, 0, 1, 84 + p.lpit * .8), lw) end
+		MO[lw.m](b:at(-.8 + .66 * e, -.06 - .74 * e - (1 - e) * .3 * sin(math.rad(p.lpit)), (lw.m == "wielka" and .3 or .12) + .3 * e, -78 * (1 - e), .92, -6 * e), lw)
+	elseif lw and lw.para == "luk" then
+		-- kołczan na plecach, na pelerynie
+		MO[lw.m](b:at(.2, .66, .66, 0, .95, p.pel * .3 + 5, 24 + p.pelb * .2), lw)
+	elseif lw and lw.para then
+		-- kula, księga, dzwonek...: na wyciągniętej lewej łapie, zawsze prosto
+		MO[lw.m](l:at(0, -.1, -.66, 0, 1, p.lpit), lw)
+	elseif lw then
+		local w = l:at(0, 0, -.5, 0, 1, 84 + p.lpit * .8)
+		MO[lw.m](w, lw)
+		if lw.zyw then MO.zywiol(w, lw, p.t + .4) end
+	end
 	-- prawa łapa z mieczem
 	local r = b:at(.5, -.04, .62, p.yaw, 1, -p.pit)
-	r:m(0, 0, -3.2, 2.8, 3, 3.6, cz) r:m(0, 0, -6, 2.7, 2.7, 2.9, cl)
-	if zb then r:m(.2, 0, -1.2, 3.8, 3.8, 1.9, zb.b) end
-	if pr then MO[pr.m](r:at(0, 0, -.5, 0, 1, p.wri), pr) end
+	r:m(0, 0, -3.2, 2.8, 3, 3.6, cz) if re and re.nos then re.nos(r, 1, p) else r:m(0, 0, -6, 2.7, 2.7, 2.9, cl) end
+	if zb then if zb.bark then zb.bark(r, 1) else r:m(.2, 0, -1.2, 3.8, 3.8, 1.9, zb.b) end end
+	if pr then
+		local w = r:at(0, 0, -.5, 0, 1, p.wri)
+		if abs(p.pch) > .02 then w = w:at(0, 0, p.pch) end
+		MO[pr.m](w, pr)
+		if pr.zyw then MO.zywiol(w, pr, p.t) end
+	end
 	-- głowa
 	local h = b:at(0, 0, .74, p.gl - p.skr * .8, 1, p.glp + 62 * p.kul, p.glb)
 	glowa(h, p, fu)
 	if wy.glowa then wy.glowa(h, p) end
 	local he = wy.helm
-	if he then
+	if he and he.nos then he.nos(h, p)
+	elseif he then
 		h:m(0, .1, 7.5, 14.9, 12.9, 4.6, he.a) h:m(0, -.1, 7.1, 15.6, 13.6, 1.5, he.b) if he.pio then h:at(.72, .1, .86, 0, 1, 24, 16):m(0, 0, 0, 1.2, 3, 9, PAL.papier) else h:m(0, 0, 11.9, 2.2, 9.4, 2, he.kita or RE) end
 		for q = -1, 1, 2 do h:m(q * 7.2, 1.6, 1.4, .9, 7.4, 6, he.a) end
 	end
-	return R.duszek(o, { prog = .42 * k, sq = p.sq, r0 = 70, r1 = 312, cien = not bezC })
+	return R.duszek(o, { prog = .42 * k, sq = p.sq, r0 = k < 1.8 and 70 or 0, r1 = k < 1.8 and 312 or nil, cien = not bezC }) -- duży kotek (komiks) zajmuje cały brudnopis
 end
 return K

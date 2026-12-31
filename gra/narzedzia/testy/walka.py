@@ -4,7 +4,7 @@ import os;P_='ProbaX%d'%os.getpid()
 import okno,studio_mcp as SM
 EKR=os.environ.get('EKR','1388,642');DOT=os.environ.get('DOT','')=='1';TOP=os.environ.get('TOP','208,0,1380,58');STARE=os.environ.get('STARE','') # STARE = folder ze starym źródłem pliku do sprawdzenia, czy test łapie błąd
 sys.stdout.reconfigure(encoding='utf-8')
-t=open('../zrodla/klient/init.client.luau',encoding='utf-8').read()
+t=open(os.path.join(okno.ZR,'klient','init.client.luau'),encoding='utf-8').read()
 def z(a,b,n=1):
     global t
     assert t.count(a)>=1 and (n is None or t.count(a)==n),(a[:80],t.count(a));t=t.replace(a,b)
@@ -33,11 +33,14 @@ local function gotowe(kol) workspace:SetAttribute('Ekran',nil) kol=kol or 1
  local Enc=game:GetService('EncodingService') local gl={} for n,i in GLOSY do table.insert(gl,n..i) end table.sort(gl)
  return table.concat({(dane_..' ms '..math.floor(ms/nms*10000)/10 ..' '..table.concat(gl,'_')),'OBRAZ',W*kol,H*rz,buffer.tostring(Enc:Base64Encode(Enc:CompressBuffer(b,Enum.CompressionAlgorithm.Zstd,9)))},' ') end
 '''
+SCENY=''.join(open(a.split('|')[0] if '|' in a else os.path.join(os.path.dirname(os.path.abspath(__file__)),a+'.luau'),encoding='utf8').read() for a in sys.argv[1:])
+# przy jednym teście nie ma drugiej kopii gry
+KOPIA='game.ServerStorage.ProbaX.Gra:Clone() X.Name=\'Kopia\' X.Parent=game.ServerStorage.ProbaX' if len(sys.argv)>2 else 'game.ServerStorage.ProbaX.Gra'
 with SM.StudioMCP(timeout=90) as s:
-    sid=okno.okno(s)['id'];c=lambda kod:s.call('execute_luau',dict(code=kod.replace('ProbaX',P_),datamodel_type='Edit',studio_id=sid))['text']
+    sid=okno.moje(s);c=lambda kod:s.call('execute_luau',dict(code=kod.replace('ProbaX',P_),datamodel_type='Edit',studio_id=sid))['text']
     c("local o=game.ServerStorage:FindFirstChild('ProbaX') if o then o:Destroy() end local f=Instance.new('Folder') f.Name='ProbaX' f.Parent=game.ServerStorage return 1")
     try:
-        for scz,kl,q in okno.zrodla():
+        for scz,kl,q in okno.lekkie(SCENY):
             n='Gra' if not scz else scz[-1];rodz="game.ServerStorage.ProbaX"+(''.join("['%s']"%x for x in (['Gra']+scz)[:-1]) if scz else '')
             if kl=='LocalScript': q='return {}'
             if STARE and os.path.exists(STARE+'/'+n+'.luau'): q=open(STARE+'/'+n+'.luau',encoding='utf8').read()
@@ -50,6 +53,6 @@ with SM.StudioMCP(timeout=90) as s:
             else:
                 f=os.environ.get('OBRAZKI') or os.path.join(os.environ.get('TEMP','.'),'testy_blockybricks');os.makedirs(f,exist_ok=True)
                 sc=os.path.join(os.path.dirname(os.path.abspath(__file__)),a+'.luau');out=os.path.join(f,a+('_telefon' if DOT else '')+'.png')
-            kod="local X=game.ServerStorage.ProbaX.Gra:Clone() X.Name='Kopia' X.Parent=game.ServerStorage.ProbaX local GLOSY={} local _mx,_my=nil,nil local _szyb,_nk=false,0 local function RYS() _nk+=1 return not _szyb or _nk%10==1 end\n"+t+KON+open(sc,encoding='utf8').read()+"\nend)() return _w end"
+            kod="local X="+KOPIA+" local GLOSY={} local _mx,_my=nil,nil local _szyb,_nk=false,0 local function RYS() _nk+=1 return not _szyb or _nk%10==1 end\n"+t+KON+open(sc,encoding='utf8').read()+"\nend)() return _w end"
             okno.obraz(lambda n,**k:s.call(n,dict({a:(b.replace('ProbaX',P_) if a=='code' else b) for a,b in k.items()},studio_id=sid)),"local _FOLD\nlocal function _praca()\n"+kod+"\nend\nlocal ok,w=xpcall(_praca,debug.traceback) if _FOLD then _FOLD:Destroy() _FOLD=nil end if not ok then workspace:SetAttribute('Ekran',nil) return 'BLAD '..w end local a,b_=w:match('^(.- OBRAZ %d+ %d+ )(.*)$') return a..buffer.tostring(buffer.fromstring(b_))",'Edit',out,1)
     finally: c("local o=game.ServerStorage:FindFirstChild('ProbaX') if o then o:Destroy() end workspace:SetAttribute('Ekran',nil) return 1")

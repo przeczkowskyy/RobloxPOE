@@ -14,6 +14,8 @@ local CZA = { ogien = { PAL.ogien, PAL.ogienj, PAL.czerc }, zimno = { PAL.zimno,
 local zeg = 0 -- czas czarów
 Cz.mn = {} -- chwilowe wzmocnienie rzuconego czaru (ELEMENT FLOW)
 function Cz.start(x) G = x kot = x.kot end
+-- umiejętność pasywna; kot innego gracza (G.obcy) nie korzysta z moich
+local function dzi(id) return not G.obcy and Um.dziala(id) or nil end
 
 local function filtr(l, f) for i = #l, 1, -1 do if not f(l[i]) then table.remove(l, i) end end end
 local function pyl(x, y, z, el, sila, k) G.kostka(x, y, z, CZA[el][g:NextInteger(1, 3)], sila, k or .28) end
@@ -34,6 +36,7 @@ local function ran(w, id, dx, dy, sila, k, el, lk)
 end
 -- wciąganie: im cięższy przeciwnik, tym słabiej
 local function ciagnij(w, dx, dy, sila, dt)
+	if G.obcy then return end
 	local m = sila * dt * (w.typ == "golem" and (w.k > 1 and .3 or .65) or 1)
 	w.kx -= dx * m w.ky -= dy * m
 end
@@ -42,6 +45,9 @@ local function zNieba(x, y) grom(x + 1.5, y - 1.5, 11, x, y, .3, 7) for _ = 1, 6
 local function wybuch(x, y, el, k) table.insert(wyb, { x = x, y = y, el = el, k = k, t = 0 }) for _ = 1, 10 do pyl(x + g:NextNumber(-.6, .6), y + g:NextNumber(-.6, .6), 1, el, 6, .34) end end
 local function lod(x, y, k, po) table.insert(kolce, { x = x, y = y, k = k, v = g:NextInteger(0, 3), t = -(po or 0) }) end
 Cz.grom, Cz.zNieba, Cz.wybuch, Cz.lod, Cz.pyl = grom, zNieba, wybuch, lod, pyl -- używają ich też stany przeciwników
+-- dla mocy unikatów (Moce.luau): płomień, który tylko się pali, i gwiazda spadająca z nieba (f = co robi, gdy spadnie)
+function Cz.slad(x, y, dl) table.insert(pola, { typ = "slad", x = x, y = y, t = 0, dl = dl, f = g:NextInteger(0, 7), k = ({ .7, .9, 1.1 })[g:NextInteger(1, 3)] }) end
+function Cz.gwiazdaSpada(x, y, f) table.insert(pola, { typ = "gwspada", x = x, y = y, t = 0, dl = .28, f = f }) end
 local function pierscien(x, y, ro)
 	G.krag(x, y, ro, .4, cEL.zimno)
 	for q, n in { [.5] = 5, [.88] = 10 } do for i = 1, n do local a = (i + g:NextNumber(-.2, .2)) * 2 * pi / n lod(x + cos(a) * ro * q, y + sin(a) * ro * q, q < .6 and .8 or 1.05, q * .12) end end
@@ -59,12 +65,22 @@ local function naj(x, y, ro, bylo, kie, st)
 	return nw
 end
 local function wys(w) return w.typ == "golem" and 3 * w.k + .4 or 1 end
-local function leci(p) p.t = 0 p.bylo = {} p.dx, p.dy = G.kier(p.rot) p.x, p.y = kot.x + p.dx * (p.od or 1.1), kot.y + p.dy * (p.od or 1.1) table.insert(poc, p) return p end
+-- co leci z broni, jakim żywiołem i jak jest trzymana; broń innego gracza (G.obcy) widać po jego wyglądzie, a jego mocy z drzewka nie znamy
+local ZADNE = {}
+local function zBroni()
+	if not G.obcy then local s = Po.S return s.strz, s.zywk or s.dom, s.trz, s.spec end
+	local d = kot.wyglad and kot.wyglad.prawa
+	if not d then return nil, nil, nil, ZADNE end
+	return d.strz, d.zywk or d.zyw, d.trz, ZADNE
+end
+local function leci(p) p.t = 0 if p.typ == "strz" or p.typ == "gwiazda" and not p.mala then p.co = zBroni() end p.bylo = {} p.dx, p.dy = G.kier(p.rot) p.x, p.y = kot.x + p.dx * (p.od or 1.1), kot.y + p.dy * (p.od or 1.1) table.insert(poc, p) return p end
 
 -- pocisk skręca za swoim celem
 local function zaCelem(p, dt)
 	if p.cel.hp > 0 then p.rot += math.clamp((G.kat(p.cel.x - p.x, p.cel.y - p.y) - p.rot + 180) % 360 - 180, -620 * dt, 620 * dt) p.dx, p.dy = G.kier(p.rot) end
 end
+
+Cz.leci, Cz.zaCelem, Cz.pierscien = leci, zaCelem, pierscien
 
 -- ---------- umiejętności pasywne ----------
 -- znak na przeciwniku: krew = pazury (miecz), low = celownik (łuk), gw = gwiazda (różdżka)
@@ -75,16 +91,16 @@ function Cz.znacz(w, co)
 	w.zn, w.znT = co, ZNAKI[co][2]
 	if co == "low" then lowny = w end
 end
-function Cz.krytZ(w) return w.zn == "krew" and Um.dziala("krwznak") or 0 end
-function Cz.obrZ(w) return 1 + (w.zn == "low" and Um.dziala("lowznak") or 0) / 100 end
+function Cz.krytZ(w) return w.zn == "krew" and dzi("krwznak") or 0 end
+function Cz.obrZ(w) return 1 + (w.zn == "low" and dzi("lowznak") or 0) / 100 end
 local loty = {} -- znak przeskakujący na następnego
 -- po każdym trafieniu kotka; suma = ile zadało. o.wt = trafienie z umiejętności pasywnej, żeby jedna nie nakręcała drugiej
 function Cz.trafil(w, suma, kryt, o)
 	if o and o.wt then return end
 	local um, lk = o and o.um, o and o.lk
-	if Um.dziala("krwznak") then Cz.znacz(w, "krew") end
-	if Um.dziala("lowznak") and (w.zn == "low" or not (lowny and lowny.hp > 0 and lowny.zn == "low")) then Cz.znacz(w, "low") end
-	local gz = Um.dziala("gwznak")
+	if dzi("krwznak") then Cz.znacz(w, "krew") end
+	if dzi("lowznak") and (w.zn == "low" or not (lowny and lowny.hp > 0 and lowny.zn == "low")) then Cz.znacz(w, "low") end
+	local gz = dzi("gwznak")
 	if gz then
 		if not um then Cz.znacz(w, "gw")
 		elseif w.zn == "gw" and g:NextNumber() * 100 < gz then
@@ -96,7 +112,7 @@ function Cz.trafil(w, suma, kryt, o)
 		end
 	end
 	if not kryt or lk then return end
-	local od = Um.dziala("odpryski")
+	local od = dzi("odpryski")
 	if od then
 		local bylo = { [w] = true }
 		for i = 1, 3 do
@@ -107,7 +123,7 @@ function Cz.trafil(w, suma, kryt, o)
 		end
 		G.dzwiek("wbita", .7, 1.5, .05)
 	end
-	local sz = Um.dziala("szybkie")
+	local sz = dzi("szybkie")
 	if sz and zeg - (kot.szT or -9) > .1 then
 		kot.szT = zeg
 		for id, t in kot.cd do kot.cd[id] = max(0, t - sz) end
@@ -116,7 +132,7 @@ function Cz.trafil(w, suma, kryt, o)
 end
 -- pokonany z celownikiem oddaje go najbliższemu
 function Cz.zginal(w)
-	if w.zn ~= "low" or not Um.dziala("lowznak") then return end
+	if w.zn ~= "low" or not dzi("lowznak") then return end
 	w.zn = nil
 	kot.mp = min(kot.mmp, kot.mp + 6) kot.pulsm = max(kot.pulsm, .6)
 	local n = naj(w.x, w.y, 10, { [w] = true })
@@ -128,7 +144,7 @@ local function gdzieGw(i) local a = zeg * 2.6 + i * 2 * pi / 3 return kot.x + co
 -- tuż przed czarem: przepływ żywiołów i rzut krążącymi gwiazdami
 function Cz.przed(id, mp)
 	Cz.mn[id] = nil
-	local prz = Um.dziala("przeplyw")
+	local prz = dzi("przeplyw")
 	if prz then
 		local el = Um.L[id].el or "zaden"
 		if kot.ostEl and kot.ostEl ~= el then
@@ -139,7 +155,7 @@ function Cz.przed(id, mp)
 		end
 		kot.ostEl = el
 	end
-	local gwi = Um.dziala("orbity")
+	local gwi = dzi("orbity")
 	if gwi then
 		local bylo = {}
 		for i = 1, 3 do
@@ -161,7 +177,7 @@ end
 local function poUmie(id)
 	local u = Um.L[id]
 	if not u or u.bron ~= "miecz" then return end
-	local wt, na = Um.dziala("wtorny"), Um.dziala("naostrz")
+	local wt, na = dzi("wtorny"), dzi("naostrz")
 	if wt then
 		local a, b = Um.obrazenia(id)
 		local cel = id == "niebo"
@@ -176,11 +192,33 @@ end
 -- ---------- zwykłe strzały ----------
 -- żywioł z broni barwi strzałę i jej smugę
 -- moce z drzewka: dwie strzały, trzy gwiazdy, przebicie i rykoszet do następnego przeciwnika
+-- kusza: bełt leci szybciej i dalej. Armatka: kula leci wolniej, a przy trafieniu wybucha i rani też tych obok (prefiks Explosion Damage)
+-- kostury: każdy ma własny pocisk (Modele.czar). Prędkości są różne, ale zasięg ten sam, ok. 13 klocków; ton = wysokość dźwięku rzutu, py = okruchy, które za sobą gubi
+local LOT = {
+	belt = { v = 36, zyc = .62 }, kulad = { v = 21, zyc = .72, r = .7 },
+	lisc = { v = 17, zyc = .76, ton = 1.1, py = { PAL.ziel, PAL.zielj } }, klejnot = { v = 23, zyc = .56, ton = 1.25, py = { PAL.ziel, PAL.papier } }, iskra = { v = 27, zyc = .48, ton = 1.45 },
+	plomien = { v = 15.5, zyc = .84, r = .7, ton = .8 }, sniezka = { v = 18, zyc = .72, ton = 1.2 }, lapa = { v = 20, zyc = .65, py = { PAL.roz, PAL.krem } },
+	-- unikaty: igły, oko, gwiazda i ryba-duch
+	igla = { v = 31, zyc = .5, r = .4 }, oko = { v = 19, zyc = .7, r = .65, ton = .75, py = { PAL.unikj, PAL.papier } }, spadajaca = { v = 24, zyc = .55, ton = 1.5, py = { PAL.zloto, PAL.papier } }, rybka = { py = { PAL.oslonaj, PAL.papier } },
+}
+local GWP = { PAL.fioletj, PAL.zloto }
 local function pocisk(typ, kat_, k)
-	local luk, sp = typ == "strz", Po.S.spec
-	leci({ typ = typ, el = Po.S.dom, rot = kot.cel + kat_, v = luk and 27 or 18, zyc = luk and .6 or .72, r = luk and .45 or .6, moc = sp.przebicie and 2 or 1, traf = function(p, w)
+	local luk = typ == "strz"
+	local strz, el, trz, sp = zBroni()
+	local l = LOT[strz] or {}
+	local jez = luk and not G.obcy and Po.S.moc.jez -- kołczan THE PORCUPINE: strzała leci przez wszystkich i z każdym trafieniem rośnie
+	leci({ typ = typ, el = el, od = trz == "dwie" and 1.9 or nil, rot = kot.cel + kat_, v = l.v or luk and 27 or 18, zyc = l.zyc or luk and .6 or .72, r = l.r or luk and .45 or .6, moc = jez and 99 or sp.przebicie and 2 or 1, traf = function(p, w)
 		local s = Po.S
-		G.zran(w, g:NextNumber(luk and s.amin or s.cmin, luk and s.amax or s.cmax) * k * (p.odb and .7 or 1), p.dx, p.dy, luk and 9 or 7)
+		local ile = g:NextNumber(luk and s.amin or s.cmin, luk and s.amax or s.cmax) * k * (p.odb and .7 or 1)
+		if jez then p.nt = (p.nt or 0) + 1 ile *= 1 + .2 * min(5, p.nt - 1) end
+		-- kostur z żywiołem: cały strzał jest tym żywiołem, z premią do niego
+		if s.zywk then G.zran(w, ile * (1 + s.el[s.zywk] / 100), p.dx, p.dy, 7, s.zywk, { baza = ile, nak = 1 })
+		else G.zran(w, ile, p.dx, p.dy, luk and 9 or 7) end
+		if luk and strz == "kulad" then
+			local x, y = w.x, w.y
+			wybuch(x, y, el or "ogien", .8) G.krag(x, y, 2.4, .25, cEL[el or "ogien"]) G.dzwiek("wybuch", .75, 1.25, .05) G.wstrzas(2.5)
+			trafiaj(x, y, 2.4, function(v, dx, dy) if v ~= w then G.zran(v, ile * s.wybt / 100, dx, dy, 7, nil, { um = true, wt = true, lk = true }) end end)
+		end
 		if sp.odbij and not p.odb then
 			local n = naj(w.x, w.y, 7, { [w] = true })
 			if n then
@@ -191,12 +229,41 @@ local function pocisk(typ, kat_, k)
 		end
 	end })
 end
-local function strzala() pocisk("strz", Po.S.spec.dwie and -4 or 0, 1) if Po.S.spec.dwie then pocisk("strz", 5, .6) end G.dzwiek("strzal") end
-local function gwiazda() pocisk("gwiazda", 0, 1) if Po.S.spec.gwiazdy then pocisk("gwiazda", -15, .45) pocisk("gwiazda", 15, .45) end G.dzwiek("rzut") end
+local function strzala()
+	local strz, _, _, sp = zBroni()
+	pocisk("strz", sp.dwie and -4 or 0, 1) if sp.dwie then pocisk("strz", 5, .6) end
+	if strz == "igla" then pocisk("strz", -9, 1) pocisk("strz", 9, 1) end -- NEEDLE AND THREAD: trzy igły naraz
+	if not G.obcy and Po.S.moc.puszka then
+		-- BOTTOMLESS TIN: co piąty strzał pięć strzał więcej
+		kot.pusz = (kot.pusz or 0) + 1
+		if kot.pusz >= 5 then kot.pusz = 0 for i = -2, 2 do pocisk("strz", i * 13 + 2, .7) end G.dzwiek("strzal", 1, 1.3, 0) G.krag(kot.x, kot.y, 1.5, .25, cEL.swiatlo, true) end
+	end
+	if strz ~= "kulad" then G.dzwiek("strzal", 1, strz == "belt" and .8 or 1) return end
+	-- wystrzał: huk, dym z lufy i odrzut
+	local dx, dy = G.kier(kot.cel)
+	G.dzwiek("wybuch", .8, 1.6, .06) G.wstrzas(2) K.pchnij(kot.st, "odr", 11) if not G.obcy then kot.vx -= dx * 5 kot.vy -= dy * 5 end
+	for i = 1, 9 do G.kostka(kot.x + dx * (1.7 + i * .08), kot.y + dy * (1.7 + i * .08), .75 + g:NextNumber(-.2, .3), i % 3 == 0 and PAL.ogienj or i % 2 == 0 and PAL.szaryj or PAL.papier, 3, .34) end
+end
+local function gwiazda()
+	local m = 1
+	if not G.obcy then
+		local U = Po.S.moc
+		if U.slepie and (kot.slep or 0) > 0 then kot.slep -= 1 m = 2 G.krag(kot.x, kot.y, 1.1, .22, cEL.fiolet, true) end -- BLACK CAT'S EYE: trzy podwójne strzały po umiejętności
+		if U.oko then
+			-- THE THIRD EYE: co piąty strzał osiem kolejnych dookoła
+			kot.okoN = (kot.okoN or 0) + 1
+			if kot.okoN >= 5 then kot.okoN = 0 for i = 1, 8 do pocisk("gwiazda", i * 45 - 22, .7 * m) end G.krag(kot.x, kot.y, 2, .3, cEL.fiolet, true) G.dzwiek("wezel", .6, 1.2) end
+		end
+	end
+	pocisk("gwiazda", 0, m)
+	if not G.obcy and Po.S.spec.gwiazdy then pocisk("gwiazda", -15, .45 * m) pocisk("gwiazda", 15, .45 * m) end
+	local l = LOT[zBroni() or ""] G.dzwiek("rzut", 1, l and l.ton or 1)
+end
 
 -- ---------- umiejętności: u.puszcza dzieje się w chwili wyrzutu, u.ruch steruje całym ruchem ----------
 local C = {}
 C._luk = { poza = "luk", t0 = .19, t = .44, ster = .45, puszcza = strzala }
+C._dwie = { poza = "luk", t0 = .06, t = .44, ster = .5, puszcza = strzala } -- kusza i armatka są już załadowane: strzelają od razu, a ładują się po strzale
 C._roz = { poza = "czar", t0 = .1, t = .38, ster = .5, puszcza = gwiazda }
 C.wachlarz = { poza = "luk", t0 = .17, t = .36, ster = .3, puszcza = function(id)
 	for i = -2, 2 do leci({ typ = "strz", rot = kot.cel + i * 12, v = 25, zyc = .52, r = .45, moc = 1, traf = function(p, w) ran(w, id, p.dx, p.dy, 8) end }) end
@@ -379,6 +446,7 @@ end }
 
 -- początek: kie = kierunek, px, py = wskazany punkt
 function Cz.rzuc(id, kie, px, py)
+	if G.rzucil then G.rzucil(id, kie, px, py) end
 	kot.anim, kot.sid, kot.t, kot.puscil, kot.zz, kot.lad = "skill", id, 0, false, 0, false
 	kot.cel, kot.rot = kie, kot.rotp
 	local d = math.sqrt((px - kot.x) ^ 2 + (py - kot.y) ^ 2)
@@ -545,6 +613,12 @@ function POL.feniks(p, dt)
 	end
 	return true
 end
+function POL.slad(p) return p.t < p.dl end
+function POL.gwspada(p)
+	if p.t < p.dl then return true end
+	p.f()
+	return false
+end
 function POL.zar(p)
 	trafiaj(p.x, p.y, .8, function(w) if (w.zarT or 0) < zeg then w.zarT = zeg + .45 ran(w, p.id, 0, 0, 0, .12, nil, true) end end)
 	return p.t < p.dl
@@ -600,7 +674,7 @@ end
 function Cz.czysc() for _, l in { poc, pola, gromy, kolce, wyb, spada, loty } do table.clear(l) end lowny = nil end
 function Cz.krok(dt)
 	zeg += dt
-	for i = 1, 3 do if orbita[i] < 3 then orbita[i] += dt if orbita[i] >= 3 and Um.dziala("orbity") then local x, y, z = gdzieGw(i) for _ = 1, 4 do pyl(x, y, z + .6, "swiatlo", 2, .18) end end end end
+	for i = 1, 3 do if orbita[i] < 3 then orbita[i] += dt if orbita[i] >= 3 and dzi("orbity") then local x, y, z = gdzieGw(i) for _ = 1, 4 do pyl(x, y, z + .6, "swiatlo", 2, .18) end end end end
 	filtr(loty, function(q) q.t += dt return q.t < .28 end)
 	filtr(poc, function(p)
 		p.t += dt
@@ -622,7 +696,7 @@ function Cz.krok(dt)
 		end
 		if p.typ == "sopel" then if floor(p.t * 30) % 3 == 0 then pyl(p.x, p.y, 1, "zimno", .8, .16) end
 		elseif p.el then pyl(p.x - p.dx * .6, p.y - p.dy * .6, 1.1, p.el, 1.4, p.typ == "kula" and .36 or .24)
-		elseif p.typ == "gwiazda" and floor(p.t * 30) % 2 == 0 then G.kostka(p.x, p.y, 1.2, g:NextInteger(0, 1) == 1 and PAL.fioletj or PAL.zloto, 1, .26) end
+		elseif p.typ == "gwiazda" and floor(p.t * 30) % 2 == 0 then local l = LOT[p.co or ""] G.kostka(p.x, p.y, 1.2, (l and l.py or GWP)[g:NextInteger(1, 2)], 1, .26) end
 		if p.t > p.zyc then if p.koniec then p.koniec(p) end return false end
 		return true
 	end)
@@ -668,7 +742,13 @@ function Cz.znakOd(w) return zeg - (w.znS or -9) end
 function Cz.duszki(dodaj, duszek, szes)
 	for _, p in poc do
 		local r, f = szes(p.rot), floor(p.t * 24)
-		if p.typ == "strz" then dodaj(duszek(`st{r}{p.el}`, M.strzala, r * 22.5, p.el), p, 0)
+		if p.typ == "strz" then dodaj(duszek(`st{r}{p.el}{p.co}`, M.strzala, r * 22.5, p.el, nil, p.co), p, 0)
+		elseif p.typ == "gwiazda" and M.CZAR[p.co] then
+			-- pocisk kostura: jedne kręcą się w miejscu, inne patrzą w stronę lotu
+			local q = M.CZAR[p.co]
+			local k = floor(p.t * q.s) % q.f
+			local kie = q.kier and r or 0
+			dodaj(duszek(`cz{p.co}{kie}{k}{p.el}`, M.czar, p.co, k, kie * 22.5, p.el), p, 0)
 		elseif p.typ == "gwiazda" then if p.mala then dodaj(duszek("gm" .. f % 8, R.gwiazda, f % 8, .72), p, 0) else dodaj(duszek("gw" .. f % 8, R.gwiazda, f % 8), p, 0) end
 		elseif p.typ == "drz" then dodaj(duszek("dz" .. r, M.drzazga, r * 22.5), p, 0)
 		elseif p.typ == "sopel" then dodaj(duszek("so" .. r, M.sopel, r * 22.5), p, 0)
@@ -687,14 +767,15 @@ function Cz.duszki(dodaj, duszek, szes)
 			elseif p.t < p.dl - .4 or p.t % .1 < .06 then dodaj(duszek("wm1", M.wielki, true), p, 0) end
 		elseif typ == "traba" then if p.t < p.dl - .4 or p.t % .1 < .06 then local f = floor(p.t * 18) % 8 dodaj(duszek("tr" .. f, M.traba, f), p, 0) end
 		elseif typ == "feniks" then local r, f = szes(p.rot), floor(p.t * 15) % 6 dodaj(duszek(`fe{r}{f}`, M.feniks, r * 22.5, f), p, .5)
-		elseif typ == "zar" then
+		elseif typ == "gwspada" then local e, f = 1 - p.t / p.dl, floor(p.t * 24) % 8 dodaj(duszek("gw" .. f, R.gwiazda, f), { x = p.x - e * 3, y = p.y + e * 3 }, e * 10)
+		elseif typ == "zar" or typ == "slad" then
 			local f = (floor(p.t * 12) + p.f) % 8
 			local k = p.t > p.dl - .4 and .5 or p.t < .08 and .5 or p.k
 			dodaj(duszek(`pl{f}{k}`, M.plomyk, f, k), p, 0)
 		elseif typ == "burza" then if p.t < p.dl - .4 or p.t % .1 < .06 then local v = floor(p.t * 3) % 4 dodaj(duszek("ch" .. v, M.chmura, v), p, 8.2 - 2 * max(0, 1 - p.t / .3)) end end
 	end
 	-- krążące gwiazdy widać cały czas, gdy kotek zna STAR ORBIT i trzyma różdżkę
-	if kot.hp > 0 and Um.dziala("orbity") then
+	if kot.hp > 0 and dzi("orbity") then
 		local f = floor(zeg * 14)
 		for i = 1, 3 do if orbita[i] >= 3 then local x, y, z = gdzieGw(i) dodaj(duszek("gm" .. (f + i) % 8, R.gwiazda, (f + i) % 8, .72), { x = x, y = y }, z - .4) end end
 	end

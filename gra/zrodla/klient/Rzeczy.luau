@@ -17,6 +17,10 @@ local OPR = {
 	lekki = { r = TE, j = YE, g = YE }, ogien = { r = PAL.czerc, j = PAL.ogienc, g = PAL.ogienj },
 	zimno = { r = PAL.niebc, j = STJ, g = PAL.zimno }, blysk = { r = PAL.fioletc, j = PAL.mapaj, g = PAL.blysk },
 }
+-- wersja broni z żywiołem (d.zyw, patrz Rz.WER): ten sam model, inna jest tylko krawędź ostrza i czubek; k = krawędź, j = jaśniejszy czubek
+local ZK = { ogien = { k = PAL.ogien, j = PAL.ogienj }, zimno = { k = PAL.zimno, j = PAL.zimnoj }, blysk = { k = PAL.blysk, j = PAL.blyskj } }
+local BEZ = {}
+local function zk(d) return d and ZK[d.zyw] or BEZ end
 -- ostrze z żywiołu: od wysokości z0, szerokie na s, długie na l
 local function ostrze(w, ksz, z0, s, l)
 	if ksz == "ogien" then
@@ -41,7 +45,8 @@ function MO.miecz(w, d)
 		if k == "lekki" then
 			-- rapier: cienkie ostrze, kosz nad łapą i kabłąk
 			w:m(0, 0, 2.2, 5.6, 4, 1.2, YE) w:m(0, 0, 1.4, 3.8, 3, 1, PAL.zlotoc) w:m(2.6, 0, -2.6, .9, 1.2, 5, YE) w:m(1.4, 0, -3.2, 2.6, 1.2, .9, YE)
-			w:m(0, 0, 3.4, 2, 1.1, 14.6, PAP) w:m(-.8, 0, 3.4, .7, 1.4, 14.6, STJ) w:m(0, 0, 18, 1.1, 1, 2.4, PAP)
+			local z = zk(d)
+			w:m(0, 0, 3.4, 2, 1.1, 14.6, PAP) w:m(-.8, 0, 3.4, .7, 1.4, 14.6, z.k or STJ) w:m(0, 0, 18, 1.1, 1, 2.4, z.j or PAP)
 			return
 		end
 		w:m(0, 0, 2.2, 6.2, 2.1, 1.7, o.j) for q = -1, 1, 2 do w:m(q * 3.3, 0, k == "ogien" and 2.6 or 1.9, 1.4, 2.3, k == "ogien" and 3 or 2.3, o.g) end
@@ -49,7 +54,8 @@ function MO.miecz(w, d)
 		return
 	end
 	w:m(0, 0, -2.6, 1.2, 1.2, 5, BR) w:m(0, 0, -3.6, 2, 2, 1.4, YE) w:m(0, 0, 2.2, 6.2, 2.1, 1.7, YE)
-	w:m(0, 0, 3.8, 3.8, 1.2, 14, PAP) w:m(-1.4, 0, 3.8, 1.1, 1.4, 14, PAL.niebj) w:m(0, 0, 17.8, 2.4, 1.2, 1.5, PAP) w:m(0, 0, 19.3, 1.2, 1.2, 1.2, PAP)
+	local z = zk(d)
+	w:m(0, 0, 3.8, 3.8, 1.2, 14, PAP) w:m(-1.4, 0, 3.8, 1.1, 1.4, 14, z.k or PAL.niebj) w:m(0, 0, 17.8, 2.4, 1.2, 1.5, PAP) w:m(0, 0, 19.3, 1.2, 1.2, 1.2, z.j or PAP)
 	for i, q in { RE, PAL.niebj, PAL.zielj } do w:m(0, 0, 1.6 + i * 3.4, 2.1, 2.5, 2, q) end
 end
 function MO.dlugi(w, d)
@@ -61,7 +67,8 @@ function MO.dlugi(w, d)
 			-- jelec z białych skrzydeł, wąskie ostrze z zielonym zbroczem
 			w:m(0, 0, 2.8, 3, 2.6, 2.4, YE)
 			for q = -1, 1, 2 do for i = 0, 2 do w:at(q * .12, 0, .3 + i * .1, 0, 1, 0, q * (64 - i * 20)):m(0, 0, 0, 1.5, 1.4, 6.4 - i * 1.1, i == 0 and STJ or PAP) end end
-			w:m(0, 0, 5, 3.4, 1.2, 21.5, PAP) w:m(0, 0, 5, 1, 1.8, 15, PAL.ziel) w:m(0, 0, 26.5, 1.8, 1.2, 2.6, PAP)
+			local z = zk(d)
+			w:m(0, 0, 5, 3.4, 1.2, 21.5, PAP) w:m(0, 0, 5, 1, 1.8, 15, z.k or PAL.ziel) w:m(0, 0, 26.5, 1.8, 1.2, 2.6, z.j or PAP)
 			return
 		end
 		w:m(0, 0, 3, 9.4, 2.3, 2, o.j) for q = -1, 1, 2 do w:m(q * 4.8, 0, k == "ogien" and 3.6 or 2.4, 1.7, 2.6, k == "ogien" and 4 or 3.2, o.g) end
@@ -70,8 +77,29 @@ function MO.dlugi(w, d)
 	end
 	w:m(0, 0, -5.4, 1.5, 1.5, 8.6, RE) w:m(0, 0, -7, 2.6, 2.6, 1.8, YE) w:m(0, 0, 3, 9.4, 2.3, 2, YE)
 	for q = -1, 1, 2 do w:m(q * 4.6, 0, 2.4, 1.7, 2.6, 3.2, PAL.zlotoc) end
-	w:m(0, 0, 5, 5.2, 1.3, 20.5, STJ) w:m(-2, 0, 5, 1.2, 1.5, 20.5, PAL.niebj) w:m(0, 0, 5, 1.3, 1.9, 16, PAL.niebc)
-	w:m(0, 0, 25.5, 3.6, 1.3, 1.8, STJ) w:m(0, 0, 27.3, 1.8, 1.3, 1.6, PAP)
+	local z = zk(d)
+	w:m(0, 0, 5, 5.2, 1.3, 20.5, STJ) w:m(-2, 0, 5, 1.2, 1.5, 20.5, z.k or PAL.niebj) w:m(0, 0, 5, 1.3, 1.9, 16, PAL.niebc)
+	w:m(0, 0, 25.5, 3.6, 1.3, 1.8, STJ) w:m(0, 0, 27.3, 1.8, 1.3, 1.6, z.j or PAP)
+end
+-- katana: długa rękojeść z oplotem, okrągły jelec, wąskie ostrze lekko wygięte ku tyłowi
+function MO.katana(w, d)
+	local z = zk(d)
+	w:m(0, 0, -6, 1.5, 1.5, 9, INK) for i = 0, 3 do w:m(0, 0, -5.2 + i * 2.2, 1.9, 1.9, 1, RE) end w:m(0, 0, -7, 2, 2, 1.2, YE)
+	w:m(0, 0, 3, 5, 4, 1.1, YE) w:m(0, 0, 4.1, 2.6, 1.7, 1.2, PAL.zlotoc)
+	local o = w:at(-.05, 0, .53)
+	for i = 0, 4 do
+		o:m(0, 0, 0, 2.8, 1.1, 4.8, i == 4 and PAP or STJ) o:m(-1.1, 0, 0, 1, 1.4, 4.8, z.k or PAP)
+		o = o:at(0, 0, .45, 0, 1, 0, 3.6)
+	end
+	o:m(.3, 0, 0, 2.2, 1.1, 1.5, z.j or PAP) o:m(.7, 0, 1.5, 1.2, 1.1, 1.3, z.j or PAP)
+end
+-- włócznia: długi drzewiec, pod grotem czerwony chwost
+function MO.wlocznia(w, d)
+	local z = zk(d)
+	w:m(0, 0, -11, 1.5, 1.5, 32, BR) w:m(0, 0, -12, 2, 2, 1.6, ST) for i = 0, 2 do w:m(0, 0, -2.4 + i * 1.7, 1.9, 1.9, .8, SKJ) end
+	w:m(0, 0, 17.4, 3.2, 3.2, 2.4, RE) w:m(0, 0, 19.8, 2.4, 2.2, 1.7, YE)
+	w:m(0, 0, 21.4, 3, 1.3, 2, STJ) w:m(0, 0, 23.2, 4.8, 1.2, 4, STJ) w:m(-1.9, 0, 23.2, 1.1, 1.5, 4, z.k or PAP) w:m(0, 0, 22, 1, 1.8, 7, z.k or PAL.niebj)
+	w:m(0, 0, 27.2, 3.2, 1.2, 2.2, PAP) w:m(0, 0, 29.4, 1.6, 1.2, 2, z.j or PAP)
 end
 -- u = uchwyt, a = ramiona, k = okucia na końcach, p = lotki albo kolce na grzbiecie, gr = grot
 local LUK = {
@@ -79,25 +107,38 @@ local LUK = {
 	zimno = { u = PAL.niebc, a = PAL.zimno, k = PAP, p = PAL.zimnoj, gr = PAL.zimnoj }, blysk = { u = PAL.blysk, a = PAL.fioletc, k = PAL.blysk, p = PAL.blysk, gr = PAL.blysk },
 }
 local LUKZ = { u = RE, a = SKO, k = YE }
+-- kształty: b = dolna część ramienia, c = górna, kb i kc = o ile stopni się odginają, s = grubość
+local KSZT = {
+	krotki = { b = 4.4, c = 4, kb = 14, kc = 22, s = 1 },
+	-- długi łuk: wysoki i prawie prosty, z białym oplotem na uchwycie
+	dlugi = { u = PAL.zielc, a = PAL.wieko, k = SKJ, b = 6.6, c = 6.4, kb = 9, kc = 15, s = 1, o = PAP },
+	-- łuk kompozytowy: krótkie grube ramiona z rogu i stali, końce odgięte w drugą stronę
+	komp = { u = INK, a = PAL.czerc, k = YE, b = 5, c = 4.4, kb = 34, kc = -34, s = 1.35, p = STJ },
+	-- ciężki łuk: grube ramiona z ciemnego drewna okute stalą
+	ciezki = { u = INK, a = PAL.pien, k = STJ, b = 6, c = 5.4, kb = 13, kc = 18, s = 1.75, p = ST, o = PAP },
+}
 -- łuk: uchwyt w zerze, ramiona w górę i w dół, strzała leci w stronę -y; n = naciąg cięciwy 0..1
 function MO.luk(w, d, n)
 	n = n or 0
-	local L = d and LUK[d.ksz] or LUKZ
-	local tyl = 1.4 + 6.4 * n
-	w:m(0, 0, -2, 2, 2.2, 4, L.u)
+	local F = d and KSZT[d.kszt] or KSZT.krotki
+	local L = d and LUK[d.ksz] or F.u and F or LUKZ
+	local z, tyl, G = zk(d), 0, F.s -- tyl = gdzie jest środek cięciwy, za uchwytem
+	w:m(0, 0, -2, 1 + G, 1.2 + G, 4, L.u) if F.o then for q = -1, 1, 2 do w:m(0, 0, q * 1.5 - .4, 1.3 + G, 1.5 + G, .8, F.o) end end
 	for q = -1, 1, 2 do
-		local r = w:at(0, 0, .2 * q, 0, 1, q * (14 + 9 * n))
-		r:m(0, 0, q > 0 and 0 or -4.4, 1.7, 1.8, 4.4, L.a)
-		local t = r:at(0, 0, .42 * q, 0, 1, q * (22 + 12 * n))
-		t:m(0, 0, q > 0 and 0 or -4, 1.4, 1.5, 4, L.a) t:m(0, 0, q > 0 and 3.6 or -4.8, 1.9, 2, 1.2, L.k)
+		local r = w:at(0, 0, .2 * q, 0, 1, -q * (F.kb + 9 * n)) -- ramiona gną się ku strzelcowi (+y), uchwyt jest najbliżej celu
+		r:m(0, 0, q > 0 and 0 or -F.b, 1.7 * G, 1.8 * G, F.b, L.a)
+		local t = r:at(0, 0, (F.b - .2) * .1 * q, 0, 1, -q * (F.kc + 12 * n))
+		t:m(0, 0, q > 0 and 0 or -F.c, 1.4 * G, 1.5 * G, F.c, L.a) t:m(0, 0, q > 0 and F.c - .4 or -F.c - .8, 1.9, 2, 1.2, z.k or L.k)
+		if z.j then r:m(0, 0, q > 0 and F.b * .45 or -F.b * .45 - 1, 1.9 * G, 2 * G, 1, z.j) end
 		if L.p then r:m(0, -1.5, q > 0 and 2 or -3.8, 1.1, 1.8, 1.8, L.p) t:m(0, -1.4, q > 0 and .9 or -2.6, 1.1, 2, 1.7, L.p) end
 		-- cięciwa: od końca ramienia do dłoni
-		local z = w.cf:PointToObjectSpace((t.cf * CFrame.new(0, 0, .42 * q * t.k)).Position) / w.k
-		local a = Vector3.new(0, tyl * .1, 0)
+		local z = w.cf:PointToObjectSpace((t.cf * CFrame.new(0, 0, (F.c + .2) * .1 * q * t.k)).Position) / w.k
+		tyl = z.Y + .62 * n -- puszczona cięciwa jest prosta, napięta cofa się razem z łapą
+		local a = Vector3.new(0, tyl, 0)
 		local v = z - a
 		w:at(a.X, a.Y, a.Z, 0, 1, math.deg(math.atan2(-v.Y, v.Z))):m(0, 0, 0, .55, .55, v.Magnitude * 10, PAP)
 	end
-	if n > .05 then MO.strzala(w:at(0, tyl * .1 - 1.1, 0), L.gr) end
+	if n > .05 then MO.strzala(w:at(0, tyl - 1.1, 0), z.k or L.gr) end
 end
 -- strzała leżąca wzdłuż -y, środek w zerze
 function MO.strzala(w, gr)
@@ -113,6 +154,13 @@ local ROZ = {
 	zimno = { a = PAL.niebj, o = PAP, k = PAL.zimno, j = PAL.zimnoj }, blysk = { a = PAL.latarnia, o = PAL.blysk, r = PAL.fioletc, k = PAL.blysk, j = PAL.blyskj },
 }
 local ROZZ = { a = SKO, o = YE, r = PAL.zlotoc, k = PAL.fiolet, j = PAL.fioletj }
+-- berło: gruby kij i duża kula w złotej obręczy
+function MO.berlo(w, d)
+	local z = zk(d)
+	w:m(0, 0, -4.6, 1.7, 1.7, 13, PAL.fioletc) w:m(0, 0, -5.6, 2.4, 2.4, 1.6, YE) w:m(0, 0, 1.8, 2.3, 2.3, 1, YE) w:m(0, 0, 7.6, 3, 3, 1.4, YE)
+	w:m(0, 0, 9, 4.6, 4.6, 5.4, z.k or PAL.wodaj) w:m(0, 0, 9.9, 5.6, 5.6, 3.6, z.k or PAL.wodaj) w:m(-1.2, -1.6, 11.2, 1.8, 2.8, 2, z.j or PAP)
+	w:m(0, 0, 11, 6.6, 2, 1.3, YE) for q = -1, 1, 2 do w:m(q * 3.1, 0, 8.6, 1.2, 2, 5, YE) end w:m(0, 0, 14.4, 2, 2, 1.8, YE)
+end
 function MO.rozdzka(w, d)
 	local k = d and d.ksz
 	local Q = ROZ[k] or ROZZ
@@ -121,7 +169,7 @@ function MO.rozdzka(w, d)
 		-- pięć ramion gwiazdy dookoła jasnego środka
 		w:m(0, 0, 8.6, 2.2, 2, 1, STJ)
 		for i = 0, 4 do local r = w:at(0, 0, 1.26, 0, 1, 0, i * 72) r:m(0, 0, 0, 2.6, 1.5, 3, YE) r:m(0, 0, 3, 1.3, 1.3, 1.9, YE) end
-		w:m(0, 0, 11.4, 2.2, 2.1, 2.4, PAP)
+		w:m(0, 0, 11.4, 2.2, 2.1, 2.4, zk(d).k or PAP) if d.zyw then for q = -1, 1, 2 do w:m(q * 1.6, 0, 12, 1, 2.1, 1.2, zk(d).j) end end
 		return
 	end
 	if k == "zimno" then
@@ -133,7 +181,7 @@ function MO.rozdzka(w, d)
 	for q = -1, 1, 2 do w:at(q * .1, 0, .84, 0, 1, 0, q * 28):m(0, 0, 0, 1.1, 1.4, 4.4, Q.r) end
 	if k == "ogien" then w:m(0, 0, 9.6, 3.4, 3, 3.4, Q.k) w:m(0, -.4, 9.8, 1.8, 2.8, 2.6, Q.j) w:m(.4, 0, 13, 2.2, 2, 2, Q.k) w:m(-.2, 0, 15, 1.2, 1.2, 1.8, Q.j)
 	elseif k == "blysk" then w:m(-.7, 0, 9.4, 1.9, 1.8, 3, Q.k) w:m(.2, 0, 11.6, 3.8, 1.8, 1.6, Q.j) w:m(1, 0, 13, 1.9, 1.8, 3.4, Q.k)
-	else w:at(0, 0, 1.24, 45):m(0, 0, -1.8, 2.7, 2.7, 4, Q.k) w:at(0, 0, 1.24, 45):m(0, 0, 2, 1.5, 1.5, 1.4, Q.j) end
+	else local z = zk(d) w:at(0, 0, 1.24, 45):m(0, 0, -1.8, 2.7, 2.7, 4, z.k or Q.k) w:at(0, 0, 1.24, 45):m(0, 0, 2, 1.5, 1.5, 1.4, z.j or Q.j) end
 end
 -- księga leży okładką do góry, na okładce kocia łapka (palce ku +y). Im wyższy poziom (d.lv), tym bogatsza: okucia od 4, zapięcie od 5, klejnoty od 7, uszy od 8, skrzydła od 9, korona na 10
 local PALCE = { { -2.5, .7 }, { -.9, 2.4 }, { 1.1, 2.4 }, { 2.7, .7 } }
@@ -237,17 +285,60 @@ function MO.kosc(o, _, n)
 	end
 end
 Rz.model = MO
+require(script.Parent.Zbrojownia)(MO, zk) -- nowsze bazy: maczeta, szabla, topór, kusza, kostury, tarcze, kołczany...
+
+-- sztylet, tasak z kuchni i młot z puszki po karmie na kiju
+function MO.sztylet(w, d)
+	local z = zk(d)
+	w:m(0, 0, -2.4, 1.2, 1.2, 4.4, PAL.fioletc) w:m(0, 0, -3.4, 1.8, 1.8, 1.3, YE) w:m(0, 0, 2, 4.6, 1.8, 1.3, YE)
+	w:m(0, 0, 3.2, 3.4, 1.1, 5, PAP) w:m(-1.2, 0, 3.2, 1, 1.3, 5, z.k or STJ) w:m(0, 0, 8.2, 2.4, 1.1, 1.8, PAP) w:m(0, 0, 10, 1.2, 1.1, 1.4, z.j or PAP) w:m(0, 0, 3.6, .8, 1.5, 4, PAL.czer)
+end
+function MO.tasak(w, d)
+	local z = zk(d)
+	w:m(0, 0, -2.8, 1.5, 1.4, 6, BR) w:m(0, 0, -3.6, 2, 1.8, 1.2, SKJ) w:m(0, 0, 3, 2.2, 1.6, 1.2, STJ)
+	w:m(1.4, 0, 4, 5.8, 1, 10.4, STJ) w:m(3.9, 0, 4, 1, 1.2, 10.4, z.k or PAP) w:m(-1.2, 0, 4, .8, 1.3, 10.4, ST) w:m(-.2, 0, 12, 1.2, 1.2, 1.2, INK)
+end
+function MO.mlot(w, d)
+	local z = zk(d)
+	w:m(0, 0, -5.6, 1.5, 1.5, 22, BR) w:m(0, 0, -6.6, 2.2, 2.2, 1.4, YE) for i = 0, 2 do w:m(0, 0, -3.4 + i * 1.9, 1.9, 1.9, .9, SKJ) end
+	w:m(0, 0, 14.6, 11.4, 6.6, 7, STJ) w:m(0, 0, 15.4, 8.4, 7.2, 5.4, RE) w:m(0, 0, 15, 4.4, 8, 1, STJ) w:m(0, 0, 17, 5, 7.5, 2.4, PAP) w:m(2.9, 0, 16.6, 1.2, 7.5, 3.2, PAP)
+	for q = -1, 1, 2 do w:m(q * 5.6, 0, 14.2, 1, 7.4, 7.8, z.k or ST) end
+end
+-- ruchomy żywioł na broni w łapie: płomyki, szron albo przeskakujące iskry; od z0 do z1 wzdłuż ostrza, s = jak daleko od środka, t = czas
+local OST = { xdlugi2 = { 8, 26, 3 }, xluk1 = { -8, 8, 1.6 }, miecz = { 5, 18, 2 }, dlugi = { 7, 26, 2.6 }, katana = { 7, 27, 1.6 }, wlocznia = { 22, 30, 2.2 }, sztylet = { 4, 10, 1.6 }, tasak = { 5, 14, 3 }, mlot = { 15, 21, 5 }, rozdzka = { 9, 15, 1.8 }, berlo = { 9, 15, 3 }, luk = { -8, 8, 1 },
+	maczeta = { 5, 16, 3 }, szabla = { 5, 20, 2 }, gladius = { 5, 16, 3 }, mlotw = { 14, 21, 5.4 }, claymore = { 8, 26, 4.4 }, topor = { 13, 23, 6 }, kostur = { 11, 17, 2.4 }, lapka = { 9, 15, 2.6 } }
+function MO.zywiol(w, d, t)
+	local q, z = OST[d.m], ZK[d.zyw]
+	if not q or not z then return end
+	local a, l, s = q[1], q[2] - q[1], q[3]
+	if d.zyw == "ogien" then
+		for i = 0, 3 do local f = (t * 1.7 + i * .27) % 1 w:m((i % 2 * 2 - 1) * (s * .5 + f * 1.6), (i % 3 - 1) * .8, a + l * ((i * .31 + .1) % 1) + f * 2.4, 2.1 - 1.5 * f, 2.1 - 1.5 * f, 2.6 - 1.6 * f, f < .45 and z.j or z.k) end
+	elseif d.zyw == "zimno" then
+		for i = 0, 3 do local f = math.abs(math.sin(t * 2.2 + i * 1.7)) w:m((i % 2 * 2 - 1) * (s * .7 + .3), 0, a + l * (.12 + i * .25), .5 + 1.2 * f, 1.7, .5 + 1.2 * f, f > .7 and PAP or z.j) end
+	else
+		-- iskra zmienia miejsce kilkanaście razy na sekundę i co chwilę gaśnie
+		local n = math.floor(t * 13)
+		if n % 5 > 2 then return end
+		local x, od = (n * 7 % 3 - 1) * s * .6, a + l * (n * 37 % 11) / 14
+		for i = 0, 2 do local y = x + (i % 2 * 2 - 1) * (.8 + s * .25) w:m(y, 0, od + i * 1.5, 1.1, 2, 1.8, i == 1 and PAP or z.k) end
+	end
+end
 
 -- ---------- lista ----------
--- pre = prefiks: baza, którą ta odmiana ma zawsze, i przedział, z którego losuje się jej wartość. Włóczki dokładają do niego sufiksy (it.bon)
--- st: liczby stałe, takie same w każdym egzemplarzu (kary za ciężar)
+-- as = ciosy na sekundę samej broni; ulepszenia "Attack Speed" liczą się od niej w procentach
+-- pre = prefiks: baza ma go zawsze, a jego wartość losuje się z przedziału. Włóczki dokładają do niego sufiksy (it.bon)
+-- st: liczby stałe, takie same w każdym egzemplarzu; tu siedzą wady (kary za ciężar)
+-- cios = numer ruchu w Kotek.CIOSY zamiast zwykłego machnięcia: 4 = walnięcie w ziemię, 5 = pchnięcie (wąsko, ale daleko)
+-- trz = "dwie": trzymana przed sobą w obu łapach; strz = co z niej leci (łuki: zamiast strzały, kostury: Czary.LOT i Modele.czar); para = do jakiej broni pasuje rzecz w drugiej łapie
 local B = {
-	miecz = { n = "SHORT SWORD", rodz = "One-Handed Sword", gdzie = "bron", typ = "miecz", m = "miecz", dmg = { 12, 16 }, pre = { "tempo", 1, 20 } },
-	dlugi = { n = "LONG SWORD", rodz = "Two-Handed Sword", gdzie = "bron", typ = "miecz", dwu = true, m = "dlugi", dmg = { 27, 37 }, zas = .75, pre = { "kryt", 1, 20 }, st = { { "tempo", -28 }, { "szyb", -18 } } },
-	luk = { n = "HUNTING BOW", rodz = "Bow", gdzie = "bron", typ = "luk", dwu = true, m = "luk", dmg = { 13, 18 }, pre = { "kryt", 1, 20 } },
-	rozdzka = { n = "MAGIC WAND", rodz = "Wand", gdzie = "bron", typ = "rozdzka", m = "rozdzka", dmg = { 3, 5 }, cdmg = { 17, 23 }, pre = { "el", 2, 12 } },
-	tarczad = { n = "WOODEN SHIELD", rodz = "Shield", gdzie = "bron", tarcza = true, m = "tarcza", a = SKO, b = SKJ, armor = 6, blok = 50, pre = { "blok", 2, 12 } },
-	tarczaz = { n = "IRON SHIELD", rodz = "Shield", gdzie = "bron", tarcza = true, m = "tarcza", a = NB, b = ST, armor = 14, blok = 70, pre = { "armor", 3, 15 }, st = { { "szyb", -5 } } },
+	miecz = { n = "SHORT SWORD", rodz = "One-Handed Sword", gdzie = "bron", typ = "miecz", m = "miecz", dmg = { 12, 16 }, as = 3.3, pre = { "atk", 5, 20 } },
+	dlugi = { n = "LONG SWORD", rodz = "Two-Handed Sword", gdzie = "bron", typ = "miecz", dwu = true, m = "dlugi", dmg = { 27, 37 }, as = 2.4, zas = .75, pre = { "atk", 8, 30 }, st = { { "szyb", -12 } } },
+	luk = { n = "SHORTBOW", rodz = "Bow", gdzie = "bron", typ = "luk", dwu = true, m = "luk", dmg = { 13, 18 }, as = 2.3, pre = { "atk", 6, 24 } },
+	rozdzka = { n = "WOODEN STAFF", rodz = "Staff", gdzie = "bron", typ = "rozdzka", m = "kostur", kst = "drewno", strz = "lisc", dmg = { 3, 5 }, cdmg = { 17, 23 }, as = 2.6, pre = { "czar", 6, 24 } },
+	tarczad = { n = "WOODEN SHIELD", rodz = "Shield", gdzie = "bron", tarcza = true, m = "tarcza", a = SKO, b = SKJ, armor = 6, blok = 50, pre = { "blok", 3, 14 } },
+	tarczaz = { n = "IRON SHIELD", rodz = "Shield", gdzie = "bron", tarcza = true, m = "tarcza", a = NB, b = ST, armor = 14, blok = 65, pre = { "armor", 4, 18 }, st = { { "szyb", -4 } } },
+	kolczan = { n = "LEATHER QUIVER", rodz = "Quiver", gdzie = "bron", para = "luk", m = "kolczan", kt = "skora", a = SKO, b = SKJ, p = { RE, PAP }, pre = { "atk", 4, 15 } },
+	fokus = { n = "CRYSTAL BALL", rodz = "Focus", gdzie = "bron", para = "rozdzka", m = "kula", lz = .06, pre = { "czar", 4, 15 } },
 	helms = { n = "LEATHER CAP", rodz = "Helmet", gdzie = "helm", m = "helm", a = SKO, b = SKJ, armor = 4, pre = { "os", 4, 14 } },
 	helmz = { n = "IRON HELMET", rodz = "Helmet", gdzie = "helm", m = "helm", a = ST, b = STJ, armor = 10, pre = { "hp", 5, 20 }, st = { { "szyb", -3 } } },
 	zbrojas = { n = "LEATHER VEST", rodz = "Chestplate", gdzie = "zbroja", m = "zbroja", a = SKO, b = SKJ, armor = 8, pre = { "os", 8, 24 } },
@@ -264,26 +355,87 @@ local B = {
 	amur = { n = "RUBY AMULET", rodz = "Amulet", gdzie = "amulet", m = "amulet", b = RE, pre = { "krytm", 8, 30 } },
 	amus = { n = "SAPPHIRE AMULET", rodz = "Amulet", gdzie = "amulet", m = "amulet", b = NB, pre = { "czar", 5, 20 } },
 }
--- odmiany: ten sam rodzaj rzeczy z innym wyglądem i innym prefiksem. d.r = rodzaj, do którego należy; ceny i szanse liczą się od rodzaju, więc odmiany nic w nich nie zmieniają
+-- bazy należące do jednego rodzaju; d.r = rodzaj. Ceny i szanse liczą się od rodzaju, więc liczba baz nic w nich nie zmienia
+Rz.CIOSY = { miecz = 3.3, luk = 2.3, rozdzka = 2.6 } -- zwykłe ciosy na sekundę dla rodzaju broni: tyle trwają animacje przy tempie 1
 Rz.ODM = {}
 for id, d in B do d.r = id Rz.ODM[id] = { id } end
-local function odmiana(r, q, n, pre, zm)
+-- uni = archiwum przyszłych unikatów: zostaje w grze (stare zapisy muszą się wczytać), ale nie wypada, nie ma go w sklepie ani w kartonach
+local function odmiana(r, q, n, pre, zm, uni)
 	local d = table.clone(B[r])
 	d.n, d.pre = n, pre
 	for k, v in zm do d[k] = v end
+	if zm.st == false then d.st = nil end
 	B[r .. q] = d
-	table.insert(Rz.ODM[r], r .. q)
+	d.uni = uni
+	if not uni then table.insert(Rz.ODM[r], r .. q) end
 end
-odmiana("miecz", "l", "RAPIER", { "kryt", 1, 20 }, { ksz = "lekki", dmg = { 11, 15 } })
-odmiana("dlugi", "l", "WINGED LONG SWORD", { "tempo", 1, 20 }, { ksz = "lekki", dmg = { 25, 34 } })
-odmiana("luk", "l", "SWIFT BOW", { "tempo", 1, 20 }, { ksz = "lekki", dmg = { 12, 16 } })
-odmiana("rozdzka", "l", "STAR WAND", { "kryt", 1, 20 }, { ksz = "gwiazda", cdmg = { 16, 21 } })
--- żywioł od razu w broni: trochę słabszy sam cios, za to co najmniej kilka procent obrażeń żywiołem
+-- Zasada równowagi: w jednej grupie zwykłe obrażenia na sekundę są prawie takie same (jednoręczne ok. 46, dwuręczne ok. 77, łuki ok. 36, kostury ok. 51, a te z żywiołem 45), różni je rytm, zasięg, prefiks i wada
+-- jednoręczne: razem z SHORT SWORD sześć
+odmiana("miecz", "m", "MACHETE", { "krwaw", 10, 30 }, { m = "maczeta", rodz = "One-Handed Blade", dmg = { 13, 18 }, as = 2.8 })
+odmiana("miecz", "l", "RAPIER", { "kryt", 4, 14 }, { ksz = "lekki", dmg = { 10, 14 }, as = 3.8 })
+odmiana("miecz", "k", "SABRE", { "krytm", 20, 60 }, { m = "szabla", dmg = { 12, 17 }, as = 3.2 })
+odmiana("miecz", "s", "DAGGER", { "tempo", 4, 16 }, { m = "sztylet", rodz = "Dagger", dmg = { 8, 11 }, as = 4.7, zas = -.2, op = "Short reach" })
+odmiana("miecz", "g", "GLADIUS", { "prza", 8, 25 }, { m = "gladius", dmg = { 14, 18 }, as = 2.9 })
+-- dwuręczne: razem z LONG SWORD sześć
+odmiana("dlugi", "p", "SPEAR", { "kryt", 6, 20 }, { m = "wlocznia", rodz = "Two-Handed Spear", dmg = { 29, 39 }, as = 2.2, zas = 1.5, cios = 5, op = "Stabs far ahead in a line", st = { { "szyb", -10 } } })
+odmiana("dlugi", "h", "WAR HAMMER", { "slam", 40, 90 }, { m = "mlotw", rodz = "Two-Handed Hammer", dmg = { 42, 57 }, as = 1.6, cios = 4, op = "Every hit slams the ground", st = { { "szyb", -20 } } })
+odmiana("dlugi", "k", "KATANA", { "tempo", 6, 20 }, { m = "katana", dmg = { 20, 27 }, as = 3.3, zas = .45, st = { { "szyb", -8 } } })
+odmiana("dlugi", "c", "CLAYMORE", { "krytm", 30, 90 }, { m = "claymore", dmg = { 40, 54 }, as = 1.65, zas = .8, st = { { "szyb", -18 } } })
+odmiana("dlugi", "t", "BATTLE AXE", { "krwaw", 15, 40 }, { m = "topor", rodz = "Two-Handed Axe", dmg = { 33, 45 }, as = 1.9, zas = .6, st = { { "szyb", -15 } } })
+-- łuki: razem z SHORTBOW sześć
+odmiana("luk", "k", "COMPOSITE BOW", { "kryt", 5, 18 }, { kszt = "komp", dmg = { 14, 19 }, as = 2.2 })
+odmiana("luk", "h", "HEAVY BOW", { "krytm", 30, 80 }, { kszt = "ciezki", dmg = { 25, 34 }, as = 1.25, st = { { "szyb", -8 } } })
+odmiana("luk", "l", "SWIFT BOW", { "tempo", 6, 20 }, { ksz = "lekki", dmg = { 11, 15 }, as = 2.8 })
+odmiana("luk", "s", "CROSSBOW", { "prza", 12, 35 }, { m = "kusza", rodz = "Crossbow", trz = "dwie", strz = "belt", dmg = { 27, 37 }, as = 1.15, op = "Bolts fly faster and farther", st = { { "szyb", -6 } } })
+odmiana("luk", "a", "HAND CANNON", { "wybt", 40, 90 }, { m = "dzialko", rodz = "Cannon", trz = "dwie", strz = "kulad", dmg = { 30, 42 }, as = .95, op = "Cannonballs explode on hit", st = { { "szyb", -14 } } })
+-- kostury i różdżka: razem z WOODEN STAFF sześć; zywk = kostur strzela samym żywiołem. Te biją trochę słabiej, bo podpalają, mrożą i rażą, a do tego mają wadę
+odmiana("rozdzka", "g", "GEM STAFF", { "odn", 8, 24 }, { kst = "klejnot", strz = "klejnot", cdmg = { 21, 28 }, as = 2.1 })
+odmiana("rozdzka", "e", "STORM STAFF", { "blysk", 12, 35 }, { kst = "blysk", strz = "iskra", zywk = "blysk", op = "Shoots pure lightning", cdmg = { 14, 19 }, as = 2.9, st = { { "mp", -10 } } })
+odmiana("rozdzka", "f", "FIRE STAFF", { "ogien", 12, 35 }, { kst = "ogien", strz = "plomien", zywk = "ogien", op = "Shoots pure fire", cdmg = { 20, 28 }, as = 2, st = { { "rzimno", -10 } } })
+odmiana("rozdzka", "z", "ICE STAFF", { "zimno", 12, 35 }, { kst = "zimno", strz = "sniezka", zywk = "zimno", op = "Shoots pure ice", cdmg = { 16, 23 }, as = 2.5, st = { { "rogien", -10 } } })
+odmiana("rozdzka", "p", "CAT PAW WAND", { "kryc", 6, 22 }, { m = "lapka", rodz = "Wand", strz = "lapa", cdmg = { 14, 19 }, as = 3.1 })
+-- tarcze: razem z WOODEN i IRON sześć
+odmiana("tarczad", "m", "BUCKLER", { "unik", 3, 10 }, { m = "puklerz", armor = 4, blok = 40 })
+odmiana("tarczad", "s", "MIRROR SHIELD", { "res", 5, 16 }, { m = "lustro", lz = .95, armor = 3, blok = 50 })
+odmiana("tarczaz", "w", "TOWER SHIELD", { "hp", 15, 60 }, { m = "wielka", lz = .9, armor = 24, blok = 80, st = { { "szyb", -12 }, { "tempo", -8 } } })
+odmiana("tarczaz", "k", "SPIKED SHIELD", { "kolc", 6, 25 }, { m = "kolczasta", lz = .95, armor = 10, blok = 55, st = { { "szyb", -4 } } })
+-- kołczany: drugie miejsce przy łuku, kuszy i armatce
+odmiana("kolczan", "f", "FEATHER QUIVER", { "tempo", 4, 14 }, { kt = "piora", a = TE, b = PAP, p = { PAP, PAL.wodaj } })
+odmiana("kolczan", "o", "FISHBONE QUIVER", { "kryt", 3, 11 }, { kt = "osci", a = PAL.krem, b = PAL.piasekc, p = { PAP, STJ } })
+odmiana("kolczan", "k", "BARBED QUIVER", { "krwaw", 8, 25 }, { kt = "kolce", a = PAL.czerc, b = ST, p = { STJ, RE } })
+odmiana("kolczan", "z", "SCOUT QUIVER", { "szyb", 4, 12 }, { kt = "zwiad", a = PAL.zielc, b = SKJ, p = { PAL.zielj, PAP } })
+odmiana("kolczan", "r", "RUNE QUIVER", { "el", 5, 16 }, { kt = "runy", a = PAL.fioletc, b = YE, p = { PAL.fioletj, YE } })
+-- rzeczy w drugą łapę do kosturów i różdżki
+odmiana("fokus", "k", "SPELLBOOK", { "mp", 12, 45 }, { m = "ksiazka", lz = .1 })
+odmiana("fokus", "d", "SILVER BELL", { "tempo", 4, 14 }, { m = "dzwonek", lz = .65 })
+odmiana("fokus", "c", "FISH SKULL", { "kryc", 4, 14 }, { m = "czaszka", lz = .5 })
+odmiana("fokus", "l", "SPIRIT LANTERN", { "el", 5, 16 }, { m = "lampa", lz = .78 })
+odmiana("fokus", "h", "HOURGLASS", { "odn", 5, 16 }, { m = "klepsydra", lz = .54 })
+-- ---------- archiwum przyszłych unikatów: własny wygląd już jest, w grze jeszcze nie wypadają ----------
+odmiana("miecz", "t", "CLEAVER", { "prza", 3, 15 }, { m = "tasak", rodz = "One-Handed Axe", dmg = { 17, 23 }, as = 2.4 }, true)
+odmiana("dlugi", "l", "WINGED LONG SWORD", { "tempo", 1, 20 }, { ksz = "lekki", dmg = { 25, 34 }, as = 2.6 }, true)
+odmiana("dlugi", "m", "CAN HAMMER", { "slam", 40, 90 }, { m = "mlot", rodz = "Two-Handed Hammer", dmg = { 42, 57 }, as = 1.6, cios = 4, op = "Every hit slams the ground", st = { { "szyb", -20 } } }, true)
+odmiana("luk", "d", "LONGBOW", { "krytm", 8, 35 }, { kszt = "dlugi", dmg = { 23, 31 }, as = 1.35 }, true)
+odmiana("rozdzka", "m", "MAGIC WAND", { "czar", 3, 15 }, { m = "rozdzka", rodz = "Wand", strz = "gwiazda" }, true)
+odmiana("rozdzka", "l", "STAR WAND", { "kryt", 1, 20 }, { m = "rozdzka", rodz = "Wand", ksz = "gwiazda", strz = "gwiazda", cdmg = { 16, 21 }, as = 3 }, true)
+odmiana("rozdzka", "k", "SCEPTER", { "czar", 3, 15 }, { m = "berlo", rodz = "Wand", strz = "gwiazda", cdmg = { 28, 38 }, as = 1.6 }, true)
+odmiana("tarczad", "l", "HUNTER SHIELD", { "unik", 1, 6 }, { a = PAL.zielc, b = SKO }, true)
+odmiana("tarczaz", "r", "KNIGHT SHIELD", { "res", 3, 12 }, { a = PAL.czerc, b = YE }, true)
+-- bronie z żywiołem w całym ostrzu (żywioł na zwykłej broni dają wersje, Rz.WER)
 for q, z in { o = { "FIRE", "ogien" }, i = { "ICE", "zimno" }, b = { "STORM", "blysk" } } do
-	odmiana("miecz", q, z[1] .. " SWORD", { z[2], 5, 30 }, { ksz = z[2], dmg = { 11, 15 } })
-	odmiana("dlugi", q, z[1] .. " LONG SWORD", { z[2], 5, 30 }, { ksz = z[2], dmg = { 25, 34 } })
-	odmiana("luk", q, z[1] .. " BOW", { z[2], 5, 30 }, { ksz = z[2], dmg = { 12, 16 } })
-	odmiana("rozdzka", q, z[1] .. " WAND", { z[2], 5, 30 }, { ksz = z[2], cdmg = { 16, 21 } })
+	odmiana("miecz", q, z[1] .. " SWORD", { z[2], 5, 30 }, { ksz = z[2], dmg = { 11, 15 } }, true)
+	odmiana("dlugi", q, z[1] .. " LONG SWORD", { z[2], 5, 30 }, { ksz = z[2], dmg = { 25, 34 } }, true)
+	odmiana("luk", q, z[1] .. " BOW", { z[2], 5, 30 }, { ksz = z[2], dmg = { 12, 16 } }, true)
+	odmiana("rozdzka", q, z[1] .. " WAND", { z[2], 5, 30 }, { m = "rozdzka", rodz = "Wand", strz = "gwiazda", ksz = z[2], cdmg = { 16, 21 } }, true)
+end
+-- unikaty: opisy i liczby w Unikaty.luau, wygląd w UniModele.luau, a co robią ich moce, w Moce.luau
+require(script.Parent.Unikaty)(Rz, B)
+require(script.Parent.UniModele)(MO, zk, B)
+-- czy dwie rzeczy mogą być razem w łapach: tarcza z jednoręczną bronią albo kosturem, kołczan z łukiem, kula czy księga z kosturem, a miecz z mieczem
+function Rz.razem(a, b)
+	if b.para then return a.typ == b.para end
+	if a.dwu then return false end
+	return b.tarcza == true or a.typ == "miecz" and b.typ == "miecz" and not b.dwu
 end
 -- strój myśliwego: uniki; strój rycerza: odporność na żywioły
 local MYS, RYC = { a = PAL.zielc, b = SKJ, pio = true }, { a = PAL.czerc, b = YE, kita = PAP }
@@ -291,22 +443,39 @@ for r, q in { helm = { "CAP", "HELMET", 1, 6, 3, 10 }, zbroja = { "VEST", "PLATE
 	odmiana(r .. "s", "l", "HUNTER " .. q[1], { "unik", q[3], q[4] }, MYS)
 	odmiana(r .. "z", "r", "KNIGHT " .. q[2], { "res", q[5], q[6] }, RYC)
 end
-odmiana("tarczad", "l", "HUNTER SHIELD", { "unik", 1, 6 }, { a = PAL.zielc, b = SKO })
-odmiana("tarczaz", "r", "KNIGHT SHIELD", { "res", 3, 12 }, { a = PAL.czerc, b = YE })
+-- wersje z żywiołem: broń zachowuje swój prefiks i dostaje drugi, z obrażeniami od żywiołu, ale tyle samo traci ze zwykłych obrażeń. sz = szansa na tę wersję
+-- jaka część całości to żywioł (od Rz.UDZ[1] do Rz.UDZ[2] procent), losuje się dla każdego egzemplarza. Kostury, które same są z żywiołu, wersji nie mają
+Rz.WER = { pyro = { n = "OF PYROMANCY", el = "ogien", sz = .14 }, frost = { n = "OF FROST", el = "zimno", sz = .14 }, thunder = { n = "OF THUNDER", el = "blysk", sz = .14 } }
+local WERL = { "pyro", "frost", "thunder" }
+local ZYWN = { ogien = true, zimno = true, blysk = true }
+Rz.UDZ = { 20, 60 }
+-- wymagany poziom kotka: za rzadkość + za rodzaj + za wersję. Świeżo znaleziona rzecz nigdy nie wymaga dużo więcej, niż gracz ma teraz (Rz.zapas), a towar w sklepie najwyżej o "sklep" więcej
+Rz.POZ = { rzad = { 1, 4, 8, 12, [15] = 14 }, rodz = { dlugi = 2, tarczaz = 2, helmz = 2, zbrojaz = 3, spodniez = 2, recez = 2, butyz = 2, amur = 1, amus = 1 }, wersja = 1, sklep = 3 }
+function Rz.zapas(lv) return math.clamp((lv - 2) // 2, 0, 3) end
+Rz.poz = 1 -- poziom kotka, wpisuje go Postac.licz
+function Rz.poziom(it) return Rz.POZ.rzad[it.jak] + (Rz.POZ.rodz[it.d.r] or 0) + (it.wers and Rz.POZ.wersja or 0) end
 for _, l in Rz.ODM do table.sort(l) end -- stała kolejność, żeby towar z ziarna był u każdego ten sam
 Rz.B = B
 Rz.NAZ = {
 	hp = "Health", mp = "Mana", atk = "% Attack Damage", czar = "% Spell Damage", kryt = "% Crit Chance", krytm = "% Crit Damage", tempo = "% Attack Speed", szyb = "% Movement Speed",
 	armor = " Armor", blok = "% Block", os = " Energy Shield", hpr = " Health / sec", mpr = " Mana / sec", unik = "% Dodge Chance", luck = "% Luck",
 	el = "% Elemental Damage", ogien = "% Fire Damage", zimno = "% Cold Damage", blysk = "% Lightning Damage",
+	-- to samo, ale dodaje liczbę, a nie procent (Rz.PLUS)
+	atkp = " Attack Damage", czarp = " Spell Damage", ogienp = " Fire Damage", zimnop = " Cold Damage", blyskp = " Lightning Damage",
 	res = "% to all Resistances", rogien = "% Fire Resistance", rzimno = "% Cold Resistance", rblysk = "% Lightning Resistance",
 	-- tylko z drzewka
 	umd = "% Skill Damage", odn = "% Cooldown Speed", podp = "% Burning Damage", roz = "% Shatter Damage", por = "% Shock Damage", zl = "% Gold Found", prz = "% Elemental Penetration", prza = "% Armor Penetration", nogien = "% Ignite Buildup", nzimno = "% Freeze Buildup", nblysk = "% Shock Buildup",
 	-- z włóczki chaosu
+	-- prefiksy broni: krwawienie, krytyki czarów, wstrząs młota i wybuch kuli z armatki
+	krwaw = "% Bleed Chance", kryc = "% Spell Crit Chance", slam = "% Ground Slam Damage", wybt = "% Explosion Damage",
 	chaos = "% Chaos Damage", wyb = "% Death Explosion", krad = "% Life Steal", kolc = " Thorns", cud = "% to Cheat Death",
 }
+-- dodawane obrażenia są przedziałem, a nie stałą liczbą: z wylosowanej wartości v wychodzi od i do, średnio dalej v. ROZ = od jakiej części v zaczyna się przedział; prąd ma największy rozrzut, zimno najmniejszy
+Rz.ROZ = { atkp = .7, czarp = .7, ogienp = .6, zimnop = .8, blyskp = .25 }
+function Rz.widly(k, v) local lo = math.max(1, math.floor(v * Rz.ROZ[k])) return lo, math.max(lo + 1, 2 * v - lo) end
 function Rz.opis(k, v)
 	local n = Rz.NAZ[k]
+	if Rz.ROZ[k] then local a, b = Rz.widly(k, v) return `+{a}-{b}{n}` end
 	return (v < 0 and "-" or "+") .. math.abs(v) .. (n:sub(1, 1) == "%" and n or " " .. n:gsub("^ ", ""))
 end
 -- stała liczba przedmiotu, bez plusa: "Dodge Chance  3%"
@@ -321,6 +490,11 @@ Rz.JAK = {
 	-- rzeczy do kraftowania: narzędzia, tęczowa włóczka, włóczka chaosu
 	{ n = "Tool", c = PAL.stalj, tlo = PAL.tlozw, ram = PAL.stal, pas = PAL.latarnia }, { n = "Rainbow", c = PAL.papier, tlo = PAL.tlozw, ram = PAL.zloto, pas = "tecza", tecza = true },
 	{ n = "Chaos", c = PAL.chaosj, tlo = PAL.tloep, ram = PAL.chaos, pas = PAL.chaosc },
+	-- włóczki stylów (kolejność jak w Rz.STYL)
+	{ n = "Style", c = PAL.ogienj, tlo = PAL.tlozw, ram = PAL.ogien, pas = PAL.ogienc }, { n = "Style", c = PAL.zimnoj, tlo = PAL.tlomag, ram = PAL.zimno, pas = PAL.zimnoc }, { n = "Style", c = PAL.blyskj, tlo = PAL.tlorz, ram = PAL.blysk, pas = PAL.blyskc },
+	{ n = "Style", c = PAL.zielj, tlo = PAL.tlozw, ram = PAL.ziel, pas = PAL.zielc }, { n = "Style", c = PAL.wodaj, tlo = PAL.tlozw, ram = PAL.rzad5, pas = PAL.pasekc }, { n = "Style", c = PAL.stalj, tlo = PAL.tlomag, ram = PAL.stal, pas = PAL.sarmor },
+	-- unikaty (Unikaty.luau): gotowe rzeczy z własną mocą, bez ulepszania
+	{ n = "Unique", c = PAL.unikj, tlo = PAL.uniktlo, ram = PAL.unik, pas = PAL.unikc },
 }
 
 -- ---------- ulepszenia ----------
@@ -332,13 +506,32 @@ Rz.ZAK = {
 	atk = { 3, 20 }, czar = { 3, 20 }, kryt = { 1, 8 }, krytm = { 5, 35 }, tempo = { 2, 20 }, el = { 3, 12 }, ogien = { 4, 25 }, zimno = { 4, 25 }, blysk = { 4, 25 },
 	hp = { 5, 40 }, armor = { 3, 20 }, os = { 5, 30 }, unik = { 1, 6 }, blok = { 2, 10 }, hpr = { 1, 3 }, res = { 2, 10 }, rogien = { 4, 20 }, rzimno = { 4, 20 }, rblysk = { 4, 20 },
 	mp = { 5, 30 }, mpr = { 1, 3 }, szyb = { 3, 15 }, luck = { 3, 20 },
+	atkp = { 1, 3 }, czarp = { 1, 3 }, ogienp = { 1, 3 }, zimnop = { 1, 3 }, blyskp = { 1, 3 },
 }
+-- ulepszenia, które dodają liczbę: klucz = to samo w procentach (wspólna barwa napisu, ikonka ma plusik)
+Rz.PLUS = { atkp = "atk", czarp = "czar", ogienp = "ogien", zimnop = "zimno", blyskp = "blysk" }
+-- czy to ulepszenie należy do samej broni: podnosi jej własne obrażenia, co widać na karcie. Na kołczanie, kuli czy pierścieniu działa na cały cios kotka
+function Rz.wlasna(d, n)
+	if not d.typ then return false end
+	if n == "atk" or n == "atkp" then return d.cdmg == nil elseif n == "czar" or n == "czarp" then return d.cdmg ~= nil end
+	return Rz.PLUS[n] ~= nil
+end
+-- przedział, z którego losuje się ulepszenie n na tej rzeczy. Dodawana liczba zależy od siły broni: claymore dostaje więcej niż sztylet
+function Rz.zakres(d, n)
+	if not Rz.wlasna(d, n) then return Rz.ZAK[n] end
+	if not Rz.PLUS[n] then return { 6, 24 } end
+	local b = d.cdmg or d.dmg
+	local s = (b[1] + b[2]) / 2
+	return { math.max(1, math.floor(.05 * s + .5)), math.max(3, math.ceil(.24 * s)) }
+end
 -- broń dostaje tylko obrażenia, zbroja i tarcza tylko obronę, buty także szybkość ruchu, pierścienie i amulety wszystko
-local BRON = { "kryt", "krytm", "tempo", "el", "ogien", "zimno", "blysk" }
+local BRON = { "kryt", "krytm", "tempo", "el", "ogien", "zimno", "blysk", "ogienp", "zimnop", "blyskp" }
 local PANC = { "hp", "armor", "os", "unik", "hpr", "res", "rogien", "rzimno", "rblysk" }
+-- broń i to, co się do niej dokłada (kołczan, kula...): dostają te same ulepszenia
+function Rz.zBroni(d) return d.typ ~= nil or d.para ~= nil end
 function Rz.pula(d)
 	local l
-	if d.typ then l = table.clone(BRON) table.insert(l, d.typ == "rozdzka" and "czar" or "atk")
+	if Rz.zBroni(d) then l = table.clone(BRON) local n = (d.typ or d.para) == "rozdzka" and "czar" or "atk" table.insert(l, n) table.insert(l, n .. "p")
 	elseif d.gdzie == "pier" or d.gdzie == "amulet" then l = {} for q in Rz.ZAK do if q ~= "blok" then table.insert(l, q) end end
 	else l = table.clone(PANC) if d.tarcza then table.insert(l, "blok") elseif d.gdzie == "buty" then table.insert(l, "szyb") end end
 	return l
@@ -351,21 +544,66 @@ local function losuj(it, od)
 	if #l == 0 then return nil end
 	local n = l[g:NextInteger(1, #l)]
 	if it.d.gdzie == "buty" and table.find(l, "szyb") and g:NextNumber() < .3 then n = "szyb" end -- na butach szybkość ruchu wypada najczęściej
-	local a, z = Rz.ZAK[n][1], Rz.ZAK[n][2]
+	local q = Rz.zakres(it.d, n)
+	local a, z = q[1], q[2]
 	return { n, math.min(z, a + math.floor((z - a + 1) * (od + (1 - od) * g:NextNumber() ^ 1.5))) }
 end
 -- prefiks: { statystyka, wartość, od, do }; niskie wartości wypadają częściej, tak jak w sufiksach
 local function losPre(p) return { p[1], math.min(p[3], p[2] + math.floor((p[3] - p[2] + 1) * g:NextNumber() ^ 1.5)), p[2], p[3] } end
 -- dowolna odmiana tego rodzaju rzeczy
 function Rz.odmiana(r) local l = Rz.ODM[r] return l and l[g:NextInteger(1, #l)] or r end
--- ile obrażeń żywiołem daje sam prefiks broni: { żywioł, od, do } albo nic
-function Rz.zywiol(it)
-	local p, d = it.pre, it.d
-	if not (p and d.typ and (p[1] == "ogien" or p[1] == "zimno" or p[1] == "blysk")) then return nil end
-	local b = d.cdmg or d.dmg
-	return p[1], math.max(1, math.floor(b[1] * p[2] / 100 + .5)), math.max(1, math.floor(b[2] * p[2] / 100 + .5))
+-- żywioł wersji tej broni ("ogien", "zimno", "blysk") albo nic
+function Rz.wersEl(it) local w = Rz.WER[it.wers] return w and w.el end
+-- z broni robi podaną wersję; jaka część obrażeń jest żywiołem, zapisuje się w drugim prefiksie (it.pre2) jako procent zwykłych obrażeń (tak samo liczą się zwykłe ulepszenia żywiołu)
+local function proc(u) return math.floor(100 * u / (100 - u) + .5) end
+function Rz.wersja(it, w) it.wers, it.pre2 = w, { Rz.WER[w].el, proc(g:NextInteger(Rz.UDZ[1], Rz.UDZ[2])), proc(Rz.UDZ[1]), proc(Rz.UDZ[2]) } end
+local function losWer(it)
+	if ZYWN[it.d.pre[1]] then return end
+	local r = g:NextNumber()
+	for _, w in WERL do r -= Rz.WER[w].sz if r < 0 then Rz.wersja(it, w) return end end
 end
-local function zmiana(it) it.jak = Rz.jakosc(#it.bon) it.wer = (it.wer or 0) + 1 end
+-- jaki procent wszystkich obrażeń broni to żywioł, p = procent zwykłych obrażeń
+function Rz.udzial(p) return math.floor(100 * p / (100 + p) + .5) end
+-- suma wszystkich ulepszeń jednego rodzaju na tej rzeczy
+function Rz.suma(it, n) local v = 0 for _, b in Rz.wszystkie(it) do if b[1] == n then v += b[2] end end return v end
+-- to samo dla dodawanych obrażeń (n = "ogienp" i podobne): od, do
+function Rz.sumaP(it, n) local lo, hi = 0, 0 for _, b in Rz.wszystkie(it) do if b[1] == n then local a, z = Rz.widly(n, b[2]) lo += a hi += z end end return lo, hi end
+-- dodawane obrażenia rzeczy, która sama nie zadaje ciosów (pierścień, kołczan...): { { "ogienp", od, do }, ... }
+function Rz.plusy(it) local l = {} for _, n in { "atkp", "czarp", "ogienp", "zimnop", "blyskp" } do local a, z = Rz.sumaP(it, n) if z > 0 then table.insert(l, { n, a, z }) end end return l end
+-- obrażenia tego egzemplarza { od, do } razem z jego własnymi ulepszeniami: najpierw dodawane liczby, potem procenty; k = "dmg" albo "cdmg" (czary kostura)
+function Rz.sila(it, k)
+	local d = it.d
+	local b = d[k]
+	if not b then return nil end
+	local m = Rz.wersEl(it) and 1 / (1 + it.pre2[2] / 100) or 1 -- wersja z żywiołem oddaje mu część zwykłych obrażeń
+	local plus, plusD = 0, 0 -- do dolnej i do górnej granicy
+	if (k == "cdmg") == (d.cdmg ~= nil) then
+		local n = k == "cdmg" and "czar" or "atk"
+		plus, plusD = Rz.sumaP(it, n .. "p")
+		if d.zywk then local a, z = Rz.sumaP(it, d.zywk .. "p") plus += a plusD += z end -- kostur z żywiołem strzela tylko nim, więc jego liczby wchodzą od razu tutaj
+		m *= 1 + Rz.suma(it, n) / 100
+	end
+	return { math.max(1, math.floor((b[1] + plus) * m + .5)), math.max(1, math.floor((b[2] + plusD) * m + .5)) }
+end
+local function razy(q, p, a, z) return { math.max(1, math.floor(q[1] * p + a + .5)), math.max(1, math.floor(q[2] * p + z + .5)) } end
+-- co ta broń zadaje jednym ciosem (na kartę i do porównań): gl = główne obrażenia, zy = { { żywioł, od, do }, ... }, ns = razem na sekundę
+function Rz.cios(it)
+	local d, zy = it.d, {}
+	local gl = Rz.sila(it, d.cdmg and "cdmg" or "dmg")
+	if d.zywk then gl = razy(gl, 1 + (Rz.suma(it, d.zywk) + Rz.suma(it, "el")) / 100, 0, 0) end
+	local s = gl[1] + gl[2]
+	for _, e in { "ogien", "zimno", "blysk", "el", "chaos" } do
+		if e ~= d.zywk and not (d.zywk and e == "el") then
+			local p = Rz.suma(it, e) + (Rz.wersEl(it) == e and it.pre2[2] or 0)
+			local a, z = 0, 0
+			if Rz.ROZ[e .. "p"] then a, z = Rz.sumaP(it, e .. "p") end
+			if p > 0 or z > 0 then local q = razy(gl, p / 100, a, z) table.insert(zy, { e, q[1], q[2] }) s += q[1] + q[2] end
+		end
+	end
+	local as = d.as * math.max(.4, 1 + Rz.suma(it, "tempo") / 100)
+	return { gl = gl, zy = zy, as = as, ns = s / 2 * as * (d.razy or 1) }
+end
+local function zmiana(it) it.jak = it.d.unik and Rz.UNI or Rz.jakosc(#it.bon) it.wer = (it.wer or 0) + 1 end
 -- dopisuje jedno losowe ulepszenie (każda statystyka najwyżej raz) i zwraca je
 function Rz.ulepsz(it, od)
 	if #it.bon >= Rz.MAKS then return nil end
@@ -389,7 +627,7 @@ function Rz.chaos(it, t)
 	local r = g:NextNumber()
 	t = t or r < .35 and "slot" or r < .5 and "moc" or r < .65 and "mieszanka" or r < .85 and "klatwa" or "pieczec"
 	if #it.bon == 0 and (t == "moc" or t == "mieszanka") then t = "slot" end
-	local rodz = it.d.typ and "bron" or (it.d.gdzie == "pier" or it.d.gdzie == "amulet") and "bizu" or "panc"
+	local rodz = Rz.zBroni(it.d) and "bron" or (it.d.gdzie == "pier" or it.d.gdzie == "amulet") and "bizu" or "panc"
 	local b
 	if t == "slot" then local l = CHP[rodz] local n = l[g:NextInteger(1, #l)] b = { n, g:NextInteger(Rz.CH[n][1], Rz.CH[n][2]) }
 	elseif t == "klatwa" then local q = KLA[rodz][g:NextInteger(1, #KLA[rodz])] b = { q[1], -g:NextInteger(q[2], q[3]) }
@@ -400,8 +638,9 @@ function Rz.chaos(it, t)
 	return t, b
 end
 local PRE = { slot = "CHAOTIC ", klatwa = "CURSED ", pieczec = "SEALED " }
-function Rz.nazwa(it) return (it.chaos and PRE[it.chaos.t] or "") .. it.d.n end
--- prefiks i wszystkie sufiksy razem z tęczowym i chaosem (do liczenia statystyk)
+-- dwa = końcówka wersji w drugim wierszu (na karcie)
+function Rz.nazwa(it, dwa) local w = Rz.WER[it.wers] return (it.chaos and PRE[it.chaos.t] or "") .. it.d.n .. (w and (dwa and "\n" or " ") .. w.n or "") end
+-- prefiks i wszystkie sufiksy razem z tęczowym i chaosem (do liczenia statystyk); żywioł wersji (it.pre2) liczy osobno Postac.licz, bo należy do samej broni
 function Rz.wszystkie(it) local l = table.clone(it.bon) table.insert(l, it.pre) table.insert(l, it.tecz) if it.chaos then table.insert(l, it.chaos.b) end return l end
 -- włóczki: wlo = kolor rzadkości, którą tworzą; każda dokłada dokładnie jedno ulepszenie
 local W = {}
@@ -411,19 +650,55 @@ W.igla = { n = "NEEDLE", rodz = "Tool", m = "igla", kr = "igla", jak = 6 }
 W.kosc = { n = "LUCKY DICE", rodz = "Tool", m = "kosc", kr = "kosc", jak = 6 }
 W.wlt = { n = "RAINBOW YARN", rodz = "Yarn", m = "klebek", kr = "tecza", jak = 7, a = PAL.papier, b = PAL.papier }
 W.wlc = { n = "CHAOS YARN", rodz = "Yarn", m = "klebek", kr = "chaos", jak = 8, a = PAL.chaosc, b = PAL.chaos }
+-- włóczki stylów: gracz wie, co dostanie. Pasują na każdym kroku ulepszania i podnoszą rzadkość jak zwykłe, ale na przedmiot wchodzą najwyżej dwie
+-- bron / panc / bizu = z czego dają ulepszenie (pierwsze, którego przedmiot jeszcze nie ma)
+Rz.STYL = { "wso", "wsz", "wsb", "wsl", "wsw", "wst" }
+Rz.MAKSST = 2
+for i, q in {
+	{ "EMBER YARN", "ogien", "ogienj", { "ogien" }, { "rogien" }, { "ogien", "rogien" } }, { "FROST YARN", "zimno", "zimnoj", { "zimno" }, { "rzimno" }, { "zimno", "rzimno" } }, { "STORM YARN", "blysk", "blyskj", { "blysk" }, { "rblysk" }, { "blysk", "rblysk" } },
+	{ "LUCKY YARN", "ziel", "zielj", { "luck" }, { "luck" }, { "luck" } }, { "SWIFT YARN", "rzad5", "wodaj", { "tempo", "kryt" }, { "unik" }, { "tempo", "szyb" } }, { "IRON YARN", "stal", "papier", { "atk", "krytm" }, { "armor", "hp" }, { "hp", "armor" } },
+} do W[Rz.STYL[i]] = { n = q[1], rodz = "Style yarn", m = "klebek", kr = "styl", jak = 8 + i, a = PAL[q[2]], b = PAL[q[3]], bron = q[4], panc = q[5], bizu = q[6] } end
 Rz.W = W
 -- ile sztuk mieści się w jednym miejscu: włóczek 21, bo zwija się je po trzy, reszty 20
 for _, d in W do d.stos = d.m == "klebek" and 21 or 20 end
 -- której włóczki potrzebuje przedmiot z n ulepszeniami: niebieska, dwie fioletowe, dwie złote
 Rz.KOLEJ = { 2, 3, 3, 4, 4 }
 function Rz.pieczec(it) return it.chaos ~= nil and it.chaos.t == "pieczec" end
-function Rz.potrzeba(it) return not Rz.pieczec(it) and Rz.KOLEJ[#it.bon + 1] or nil end
+function Rz.potrzeba(it) return not it.d.unik and not Rz.pieczec(it) and Rz.KOLEJ[#it.bon + 1] or nil end
+-- jakie ulepszenie da ta włóczka stylu temu przedmiotowi (nil = już je ma)
+function Rz.stylCo(it, d)
+	local r = it.d
+	local l = Rz.zBroni(r) and d.bron or (r.gdzie == "pier" or r.gdzie == "amulet") and d.bizu or d.panc
+	if r.gdzie == "buty" and d == W.wsw then l = { "szyb", "unik" } end
+	for _, n in l do
+		if n == "atk" and (r.typ or r.para) == "rozdzka" then n = "czar" end
+		local ma = it.tecz and it.tecz[1] == n
+		for _, b in it.bon do ma = ma or b[1] == n end
+		if not ma then return n end
+	end
+	return nil
+end
+function Rz.ileStyl(it) local n = 0 for _, b in it.bon do if b.styl then n += 1 end end return n end
+-- dopisuje pewne ulepszenie; najsłabsze wartości nie wypadają, bo ta włóczka jest rzadka
+function Rz.styl(it, d)
+	local n = Rz.stylCo(it, d)
+	local q = Rz.zakres(it.d, n)
+	local a, z = q[1], q[2]
+	local b = { n, math.min(z, a + math.floor((z - a + 1) * (.3 + .7 * g:NextNumber() ^ 1.3))), styl = true }
+	table.insert(it.bon, b) zmiana(it)
+	return b
+end
 -- czy rzecz do kraftowania w zadziała na przedmiot it; jeśli nie, to dlaczego
 function Rz.moze(it, w)
 	local k = w.d.kr
 	if it.d.kr then return false end
+	if it.d.unik then return false, "UNIQUES CANNOT BE UPGRADED" end
 	if Rz.pieczec(it) then return false, "SEALED BY CHAOS" end
 	if k == "wlo" then local t = Rz.potrzeba(it) return t == w.d.wlo, t and "NEEDS " .. W["wl" .. t].n or "FULLY UPGRADED"
+	elseif k == "styl" then
+		if not Rz.potrzeba(it) then return false, "FULLY UPGRADED" end
+		if Rz.ileStyl(it) >= Rz.MAKSST then return false, "ONLY 2 STYLE UPGRADES" end
+		return Rz.stylCo(it, w.d) ~= nil, "ALREADY HAS IT"
 	elseif k == "igla" then return #it.bon > 0, "NO UPGRADES YET"
 	elseif k == "tecza" then return not it.tecz, "ALREADY HAS RAINBOW"
 	elseif k == "chaos" then return not it.chaos, "ALREADY CHAOTIC" end
@@ -439,16 +714,30 @@ function Rz.zZiarna(z, f)
 	return assert(ok, w) and w
 end
 local nr = 0
--- jak = rzadkość, a dla włóczki liczba kłębków
+-- jak = rzadkość, a dla włóczki liczba kłębków; bez niej przedmiot jest całkiem zwykły (broń na start), z nią broń może być jedną z wersji
 function Rz.nowy(id, jak)
 	nr += 1
 	if W[id] then return { nr = nr, id = id, d = W[id], jak = W[id].jak, bon = {}, ile = jak or 1 } end
 	local it = { nr = nr, id = id, d = B[id], jak = 1, bon = {}, pre = losPre(B[id].pre) }
+	if it.d.unik then
+		-- unikat: stały zestaw statystyk, losuje się tylko ich siła
+		for i = 2, #it.d.sta do it.bon[i - 1] = losPre(it.d.sta[i]) end
+		it.jak = Rz.UNI it.lv = math.min(Rz.poziom(it), Rz.poz + Rz.zapas(Rz.poz))
+		return it
+	end
 	for _ = 1, jak == 4 and (g:NextNumber() < .3 and 5 or 4) or jak == 3 and (g:NextNumber() < .4 and 3 or 2) or jak == 2 and 1 or 0 do Rz.ulepsz(it) end
+	if jak and it.d.typ and not it.d.uni then losWer(it) end
+	it.lv = math.min(Rz.poziom(it), Rz.poz + Rz.zapas(Rz.poz)) -- zapisane w przedmiocie: późniejsze ulepszenia włóczką nie podnoszą wymagania
 	return it
 end
+-- losowy unikat; nie = te, których teraz nie chcemy (np. już leżą w sklepie)
+function Rz.losUnik(nie)
+	local l = {}
+	for _, id in Rz.UNIL do if not (nie and nie[id]) then table.insert(l, id) end end
+	return Rz.nowy(l[g:NextInteger(1, #l)])
+end
 -- egzemplarz na pokaz: zamiast wylosowanego prefiksu karta pokaże cały przedział
-function Rz.wzor(id) local it = Rz.nowy(id, 1) it.pre = nil return it end
+function Rz.wzor(id) local it = Rz.nowy(id, 1) it.pre, it.pre2, it.wers, it.lv = nil, nil, nil, nil return it end
 -- przedmiot z podanymi ulepszeniami
 function Rz.zrob(id, bon) local it = Rz.nowy(id) it.bon = bon it.jak = Rz.jakosc(#bon) return it end
 -- łup: każdy rodzaj wypada po kolei w losowej kolejności, żeby szybko zapełnić wszystkie miejsca
@@ -461,13 +750,14 @@ function Rz.los(k, luck)
 	return Rz.nowy(Rz.odmiana(table.remove(worek)), r < .008 * k and 4 or r < .05 * k and 3 or r < .3 * math.min(k, 2.4) and 2 or 1)
 end
 -- włóczki i narzędzia z pokonanego przeciwnika: ile sztuk średnio daje królik, golem i duży golem
-local CO = { "wl2", "wl3", "wl4", "igla", "kosc", "wlc", "wlt" }
-local WLK = { [1] = { .16, .03, .004, .012, .006, .006, .001 }, [2] = { .5, .2, .03, .08, .05, .05, .01 }, [6] = { 2, 1.2, .4, .6, .4, .5, .15 } }
+-- ostatnia liczba to dowolna włóczka stylu: wypada parę razy rzadziej niż losowa
+local CO = { "wl2", "wl3", "wl4", "igla", "kosc", "wlc", "wlt", "styl" }
+local WLK = { [1] = { .03, .006, .001, .003, .002, .001, 0, .001 }, [2] = { .12, .045, .01, .025, .015, .012, .002, .012 }, [6] = { .9, .45, .15, .22, .15, .18, .05, .3 } }
 function Rz.losWlo(k, luck)
 	local l = {}
-	for i, sz in WLK[k] do
+	for i, sz in WLK[k] or WLK[k >= 6 and 6 or k >= 2 and 2 or 1] do
 		sz *= 1 + (luck or 0) / 100
-		for _ = 1, math.floor(sz) + (g:NextNumber() < sz % 1 and 1 or 0) do table.insert(l, CO[i]) end
+		for _ = 1, math.floor(sz) + (g:NextNumber() < sz % 1 and 1 or 0) do table.insert(l, CO[i] == "styl" and Rz.STYL[g:NextInteger(1, #Rz.STYL)] or CO[i]) end
 	end
 	return l
 end
@@ -488,28 +778,78 @@ function Rz.wczytajIkony(b)
 		end
 	end
 end
-function Rz.ikona(it, duza) return duza and IKD[it.id] or IK[it.id] end
+-- wersja z żywiołem: opis z d.zyw, żeby modele wiedziały, jaką barwę dać krawędzi (zwykła broń = jej opis)
+local WY = {}
+local function zEl(id, d, el)
+	if not el then return d end
+	local k = id .. ":" .. el
+	if not WY[k] then WY[k] = table.clone(d) WY[k].zyw = el end
+	return WY[k]
+end
+function Rz.wyglad(it) return zEl(it.id, it.d, Rz.wersEl(it)) end
+-- wspólna gra: wygląd rzeczy idzie do innych graczy jako „id” albo „id:żywioł”
+function Rz.wNapis(it) local el = Rz.wersEl(it) return el and it.id .. ":" .. el or it.id end
+function Rz.zNapisu(n)
+	local q = tostring(n):split(":")
+	local d = B[q[1]]
+	return d and zEl(q[1], d, (q[2] == "ogien" or q[2] == "zimno" or q[2] == "blysk") and q[2] or nil)
+end
+-- ikonka takiej wersji: ten sam rysunek, tylko krawędź jasnego metalu (a u różdżek kryształ) dostaje barwę żywiołu
+local IKZ = {}
+local function ikonaZ(s, it, el)
+	local k = it.id .. el .. s.h
+	if IKZ[k] then return IKZ[k] end
+	local d = { col = buffer.create(s.w * s.h * 4), w = s.w, h = s.h }
+	buffer.copy(d.col, 0, s.col)
+	local roz = it.d.typ == "rozdzka"
+	local J, K_ = R.hx(ZK[el].j), R.hx(ZK[el].k)
+	-- jasność piksela, jeśli to metal albo papier (u różdżek także kolorowy kryształ), inaczej nic
+	local function metal(x, y)
+		if x < 0 or y < 0 then return nil end
+		local i = (y * s.w + x) * 4
+		local r, g_, b, a = buffer.readu8(s.col, i), buffer.readu8(s.col, i + 1), buffer.readu8(s.col, i + 2), buffer.readu8(s.col, i + 3)
+		local mi, ma = math.min(r, g_, b), math.max(r, g_, b)
+		if a == 0 or mi < 95 or not (ma - mi < 45 or roz and b >= r) then return nil end
+		return (r + g_ + b) / 765
+	end
+	for y = 0, roz and s.h // 2 or s.h - 1 do
+		for x = 0, s.w - 1 do
+			local l = metal(x, y)
+			if l and (roz or not metal(x - 3, y) or not metal(x, y - 3)) then buffer.writeu32(d.col, (y * s.w + x) * 4, R.u32(R.mix(K_, J, math.clamp(l * 2.6 - 1.7, 0, 1)))) end
+		end
+	end
+	IKZ[k] = d
+	return d
+end
+function Rz.ikona(it, duza)
+	local s, el = duza and IKD[it.id] or IK[it.id], Rz.wersEl(it)
+	return el and s and ikonaZ(s, it, el) or s
+end
 -- ikona po nazwie: "u_" umiejętność, "tom1".."tom10" księga, "z_" znak; Rz.znak = mały znak statystyki
 function Rz.ik(n) return IK[n] end
 function Rz.znak(n) return IKM[n] end
 -- ten sam przedmiot leżący na ziemi; od rzadkich w górę z obwódką w kolorze rzadkości, a legendarne i tęczowe mienią się (f = 0 albo 1)
 local ZI, ZO = {}, {}
-local OBW = { [2] = 1, [3] = 2, [4] = 2, [7] = 2, [8] = 2 }
+local OBW = { [2] = 1, [3] = 2, [4] = 2, [7] = 2, [8] = 2, [15] = 2 }
 function Rz.naZiemi(it, f)
-	local k = it.id
+	local id = it.id .. (Rz.wersEl(it) or "")
+	local k = id
 	if not ZI[k] then
-		local d = it.d
+		local d = Rz.wyglad(it)
 		local bron = d.typ ~= nil
 		local o = R.model(bron and 0 or 30, d.m == "tom" and 1.15 or .8)
-		if bron then MO[d.m](o:at(-.6, 0, d.typ == "luk" and .3 or .12, 70, 1, d.typ == "luk" and 0 or 88, d.typ == "luk" and 88 or 0), d) else MO[d.m](o:at(0, 0, d.tarcza and .8 or d.m == "amulet" and .2 or 0, 0, 1, d.tarcza and -20 or 0), d) end
+		if d.trz then MO[d.m](o:at(0, 0, .55, 62), d)
+		elseif bron then MO[d.m](o:at(-.6, 0, d.typ == "luk" and .3 or .12, 70, 1, d.typ == "luk" and 0 or 88, d.typ == "luk" and 88 or 0), d)
+		elseif d.para == "luk" then MO[d.m](o:at(.3, 0, .24, 50, 1, 86), d)
+		else MO[d.m](o:at(0, 0, d.lz or d.tarcza and .8 or d.m == "amulet" and .2 or 0, 0, 1, d.tarcza and -20 or 0), d) end
 		ZI[k] = R.duszek(o, { prog = .26, r0 = 100, r1 = 300 })
 	end
 	local n = OBW[it.jak]
 	if not n then return ZI[k] end
 	local J = Rz.JAK[it.jak]
-	f = (it.jak == 4 or J.tecza) and f or 0
+	f = (it.jak == 4 or it.jak == Rz.UNI or J.tecza) and f or 0
 	k ..= it.jak .. f
-	if not ZO[k] then ZO[k] = R.obwodka(ZI[it.id], R.u32(R.hx(f == 0 and J.ram or J.tecza and PAL.nieb or PAL.papier)), n) end
+	if not ZO[k] then ZO[k] = R.obwodka(ZI[id], R.u32(R.hx(f == 0 and J.ram or J.tecza and PAL.nieb or PAL.papier)), n) end
 	return ZO[k]
 end
 return Rz

@@ -4,10 +4,6 @@ local Run = game:GetService("RunService")
 local Po = require(script.Parent.Postac)
 local Sk = {}
 Sk.L = {
-	rz2 = { n = "BAG PAGE 2", op = "18 more places", zl = 2500, str = 2, tab = "rz" },
-	rz3 = { n = "BAG PAGE 3", op = "18 more places", zl = 10000, str = 3, tab = "rz" },
-	rz4 = { n = "BAG PAGE 4", op = "18 more places", robux = 99, str = 4, tab = "rz" },
-	rz5 = { n = "BAG PAGE 5", op = "18 more places", robux = 149, str = 5, tab = "rz" },
 	in2 = { n = "OTHERS PAGE 2", op = "18 more places", zl = 5000, str = 2, tab = "in" },
 	sk5 = { n = "STASH TAB 5", op = "84 more places", robux = 99, skr = 5 },
 	sk6 = { n = "STASH TAB 6", op = "84 more places", robux = 149, skr = 6 },

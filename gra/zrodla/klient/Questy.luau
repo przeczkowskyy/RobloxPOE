@@ -3,7 +3,7 @@
 -- Questy: zadania od kotka przy tablicy, ich okno i lista po prawej stronie ekranu. Nowe zadanie to wpis w L i miejsce, które woła Qu.zdarzenie.
 local PAL = require(script.Parent.Paleta)
 local R, O, M = require(script.Parent.Rysik), require(script.Parent.Obraz), require(script.Parent.Modele)
-local Rz, Po = require(script.Parent.Rzeczy), require(script.Parent.Postac)
+local Rz, Po, Be = require(script.Parent.Rzeczy), require(script.Parent.Postac), require(script.Parent.Bestie)
 local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 local Qu = { wersja = 0, dol = 0 } -- dol = ile pikseli zajmuje lista zadań pod przyciskami
 local c = O.c
@@ -19,9 +19,9 @@ local STOPNI = 5 -- każde zadanie wraca trudniejsze i lepiej płatne
 local RZYM = { "", " II", " III", " IV", " V" }
 -- id = zdarzenie, które je posuwa; ile, zl, exp = na pierwszym stopniu; nag = rzecz dokładana do nagrody; ik = ikona przedmiotu
 local L = {
-	{ id = "krolik", n = "Bunny trouble", t = "Defeat %d bunnies", ile = 8, zl = 150, exp = 40 },
-	{ id = "golem", n = "Moss removal", t = "Defeat %d golems", ile = 3, zl = 220, exp = 70 },
-	{ id = "duzy", n = "The big one", t = "Defeat the giant golem", tt = "Defeat %d giant golems", ile = 1, zl = 500, exp = 150, nag = "wl4" },
+	{ id = "szczur", n = "Rat patrol", t = "Defeat %d sewer rats", ile = 12, zl = 150, exp = 40 },
+	{ id = "osilek", n = "Heavy lifting", t = "Defeat %d brute rats", ile = 3, zl = 220, exp = 70 },
+	{ id = "boss", n = "The big one", t = "Defeat a boss", tt = "Defeat %d bosses", ile = 1, zl = 500, exp = 150, nag = "wl4" },
 	{ id = "lup", n = "Shiny things", t = "Pick up %d items", ile = 10, zl = 120, exp = 40, ik = "piere" },
 	{ id = "wlo", n = "Knitting club", t = "Use yarn on items %d times", ile = 3, zl = 180, exp = 50, nag = "wl3", ik = "wl2" },
 	{ id = "tom", n = "Bookworm", t = "Learn from %d tomes", ile = 2, zl = 200, exp = 60, ik = "tom3" },
@@ -81,9 +81,23 @@ local function odbierz(i)
 	Qu.wersja += 1 Po.wersja += 1
 end
 Qu.wez, Qu.porzuc, Qu.odbierz = wez, porzuc, odbierz
+-- z zapisu: l[nazwa zadania] = { st, s, n }
+function Qu.wczytaj(l)
+	table.clear(kolej)
+	for i, q in L do
+		local o, z = l[q.id], Z[i]
+		if type(o) == "table" then
+			z.s = math.clamp(floor(tonumber(o.s) or 1), 1, STOPNI)
+			z.st = (o.st == "ma" or o.st == "gotowe" or o.st == "koniec") and o.st or nil
+			z.n = math.clamp(floor(tonumber(o.n) or 0), 0, ileTrzeba(i))
+			if (z.st == "ma" or z.st == "gotowe") and #kolej < Qu.NARAZ then table.insert(kolej, { i = i, w = 9 }) end
+		end
+	end
+	Qu.wersja += 1
+end
 -- co mówi kotek: zależy od tego, co dzieje się z zadaniami
 local MOWI = {
-	nowe = { "Got a job for you.\nIt pays in gold.", "The board is full again.\nBunnies, mostly.", "Somebody has to do it.\nWhy not you?" },
+	nowe = { "Got a job for you.\nIt pays in gold.", "The board is full again.\nRats, mostly.", "Somebody has to do it.\nWhy not you?" },
 	ma = { "Still working on it?\nTake your time.", "Come back\nwhen the job is done." },
 	gotowe = { "You did it?!\nHere, you earned it.", "I knew it!\nYour reward is waiting." },
 	koniec = { "No more jobs.\nYou did them all!" },
@@ -97,7 +111,7 @@ local function ikona(i)
 	local q = L[i]
 	if q.ik then return Rz.ik(q.ik) end
 	if not IK[q.id] then
-		IK[q.id] = q.id == "krolik" and M.krolik(22.5, 0, PAL.krolik, true) or M.golem(22.5, "stoi", 0, q.id == "duzy" and .5 or .36)
+		IK[q.id] = q.id == "szczur" and Be.szczur(22.5, 0) or q.id == "osilek" and Be.stoj("osilek", 22.5, "stoi", 0, 1) or Be.stoj("krol", 22.5, "stoi", 0, 1.1)
 	end
 	return IK[q.id]
 end
@@ -199,6 +213,7 @@ local function strzalka(x, y, dol)
 end
 -- y = od jakiej wysokości; zaslania(x, y, w, h) mówi, czy w tym miejscu stoi otwarte okno; wykrz = pod ostatnim przyciskiem skacze wykrzyknik drzewka, więc nagłówek staje obok niego
 function Qu.pasek(dt, czas, y, zaslania, wykrz)
+	y += Qu.przes or 0 -- w kanałach nad listą jest minimapa
 	Qu.dol, Qu.guzik = 0, nil
 	if #kolej == 0 then return end
 	local tel = O.FH < 515
@@ -221,7 +236,7 @@ function Qu.pasek(dt, czas, y, zaslania, wykrz)
 		O.napisSr(t, 4, 12, mig and cZOL or PAP, 2, true)
 		strzalka(dl + 13, 1, schow)
 	end)
-	Qu.dol = gl + floor(#kolej * h * wys + .5)
+	Qu.dol = gl + floor(#kolej * h * wys + .5) + (Qu.przes or 0)
 	if wys <= 0 then return end
 	for j, k in kolej do
 		local i, z = k.i, Z[k.i]

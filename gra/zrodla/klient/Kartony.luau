@@ -17,9 +17,9 @@ local g = Random.new()
 -- ---------- co jest w kartonach ----------
 -- szansa na każdy rodzaj rzeczy w procentach (razem 100; która to odmiana, losuje się po równo) i kolejność, w jakiej stoją w oknie
 Kr.CO = {
-	{ "miecz", 5 }, { "dlugi", 4 }, { "luk", 5 }, { "rozdzka", 5 }, { "tarczad", 5 }, { "tarczaz", 4 }, { "piere", 3 },
-	{ "helms", 6 }, { "zbrojas", 6 }, { "spodnies", 6 }, { "reces", 6 }, { "butys", 6 }, { "pierr", 4 }, { "piers", 4 },
-	{ "helmz", 5 }, { "zbrojaz", 5 }, { "spodniez", 5 }, { "recez", 5 }, { "butyz", 5 }, { "amur", 3 }, { "amus", 3 },
+	{ "miecz", 5 }, { "dlugi", 4 }, { "luk", 5 }, { "rozdzka", 5 }, { "tarczad", 4 }, { "tarczaz", 4 }, { "piere", 3 },
+	{ "helms", 5 }, { "zbrojas", 5 }, { "spodnies", 5 }, { "reces", 5 }, { "butys", 5 }, { "pierr", 4 }, { "piers", 4 },
+	{ "helmz", 5 }, { "zbrojaz", 5 }, { "spodniez", 5 }, { "recez", 5 }, { "butyz", 5 }, { "amur", 3 }, { "amus", 3 }, { "kolczan", 3 }, { "fokus", 3 },
 }
 -- r = szansa na rzadkość w procentach: zwykła, rzadka, epicka, legendarna
 Kr.BOX = {
@@ -89,7 +89,7 @@ local SMG = { "papier", "osc", "puszka", "szmata" } -- jak brzmią śmieci z SM,
 local function brzmi(it)
 	local d = it.d
 	if d.typ then return "rz" .. d.typ end
-	if d.gdzie == "pier" or d.gdzie == "amulet" then return "rzbizu" end
+	if d.gdzie == "pier" or d.gdzie == "amulet" or d.para == "rozdzka" then return "rzbizu" end
 	if d.r == "tarczad" then return "rzdeska" end
 	return d.r:sub(-1) == "z" and "rzmetal" or "rzskora"
 end
@@ -302,7 +302,7 @@ local function napis(px, w, y, h, prawy, czas)
 		X_ += O.dlN(z, k) - 4
 	end
 	-- nazwa rzeczy pod spodem, dopóki nie ma karty
-	if s > .16 and u <= 0 then O.napisSr(Rz.nazwa(sc.it), sr, sy + k * 6 + 12, PAP, 3) end
+	if s > .16 and u <= 0 then local n = Rz.nazwa(sc.it) O.napisSr(n, sr, sy + k * 6 + 12, PAP, O.dlN(n, 3) > w - 12 and 2 or 3) end
 end
 -- upływ czasu: dźwięki, śmieci, koniec
 local grane = {} -- dłuższe dźwięki tej sceny, do uciszenia, gdy gracz ją pominie albo otworzy następny karton
@@ -404,9 +404,9 @@ function Kr.rozloz(p, y)
 	local h = p.h - y - 10
 	for i in Kr.BOX do table.insert(p.st, { typ = "kb", id = i, x = 12, y = y + (i - 1) * ((h + 5) // 3), w = LW, h = (h + 5) // 3 - 5 }) end
 	local x = 12 + LW + 6
-	local kr = (p.w - x - 12 + 4) // 7
+	local kr = (p.w - x - 12 + 4) // 8
 	local hk = (h - 24 - 36) // 3
-	for i in Kr.CO do table.insert(p.st, { typ = "ki", id = i, x = x + (i - 1) % 7 * kr, y = y + 24 + (i - 1) // 7 * hk, w = kr - 4, h = hk - 4 }) end
+	for i in Kr.CO do table.insert(p.st, { typ = "ki", id = i, x = x + (i - 1) % 8 * kr, y = y + 24 + (i - 1) // 8 * hk, w = kr - 4, h = hk - 4 }) end
 	table.insert(p.st, { typ = "kop", x = p.w - 12 - 172, y = p.h - 10 - 32, w = 172, h = 32 })
 end
 local function guzik(s, t, cena, ok)

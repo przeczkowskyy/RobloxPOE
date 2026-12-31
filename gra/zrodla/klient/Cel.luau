@@ -3,6 +3,7 @@
 -- Pasek u góry ekranu: kogo kotek ostatnio trafił, jak ten przeciwnik się nazywa, ile życia mu zostało, a pod paskiem po prawej co go chroni.
 local PAL = require(script.Parent.Paleta)
 local R, O, St = require(script.Parent.Rysik), require(script.Parent.Obraz), require(script.Parent.Stany)
+local El = require(script.Parent.Elity) -- ulepszone potwory: imię i moce
 local Ce = {}
 local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 local c, INK, PAP = O.c, R.INK, R.PAP
@@ -14,10 +15,14 @@ local TYP = {
 	kulka = { sz = 280, ram = PAL.stal },
 	golem = { sz = 320, ram = PAL.mechj },
 	duzy = { sz = 440, ram = PAL.rzad4, romby = true },
+	-- bestie z kanałów: małe, silniejsze i bossowie
+	bestia = { sz = 240 }, silna = { sz = 300, ram = PAL.szlam }, boss = { sz = 520, ram = PAL.rzad4, romby = true },
 }
 local ZY = { ogien = "FIRE", zimno = "COLD", blysk = "LIGHTNING" }
 -- krotko = bez nazwy żywiołu (zdradza go wtedy kolor nazwy)
 function Ce.nazwa(w, krotko)
+	if w.el then return El.nazwa(w, krotko) end
+	if w.bt then return w.bt.n end
 	if w.typ == "krolik" then return krotko and "BUNNY" or "GRUMPY BUNNY" elseif w.typ == "kulka" then return "TRAINING BALL" end
 	return `{w.k > 1 and "GIANT " or ""}{w.zyw and not krotko and ZY[w.zyw] .. " " or ""}GOLEM`
 end
@@ -47,20 +52,21 @@ function Ce.rysuj(dt, czas, lewo, prawo, lewoZ, prawoZ)
 	if not q then return end
 	local w = q.w
 	local zyje = w.hp > 0
-	q.a = math.clamp(q.a + (czas - q.t < (zyje and 5 or 1) and dt / .16 or -dt / .18), 0, 1)
+	Ce.zajety = true
+	q.a = math.clamp(q.a + (czas - q.t < (zyje and (w.bt and w.bt.boss and 14 or 5) or 1) and dt / .16 or -dt / .18), 0, 1)
 	if q.a <= 0 then q = nil return end
 	local ile = max(0, w.hp) / w.mhp
 	-- jasny ślad pokazuje, ile zabrał cios; po chwili dogania pasek
 	q.g = max(ile, q.g - dt * (czas - q.tg > .35 and 1.2 or .1))
-	local T = TYP[w.k > 1 and "duzy" or w.typ]
-	local B = min(T.sz, prawo - lewo - 2 * M)
+	local T = TYP[w.bt and (w.bt.boss and "boss" or w.bt.dud and "silna" or "bestia") or w.k > 1 and "duzy" or w.typ]
+	local B = min(T.sz + (w.el and 70 * w.el.rz or 0), prawo - lewo - 2 * M)
 	-- nazwa dużym pismem; gdy brak miejsca, krótsza, a w ostateczności małym
 	local naz, k, krotka = Ce.nazwa(w), 2, false
 	if O.dlN(naz, 2) > B + 8 then krotka = true naz = Ce.nazwa(w, true) if O.dlN(naz, 2) > B + 8 then k = 1 end end
 	local W, H = B + 2 * M, 54
 	local x = math.clamp(floor((O.FW - W) / 2), lewo, max(lewo, prawo - W))
 	local y = 4 - floor((1 - q.a) ^ 2 * (H + 32))
-	local r = T.ram and 3 or 0 -- o ile grubsza jest ozdobna ramka
+	local r = (T.ram or w.el) and 3 or 0 -- o ile grubsza jest ozdobna ramka
 	-- zawieszka pod paskiem, co go chroni: pancerz na zwykłe ciosy i pancerze na żywioły, z procentem zatrzymanych obrażeń
 	local kl = ""
 	for _, z in OCH do z.p = floor(odpor(w, z[1]) + .5) if z.p > 0 then kl ..= `{z[2]}{z.p} ` end end
@@ -78,8 +84,8 @@ function Ce.rysuj(dt, czas, lewo, prawo, lewoZ, prawoZ)
 		end)
 	end
 	-- ramka z nazwą nad paskiem; nazwa pokonanego szarzeje
-	O.zPamieci("celr", `{naz} {w.zyw} {B} {zyje}`, W, H, x, y, function()
-		local f = R.farba(T.ram or PAL.papier)
+	O.zPamieci("celr", `{naz} {w.zyw} {B} {zyje} {w.el and w.el.rz}`, W, H, x, y, function()
+		local f = R.farba(w.el and El.BARWA[w.el.rz] or T.ram or PAL.papier)
 		-- papierowa obwódka, tusz, a u groźniejszych barwny pas i jeszcze raz tusz
 		O.owal(M - 3 - r, 24 - r, B + 6 + 2 * r, 24 + 2 * r, 7, PAP) O.owal(M - 2 - r, 25 - r, B + 4 + 2 * r, 22 + 2 * r, 7, INK)
 		if r > 0 then O.owal(M - 1 - r, 26 - r, B + 2 + 2 * r, 20 + 2 * r, 5, function(_, b) return b < 2 and f[1] or b > 16 + 2 * r and f[4] or f[2] end) O.owal(M - 2, 25, B + 4, 22, 3, INK) end
@@ -87,7 +93,7 @@ function Ce.rysuj(dt, czas, lewo, prawo, lewoZ, prawoZ)
 			for i = 1, 3 do local X = M + floor(B * i / 4) for u = 0, 4 do O.pkt(X - u, 45 + u, 2 * u + 1, 9 - 2 * u, INK) end for u = 0, 2 do O.pkt(X - u, 47 + u, 2 * u + 1, 5 - 2 * u, u == 0 and f[2] or f[1]) end end
 			for _, X in { 6, W - 7 } do for u = 0, 5 do O.pkt(X - u, 31 + u, 2 * u + 1, 11 - 2 * u, INK) end for u = 0, 3 do O.pkt(X - u, 33 + u, 2 * u + 1, 7 - 2 * u, u == 0 and f[2] or f[1]) end end
 		end
-		O.napisSr(naz, W // 2, 11, not zyje and cSZ or T.romby and not krotka and cZOL or w.zyw and St.KOL[w.zyw] or PAP, k)
+		O.napisSr(naz, W // 2, 11, not zyje and cSZ or w.el and El.kolor(w) or T.romby and not krotka and cZOL or w.zyw and St.KOL[w.zyw] or PAP, k)
 	end)
 	local p, s = floor(ile * B + .5), floor(q.g * B + .5)
 	if zyje and p < 1 then p = 1 end

@@ -10,9 +10,9 @@ local SLOT = { n = "SKILL MASTER", ik = "umd", st = { { "umd", 10 }, { "odn", 5 
 D.KLASY = {
 	{
 		id = "mag", n = "MAGE", c = PAL.fiolet, br = "rozdzka", ik = "rozdzka",
-		start = { op = "Master of the wand and elements", st = { { "czar", 10 }, { "mp", 20 } }, bst = { { "tempo", 10 } } },
+		start = { op = "Master of staffs and elements", st = { { "czar", 10 }, { "mp", 20 } }, bst = { { "tempo", 10 } } },
 		dr = { T1 = { "czar", 6 }, T2 = { "mpr", 1 }, L1 = { "os", 8 }, L2 = { "res", 4 }, R1 = { "mp", 10 }, R2 = { "czar", 6 }, LC = { "mp", 12 }, CR = { "czar", 6 }, LO = { "os", 10 }, RO = { "nblysk", 12 }, CL = { "umd", 4 }, CP = { "kryt", 2 }, TL = { "odn", 4 }, TP = { "el", 3 } },
-		C = { n = "WANDS", br = "rozdzka", m = { { "czar", 8 }, { "tempo", 4 }, { "czar", 8 }, { "kryt", 3 }, { "czar", 10 }, { "tempo", 5 } },
+		C = { n = "STAFFS", br = "rozdzka", m = { { "czar", 8 }, { "tempo", 4 }, { "czar", 8 }, { "kryt", 3 }, { "czar", 10 }, { "tempo", 5 } },
 			d = { n = "STAR CASTER", ik = "gwiazdy", st = { { "czar", 15 }, { "tempo", 8 } }, spec = "gwiazdy", op = "Basic shots fly in threes" } },
 		L = { n = "WARDS", c = PAL.oslona, m = { { "os", 10 }, { "res", 4 }, { "os", 12 }, { "res", 5 }, { "os", 12 }, { "hp", 8 } },
 			d = { n = "MANA SHIELD", ik = "manat", st = { { "os", 25 }, { "mp", 20 } }, spec = "manat", op = "Mana takes 30% of the damage" } },
@@ -142,7 +142,7 @@ end
 local imie = {}
 local function heks(id, p, k, e)
 	e.x, e.y = miejsce(p, k)
-	e.obok = {}
+	e.obok, e.id = {}, id -- id = nazwa heksu; po niej zapisuje się postęp
 	e.ik = e.d and e.d.ik or e.ik or e.st[1][1]
 	table.insert(D.W, e)
 	imie[id] = #D.W

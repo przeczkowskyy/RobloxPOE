@@ -80,8 +80,73 @@ local L = {
 	rzmetal = { { { 9113157480, .95, .32, 1, .6 }, { 9113157349, 2.05, .26, 1, .5 }, { 9113157488, 2.45, .3, 1, .55 } } },
 	rzskora = { { { 9116255185, 1.46, 1, 1, .4 }, { 9116255168, .48, 1.8, 1, .4 } } },
 	rzdeska = { { { 9126267420, 0, 1.2, 1.1 }, { 9120888980, 0, .8, .95 } } },
+	-- głosy lasu: potwory i bossowie (kto co mówi: Glosy.luau)
+	g_pszczola = { { { 9113414107, 0, .6, 1 }, { 9113414362, 0, .6, 1, 1.2 }, { 9113414621, 0, .6, 1, 1.2 } } },
+	g_ul = { { { 9113414508, 0, .6, 1, 2 }, { 9113414493, 0, .6, 1, 2 } } },
+	g_mysz = { { { 9117013058, 0, .6, 1, .6 } } },
+	g_szczur = { { { 9118050472, 0, .6, 1, .8 }, { 9118048972, 0, .6, 1, .8 } } },
+	g_nozki = { { { 9113618927, 0, .6, 1 }, { 9113618926, 0, .6, 1, 1.5 } } },
+	g_skrzypce = { { { 9120431942, 0, .6, 1, 1 }, { 9120432573, 0, .6, 1, 1 } } },
+	g_owca = { { { 9119066036, 0, .6, 1 }, { 9119066291, 0, .6, 1 }, { 9119066034, 0, .6, 1, 1.6 } } },
+	g_borsuk = { { { 9113242799, 0, .6, 1, 1.1 } } },
+	g_sloma = { { { 9114576507, 0, .6, 1 }, { 9114518070, 0, .6, 1 } } },
+	g_zaba = { { { 9113859538, 0, .6, 1 }, { 9113858402, 0, .6, 1 }, { 9113859532, 0, .6, 1 }, { 9113857965, 0, .6, 1 }, { 9113857727, 0, .6, 1 } } },
+	g_owad = { { { 9113978349, 0, .6, 1 }, { 9113978182, 0, .6, 1 }, { 9113977335, 0, .6, 1 } } },
+	g_grzechot = { { { 9118064316, 0, .6, 1 }, { 9118064375, 0, .6, 1 } } },
+	g_syk = { { { 9118064045, 0, .6, 1, 1.3 } } },
+	g_aligator = { { { 9114808824, 0, .6, 1, 1.8 }, { 9114808927, 0, .6, 1, 1.8 } } },
+	g_brzuch = { { { 9119641214, 0, .6, 1, 1.6 } } },
+	g_babelki = { { { 9112872437, 0, .6, 1, 1.6 }, { 9113607285, 0, .6, 1 }, { 9113607821, 0, .6, 1 } } },
+	g_wilk = { { { 9120788137, 0, .6, 1 }, { 9120788992, 0, .6, 1, 1.8 } } },
+	g_wycie = { { { 9120052030, 0, .6, 1, 3.6 } } },
+	g_pajak = { { { 9113991080, 0, .6, 1 }, { 9113989919, 0, .6, 1 }, { 9113991846, 0, .6, 1 } } },
+	g_lew = { { { 9113973128, 0, .6, 1 }, { 9113973300, 0, .6, 1 }, { 9113971531, 0, .6, 1 }, { 9125471073, 0, .6, 1 } } },
+	g_sowa = { { { 9117181875, 0, .6, 1, 2.4 }, { 9117181540, 0, .6, 1, 2.4 } } },
+	g_ptero = { { { 9125472051, 0, .6, 1 }, { 9113981169, 0, .6, 1 } } },
+	g_pteroR = { { { 9125473031, 0, .6, 1 }, { 9125472053, 0, .6, 1 } } },
+	g_pop = { { { 9119668796, 0, .6, 1 }, { 9119668788, 0, .6, 1 } } },
+	g_slina = { { { 9125892982, 0, .6, 1 }, { 9125892884, 0, .6, 1, 1.4 } } },
+	g_skrzydelka = { { { 9116383508, 0, .6, 1 }, { 9116384239, 0, .6, 1 }, { 9116383963, 0, .6, 1 } } },
+	g_smiechK = { { { 9114396841, 0, .6, 1 }, { 9114396740, 0, .6, 1 } } },
+	g_piskK = { { { 9114398144, 0, .6, 1 }, { 9114398291, 0, .6, 1 }, { 9114398446, 0, .6, 1 } } },
+	g_wiatr = { { { 9120697982, 0, .6, 1, 2.6 }, { 9120698168, 0, .6, 1, 2.6 } } },
+	g_drzewo = { { { 9114838441, 0, .6, 1, 1.8 }, { 9120830748, 0, .6, 1 }, { 9114836811, 0, .6, 1, 1.8 } } },
+	g_kamien = { { { 9118666029, 0, .6, 1 }, { 9118666839, 0, .6, 1, 2 }, { 9118667573, 0, .6, 1, 2 } } },
+	g_trzask = { { { 9120258936, 0, .6, 1 }, { 9120963881, 0, .6, 1, 1.5 } } },
+	g_byk = { { { 9113628392, 0, .6, 1 }, { 9113628185, 0, .6, 1 }, { 9113626094, 0, .6, 1 } } },
+	g_goliat = { { { 9114628357, 0, .6, 1 }, { 9114629311, 0, .6, 1 }, { 9114627550, 0, .6, 1 } } },
+	g_upior = { { { 9114568532, 0, .6, 1, 3 } } },
+	g_kruk = { { { 9118067220, 0, .6, 1 }, { 9118066001, 0, .6, 1 }, { 9118066003, 0, .6, 1 } } },
+	g_zebatka = { { { 9118047781, 0, .6, 1 }, { 9118047507, 0, .6, 1, 2 } } },
+	g_turla = { { { 9125882244, 0, .6, 1 }, { 9125875249, 0, .6, 1 } } },
+	g_prad = { { { 9120985853, 0, .6, 1, 1.4 } } },
+	g_smok = { { { 9114166971, 0, .6, 1 }, { 9114166996, 0, .6, 1, 3 } } },
+	g_kroki = { { { 9125404769, 0, .6, 1, 1.6 } } },
+	g_miech = { { { 9113418273, 0, .6, 1 }, { 9113418457, 0, .6, 1 } } },
+	g_wieloryb = { { { 9126210261, 0, .6, 1, 3 } } },
+	g_plusk = { { { 9120585530, 0, .6, 1 }, { 9119477468, 0, .6, 1 } } },
+	g_smiechM = { { { 9116452672, 0, .6, 1 }, { 9116452494, 0, .6, 1 } } },
+	g_lopot = { { { 9113444620, 0, .6, 1 }, { 9125739054, 0, .6, 1, 1.8 } } },
+	g_dzwon = { { { 9114352428, 0, .6, 1, 4 } } },
+	g_patelnia = { { { 9116683954, 0, .6, 1 }, { 9116886322, 0, .6, 1 } } },
+	g_wdech = { { { 9114554949, 0, .6, 1 }, { 9114029789, 0, .6, 1 } } },
+	g_liscie = { { { 9113594445, 0, .6, 1, 2 }, { 9113594284, 0, .6, 1, 2 } } },
+	g_lod = { { { 9125611419, 0, .6, 1 } } },
+	g_gong = { { { 9114630316, 0, .6, 1, 4 } } },
+	g_drzewopada = { { { 9120964148, 0, .6, 1, 3 } } },
+	g_sidla = { { { 9116723292, 0, .6, 1 } } },
+	g_portal = { { { 9119470984, 0, .6, 1, 2.6 } } },
+	-- karawana: turkot wozu, trzask drzwi, wielbłąd
+	woz = { { { 9112892135, 0, 1.1, 1, 6 } } },
+	wozdrzwi = { { { 9126073318, .1, 1.3, .8 } }, { { 9120808574, 0, .8, .8 } } },
+	g_wielblad = { { { 9113231174, 0, .6, .8, 2 }, { 9113231468, 0, .6, .8, 2 } } },
+	skarb = { cisza = 4, { { 9043333343, 0, .5, 1, 4 } } }, -- złoty schowek: krótka fanfara APM
 	rzbizu = { { { 9113849307, .26, 1, 1.15, .5 }, { 9113849306, .78, 1, 1.15, .7 } } },
 }
+-- krainy pustyni niosą swoje nagrania w sobie (GLOSY): efekty, odgłosy tła, muzykę krainy i bossa
+local Las = require(script.Parent.Las)
+local GLO = {}
+for _, n in Las.N do local q = Las.L[n].GLOSY if q then GLO[n] = q for k, v in q.dzwieki or {} do L[k] = v end end end
 local grupa = Instance.new("SoundGroup")
 grupa.Name = "Efekty" grupa.Volume = .85 grupa.Parent = SoundService
 D.grupa = grupa
@@ -100,7 +165,12 @@ do
 end
 -- ---------- długie nagrania: zmieniają głośność w trakcie ----------
 -- ognisko i gotowanie w kółko; zwrócona funkcja ustawia głośność 0..1
-local PET = { ognisko = { 9112780462, 1.3 }, bulgot = { 9120500646, 1.1 } }
+local PET = { ognisko = { 9112780462, 1.3 }, bulgot = { 9120500646, 1.1 },
+	-- tło krain: świerszcze, żaby, owady, liście na wietrze
+	oboz = { 9112764823, .3 }, las1 = { 9112764823, .18 }, las2 = { 9112808846, .35 }, las3 = { 9112764040, .3 }, las4 = { 9114894498, .22 }, las5 = { 9116258071, .35 }, karawan = { 9114057104, .5 } }
+for n, q in GLO do if q.petla then PET[n] = q.petla end end
+D.PETLE = {} -- miejsca, które mają własne odgłosy tła
+for n in PET do if n ~= "ognisko" and n ~= "bulgot" then table.insert(D.PETLE, n) end end
 local function dlugi(id) local s = Instance.new("Sound") s.SoundId = "rbxassetid://" .. id s.SoundGroup = grupa s.Volume = 0 s.Parent = grupa return s end
 function D.petla(n)
 	local s, v = dlugi(PET[n][1]), 0
@@ -133,27 +203,71 @@ function D.przejazd(furgon, za)
 	end
 end
 -- ---------- muzyka ----------
--- nocny jazz do zaułka (APM, licencjonowana biblioteka Robloxa): utwory grają na zmianę, { id, głośność }
-local UTWORY = { { 1836688187, .14 }, { 9045468115, .22 } }
+-- każde miejsce ma swoje utwory z licencjonowanej biblioteki Robloxa, grane na zmianę: { id, głośność }; boss = gdy walczy boss
+local UTWORY = {
+	zaulek = { { 1836688187, .14 }, { 9045468115, .22 } },
+	trening = { { 1841144225, .16 }, { 82306287212810, .14 } },
+	kanaly = { { 124070251933909, .16 }, { 1840309106, .2 } },
+	boss = { { 9048541013, .22 } },
+	krol = { { 9042641625, .26 } },
+	-- bossowie lasu, każdy ma swój utwór
+	l1strach = { { 9042755901, .22 } }, l2zolw = { { 1848108091, .24 } }, l3hrabia = { { 1836009626, .24 } }, l4morel = { { 1837126063, .22 } }, l5krol = { { 75790286893198, .24 } },
+	zlom = { { 1845382120, .18 }, { 1836588717, .18 } },
+	muzeum = { { 1837403780, .2 }, { 9048011189, .2 } },
+	-- las: obóz (gitara), łąki, bagno, stary las, grzybowy jar, serce lasu; wszystko z APM Music
+	oboz = { { 9045573146, .2 }, { 1839843882, .18 } },
+	las1 = { { 1842181918, .18 }, { 9042550155, .16 } },
+	las2 = { { 1842373551, .18 }, { 9039404586, .18 } },
+	las3 = { { 1840002098, .2 }, { 1837211641, .18 } },
+	las4 = { { 9044410283, .2 }, { 1838926651, .18 } },
+	las5 = { { 9039961337, .22 }, { 1848132434, .18 } },
+}
+local LISTA = { l1strach = "l1strach", l2zolw = "l2zolw", l3hrabia = "l3hrabia", l4morel = "l4morel", l5krol = "l5krol", zaulek = "zaulek", trening = "trening", kanal1 = "kanaly", kanal2 = "kanaly", kanal3 = "kanaly", boss = "boss", krol = "krol", zlom1 = "zlom", zlom2 = "zlom", muzeum1 = "muzeum", muzeum2 = "muzeum", muzeum3 = "muzeum", proba = "trening",
+	oboz = "oboz", las1 = "las1", las2 = "las2", las3 = "las3", las4 = "las4", las5 = "las5" }
+UTWORY.karawan, LISTA.karawan = { { 1842350616, .2 }, { 9042752056, .2 } }, "karawan"
+for n, q in GLO do
+	if q.muzyka then UTWORY[n], LISTA[n] = q.muzyka, n end
+	local b = Las.L[n].BOSS
+	if q.boss and b then UTWORY[b], LISTA[b] = q.boss, b end
+end
+D.UTWORY = UTWORY
 local cicho = 0 -- do kiedy muzyka ma grać ciszej (os.clock), bo leci fanfara
 local muz = Instance.new("SoundGroup")
 muz.Name = "Muzyka" muz.Volume = 1 muz.Parent = SoundService
--- zwrócona funkcja: cel 0..1 = jak głośno ma teraz grać
+-- suwaki z ustawień: 1 = tak, jak gra była nagłośniona
+function D.glosnosc(m, e) muz.Volume = m grupa.Volume = .85 * e end
+-- zwrócona funkcja: gdzie = miejsce albo "boss", cel 0..1 = jak głośno ma teraz grać; przy zmianie miejsca stara muzyka cichnie, dopiero potem wchodzi nowa
 function D.muzyka()
-	local l, nr, v, start = {}, 1, 0, false
-	for i, u in UTWORY do
-		local s = Instance.new("Sound")
-		s.SoundId = "rbxassetid://" .. u[1] s.SoundGroup = muz s.Volume = 0 s.Name = "utwor" .. i s.Parent = muz
-		s.Ended:Connect(function() if nr == i then nr = i % #UTWORY + 1 start = false end end)
-		l[i] = s
+	local G, v, teraz = {}, 0, nil
+	local function gotowe(n)
+		local q = G[n]
+		if q then return q end
+		q = { l = {}, nr = 1, start = false }
+		G[n] = q
+		for i, u in UTWORY[n] do
+			local s = Instance.new("Sound")
+			s.SoundId = "rbxassetid://" .. u[1] s.SoundGroup = muz s.Volume = 0 s.Name = n .. i s.Parent = muz
+			s.Ended:Connect(function() if q.nr == i then q.nr = i % #UTWORY[n] + 1 q.start = false end end)
+			q.l[i] = s
+		end
+		return q
 	end
-	return function(cel, dt)
+	return function(gdzie, cel, dt)
+		local n = LISTA[gdzie]
+		if not teraz then teraz = n end
+		if n ~= teraz then cel = 0 end
 		if cel > .2 and os.clock() < cicho then cel *= .2 end
-		v += math.clamp(cel - v, -dt / .6, dt / 2.5) -- cichnie szybciej, niż wchodzi
-		local s = l[nr]
-		if v <= 0 then if s.IsPlaying then s:Pause() end return end
-		if not s.IsPlaying and s.IsLoaded then if start then s:Resume() else start = true s.TimePosition = 0 s:Play() end end
-		s.Volume = v * UTWORY[nr][2]
+		v += math.clamp(cel - v, -dt / .6, dt / 1.8) -- cichnie szybciej, niż wchodzi
+		if not teraz then return end
+		local q = gotowe(teraz)
+		local s = q.l[q.nr]
+		if v <= 0 then
+			if s.IsPlaying then s:Pause() end
+			if n ~= teraz then if teraz == "boss" or teraz == "krol" or teraz:match("^[lp]%d") then q.start = false end teraz = n v = 0 end
+			return
+		end
+		if not s.IsPlaying and s.IsLoaded then if q.start then s:Resume() else q.start = true s.TimePosition = 0 s:Play() end end
+		s.Volume = v * UTWORY[teraz][q.nr][2]
 	end
 end
 -- glosnosc i wysokosc to mnożniki; odstep chroni przed zlepianiem się wielu takich samych dźwięków; oddaje funkcję, która ten dźwięk wycisza

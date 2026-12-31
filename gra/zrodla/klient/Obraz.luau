@@ -1,10 +1,12 @@
 --!native
 --!optimize 2
 -- Obraz: składa klatkę gry z planszy, duszków i interfejsu, piksel po pikselu.
+local UIS = game:GetService("UserInputService")
 local AssetService, Enc = game:GetService("AssetService"), game:GetService("EncodingService")
 local PAL = require(script.Parent.Paleta)
 local R = require(script.Parent.Rysik)
 local dane = require(script.Parent.dane)
+local Sf, Lo, Sl = require(script.Parent.Strefy), require(script.Parent.Losuj), require(script.Parent.Skladak)
 local O = {}
 local floor, min, max, abs, sin = math.floor, math.min, math.max, math.abs, math.sin
 local ru32, wu32, ru8, wu8, copy = buffer.readu32, buffer.writeu32, buffer.readu8, buffer.writeu8, buffer.copy
@@ -12,9 +14,10 @@ local ru32, wu32, ru8, wu8, copy = buffer.readu32, buffer.writeu32, buffer.readu
 -- m = nazwa planszy; bez niej dane interfejsu
 local function wczytaj(n, m)
 	local f = script.Parent.dane
-	if m then f = f:WaitForChild(m) end
+	if m then f = f:WaitForChild(Sf.plansza(m)) end
 	local t = {}
-	for i = 1, (m and require(f) or dane).czesci[n] do t[i] = require(f:WaitForChild(n .. i)) end
+	local q = m and require(f) or dane
+	for i = 1, n == "obszary" and q.obcz or q.czesci[n] do t[i] = require(f:WaitForChild(n .. i)) end
 	return Enc:DecompressBuffer(Enc:Base64Decode(buffer.fromstring(table.concat(t))), Enum.CompressionAlgorithm.Zstd)
 end
 require(script.Parent.Rzeczy).wczytajIkony(wczytaj("rzeczy"))
@@ -27,13 +30,68 @@ local cINK, cFIO = R.hx(PAL.tusz), R.hx(PAL.cien)
 -- Każda wczytuje się raz, przy pierwszym wejściu. To, co jest teraz na ekranie: rozmiar, farby, wysokości, znaczniki, gotowy obraz,
 -- kolor w cieniu i kreska cienia dla każdej farby, miejsca na błyski na wodzie.
 local MW, MH, kol, wys, znak, mapa, cie, cik, woda
-local PLA = {}
+-- W pamięci zostaje tylko plansza, na której jest kotek, i baza jej strefy (zaułek albo obóz); kolizje zostają zawsze, bo koty zajmują na nich swoje miejsca.
+local PLA, KOLI = {}, {}
+local CIEMNO = R.u32(R.hx(PAL.mrok)) -- nieodkryte
+-- mgła: na planszach podzielonych na kratki widać tylko te, do których kotek doszedł (O.mgla[nazwa] = { kol, wier, bok, odk = odkryte kratki })
+O.mgla = {}
+local STOP = 6 -- ile jest kroków jasności
+-- krainy leśne nie mają gotowej planszy: składa ją Skladak.luau, przy każdej wyprawie inną
+local ZLO = {} -- [kraina] = ostatnio złożona plansza
+O.ziarno = {} -- [kraina] = z jakiego ziarna jest jej układ
+function O.odswiez(n) PLA[n], KOLI[n] = nil, nil end -- stała plansza wraca do stanu z pliku (nowa wyprawa na pustynię)
+-- ta = to ta sama mapa ułożona jeszcze raz, więc zostają też kolizje, które zmieniły się w czasie gry
+function O.wstaw(n, w, ziarno, ta) table.clear(ZLO) ZLO[n], O.ziarno[n], PLA[n], KOLI[n] = w, ziarno, nil, ta and KOLI[n] or w.kolizje end
+function O.zlozona(n) return ZLO[n] end -- { u = układ, arena = sala bossa w klockach, gdzie = [rzecz] = lista miejsc }
+-- Stałe plansze mają dookoła ścian pas ciemnej ziemi. Otoczenie krainy podchodzi teraz pod same ściany, więc z odcinków pomieszczeń wypada ziemia spoza kratek układu.
+-- Obóz nie ma układu w kratkach (mg.u): tam wypada ziemia, na którą kotek nie wejdzie, z zapasem dookoła drzew. ko = kolizje, 340 na 340 po pół klocka od -85
+local function bezPasa(o, wy, mg, w, h, ko, zn)
+	local KX, KY, KZ, bok, u = R.KX, R.KY, R.KZ, mg.bok, mg.u
+	local kol, wier = mg.kol, mg.wier
+	local jest = {}
+	if u then for j = 0, wier - 1 do for i = 0, kol - 1 do local z = u[j + 1]:byte(i + 1) jest[j * 1000 + i] = z ~= nil and z ~= 32 end end end
+	local wol = {}
+	if not u then
+		local Z = 2 -- zapas: tyle pól po pół klocka
+		for j = 0, 339 do for i = 0, 339 do if ru8(ko, j * 340 + i) == 0 then for b = max(0, j - Z), min(339, j + Z) do for a = max(0, i - Z), min(339, i + Z) do wol[b * 340 + a] = true end end end end end
+	end
+	local M = .3 -- tyle klocka zostaje przy ścianie na jej kreskę
+	local sx, sy = kol * bok / 2, wier * bok / 2
+	local l, n = {}, 0
+	local od, ile = {}, {}
+	for k, od0 in o.od do
+		od[k] = n // 3
+		for q = od0, od0 + o.ile[k] - 1 do
+			local y, x0, x1 = buffer.readu16(o.b, q * 6), buffer.readu16(o.b, q * 6 + 2), buffer.readu16(o.b, q * 6 + 4)
+			local r, p = y * w, nil
+			for x = x0, x1 - 1 do
+				local t = ru8(wy, r + x)
+				local tak = t > 17 or ru8(zn, r + x) == 5 -- woda zostaje
+				if not tak then
+					local a, b = (x - w / 2) / KX, -(y + (t / 15.5 - 1) * KZ - h / 2) / KY
+					local gx, gy = (a - b) / 2 + sx, sy - (a + b) / 2
+					if not u then tak = wol[floor(((a + b) / 2 + 85) * 2) * 340 + floor(((a - b) / 2 + 85) * 2)] or false else
+					tak = jest[floor(gy / bok) * 1000 + floor(gx / bok)] or jest[floor((gy - M) / bok) * 1000 + floor((gx + M) / bok)] or jest[floor((gy + M) / bok) * 1000 + floor((gx - M) / bok)] or false end
+				end
+				if tak then p = p or x elseif p then l[n + 1], l[n + 2], l[n + 3] = y, p, x n += 3 p = nil end
+			end
+			if p then l[n + 1], l[n + 2], l[n + 3] = y, p, x1 n += 3 end
+		end
+		ile[k] = n // 3 - od[k]
+	end
+	local b = buffer.create(max(6, n * 2))
+	for i = 1, n do buffer.writeu16(b, (i - 1) * 2, l[i]) end
+	return { b = b, od = od, ile = ile }
+end
 local function plansza(n)
 	local p = PLA[n]
 	if p then return p end
-	local d = require(script.Parent.dane:WaitForChild(n))
-	local w, h, pal = d.W, d.H, wczytaj("paleta", n)
-	local k, zn, ma, ci, ck, wo = wczytaj("kolor", n), wczytaj("znak", n), buffer.create(w * h * 4), buffer.create(1024), buffer.create(1024), {}
+	for q in PLA do if q ~= Sf.baza(n) and q ~= Sf.rodzic(n) then PLA[q] = nil end end -- z sekretnego miejsca wraca się zaraz do jego krainy
+	if Lo.jest(n) and not ZLO[n] then local z = Sl.zacznij(n, O.ziarno[n] or 1) Sl.rob(z) O.wstaw(n, z.w, O.ziarno[n] or 1, true) end
+	local zl = ZLO[n]
+	local d = not zl and require(script.Parent.dane:WaitForChild(Sf.plansza(n))) or { W = zl.w, H = zl.h }
+	local w, h, pal = d.W, d.H, zl and zl.pal or wczytaj("paleta", n)
+	local k, zn, ma, ci, ck, wo = zl and zl.kol or wczytaj("kolor", n), zl and zl.znak or wczytaj("znak", n), buffer.create(w * h * 4), buffer.create(1024), buffer.create(1024), {}
 	local lut = buffer.create(1024)
 	for i = 0, 255 do
 		local c = { ru8(pal, i * 3), ru8(pal, i * 3 + 1), ru8(pal, i * 3 + 2) }
@@ -41,21 +99,117 @@ local function plansza(n)
 		wu32(lut, i * 4, R.u32(c)) wu32(ci, i * 4, R.u32(s)) wu32(ck, i * 4, R.u32(R.mix(s, cINK, .66)))
 	end
 	local mokre = 0
-	for i = 0, w * h - 1 do
-		wu32(ma, i * 4, ru32(lut, ru8(k, i) * 4))
-		if ru8(zn, i) == 5 then mokre += 1 end
+	local mg = O.mgla[n]
+	if mg then
+		-- wszystko ciemne; pomieszczenia zapalają się w całości (O.zapal)
+		for i = 0, w - 1 do wu32(ma, i * 4, CIEMNO) end
+		for r = 1, h - 1 do copy(ma, r * w * 4, ma, 0, w * 4) end
+		if O.tlo then O.tlo(n, ma, w, h, Sf.wNorze(n)) end -- otoczenie krainy zamiast pustki (Tlo.luau); wokół sekretnych miejsc jest lita skała
+		for i = 0, w * h - 1 do if ru8(zn, i) == 5 then mokre += 1 end end
+	else
+		for i = 0, w * h - 1 do
+			wu32(ma, i * 4, ru32(lut, ru8(k, i) * 4))
+			if ru8(zn, i) == 5 then mokre += 1 end
+		end
 	end
 	-- im więcej wody, tym więcej błysków; w kałuży tylko kilka
 	local g, ile = Random.new(4), min(90, mokre // 160)
 	while #wo < ile do
 		local x, y = g:NextInteger(4, w - 5), g:NextInteger(4, h - 5)
 		local i = y * w + x
-		if ru8(zn, i) == 4 + 1 and ru8(zn, i + 3) == 5 and ru8(zn, i - 3) == 5 then wo[#wo + 1] = { x, y, g:NextNumber(0, 6) } end
+		if ru8(zn, i) == 4 + 1 and ru8(zn, i + 3) == 5 and ru8(zn, i - 3) == 5 then wo[#wo + 1] = { x, y, g:NextNumber(0, 6), mg and ru32(ma, i * 4) or nil } end
 	end
-	p = { w = w, h = h, kol = k, wys = wczytaj("wys", n), znak = zn, mapa = ma, cie = ci, cik = ck, woda = wo, kolizje = wczytaj("kolizje", n) }
+	KOLI[n] = KOLI[n] or wczytaj("kolizje", n)
+	local obs, wysP = nil, nil
+	if mg and (zl or d.obszary) then
+		obs = zl and { b = zl.obs.b, od = zl.obs.od, ile = zl.obs.ile } or { b = wczytaj("obszary", n), od = {}, ile = d.obszary }
+		local s = 0
+		if not zl then for i, q in d.obszary do obs.od[i] = s s += q end end
+		if not zl and O.tlo then wysP = wczytaj("wys", n) obs = bezPasa(obs, wysP, mg, w, h, KOLI[n], zn) end
+		-- barwy planszy przyciemnione w kilku krokach; pierwszy krok to pomieszczenie widoczne przez przejście
+		obs.lut = {}
+		for t = 1, STOP do
+			local l, m = buffer.create(1024), t == STOP and 1 or .36 + .64 * ((t - 1) / (STOP - 1)) ^ 1.3
+			for i = 0, 255 do local c = { ru8(pal, i * 3), ru8(pal, i * 3 + 1), ru8(pal, i * 3 + 2) } wu32(l, i * 4, R.u32(R.mix(R.hx(PAL.mrok), c, m))) end
+			obs.lut[t] = l
+		end
+	end
+	p = { obs = obs, w = w, h = h, kol = k, wys = zl and zl.wys or wysP or wczytaj("wys", n), znak = zn, mapa = ma, cie = ci, cik = ck, woda = wo, kolizje = KOLI[n], lut = lut, mg = mg }
 	PLA[n] = p
+	if obs then mg.krok = mg.krok or {} for i, t in mg.krok do O.maluj(p, i, t, 0, 1) end elseif mg then for q in mg.odk do O.odslon(p, q) end end
 	return p
 end
+-- przepisuje na planszę jedno pomieszczenie w podanej jasności (krok 1..STOP); od i do = która część, żeby duże sale rozłożyć na kilka klatek
+function O.maluj(p, i, t, od, ile)
+	local o, w, kol, mapa = p.obs, p.w, p.kol, p.mapa
+	-- podziemie maluje się tylko na ciemnym obrazie, a reszta krainy tylko na zwykłym (O.podZiemia)
+	local dol = p.mg.podz and p.mg.podz[i] ~= nil
+	if dol and not p.gora then return elseif not dol and p.gora then mapa = p.gora end
+	local b, lut = o.b, o.lut[t]
+	local n = o.ile[i]
+	for k = o.od[i] + floor(n * od), o.od[i] + floor(n * (od + ile)) - 1 do
+		local r = buffer.readu16(b, k * 6) * w
+		for x = r + buffer.readu16(b, k * 6 + 2), r + buffer.readu16(b, k * 6 + 4) - 1 do wu32(mapa, x * 4, ru32(lut, ru8(kol, x) * 4)) end
+	end
+end
+-- zapalanie: cel[i] = do jakiej jasności ma dojść pomieszczenie; na klatkę idzie jeden kawałek, więc nawet telefon nie przytnie
+O.STOP = STOP
+function O.zapal(i, t) local p = PLA[O.gdzie] if p and p.obs and (p.mg.cel or {})[i] ~= t then p.mg.cel = p.mg.cel or {} if (p.mg.cel[i] or 0) < t then p.mg.cel[i] = t end end end
+function O.palSie()
+	local p = PLA[O.gdzie]
+	local m = p and p.obs and p.mg
+	if not m or not m.cel then return end
+	local ile = 0
+	for i, t in m.cel do
+		local k = m.krok[i] or 0
+		if k < t then
+			-- jeden krok jasności rozkłada się na tyle klatek, ile ma kawałków po 90 tys. pikseli
+			m.cz = m.cz or {}
+			local kaw = max(1, math.ceil(p.obs.ile[i] / 1400))
+			local c = m.cz[i] or 0
+			O.maluj(p, i, k + 1, c / kaw, 1 / kaw)
+			c += 1
+			if c >= kaw then m.krok[i] = k + 1 c = 0 end
+			m.cz[i] = c
+			ile += 1
+			if ile > 2 then return end
+		end
+	end
+end
+-- podziemie leży na tej samej planszy: na dole obraz jest cały czarny i zapalają się na nim tylko pomieszczenia podziemia (mg.podz), a zwykły obraz czeka nietknięty
+function O.podZiemia(tak)
+	local p = PLA[O.gdzie]
+	if not p or not p.obs or (p.gora ~= nil) == tak then return end
+	if tak then
+		local w, ma = p.w, buffer.create(p.w * p.h * 4)
+		for i = 0, w - 1 do wu32(ma, i * 4, CIEMNO) end
+		for r = 1, p.h - 1 do copy(ma, r * w * 4, ma, 0, w * 4) end
+		if O.tlo then O.tlo(O.gdzie, ma, w, p.h, true) end
+		p.gora, p.mapa = p.mapa, ma
+		for i, t in p.mg.krok do if t > 0 and p.mg.podz and p.mg.podz[i] then O.maluj(p, i, t, 0, 1) end end
+	else p.mapa, p.gora = p.gora, nil end
+	mapa = p.mapa
+	for _, q in p.woda do if tak then q[5], q[4] = q[4], ru32(mapa, (q[2] * p.w + q[1]) * 4) else q[4] = q[5] end end
+end
+-- przepisuje na ekran wszystkie piksele jednej kratki (q = wier * 1000 + kolumna), także te, które wystają w górę
+function O.odslon(p, q)
+	local m = p.mg
+	local w, h, bok, KX, KY, KZ = p.w, p.h, m.bok, R.KX, R.KY, R.KZ
+	local i, j = q % 1000, q // 1000
+	local sx, sy = m.kol * bok / 2, m.wier * bok / 2
+	local X, Y = floor(w / 2 + (i * bok - sx + sy - j * bok) * KX), floor(h / 2 - (sy - j * bok - bok / 2 - (i * bok + bok / 2 - sx)) * KY)
+	local wy, kol, mapa, lut = p.wys, p.kol, p.mapa, p.lut
+	local a0 = -w / 2 / KX
+	for y = max(0, Y - floor(bok * KY) - 104), min(h - 1, Y + floor(bok * KY) + 2) do
+		local r = y * w
+		for x = max(0, X - floor(bok * KX) - 2), min(w - 1, X + floor(bok * KX) + 2) do
+			-- z wysokości piksela wychodzi, nad którym miejscem ziemi on leży
+			local a, b = a0 + x / KX, -(y + (ru8(wy, r + x) / 15.5 - 1) * KZ - h / 2) / KY
+			if floor(((a - b) / 2 + sx) / bok) == i and floor((sy - (a + b) / 2) / bok) == j then wu32(mapa, (r + x) * 4, ru32(lut, ru8(kol, r + x) * 4)) end
+		end
+	end
+end
+function O.odkryj(q) local p = PLA[O.gdzie] if p.mg and not p.mg.odk[q] then p.mg.odk[q] = true O.odslon(p, q) end end
 O.wczytajPlansze = plansza
 -- mały obrazek miejsca na mapę krain, bez wczytywania całej planszy
 local MAPKI = {}
@@ -81,8 +235,10 @@ end
 function O.rozmiar()
 	local v = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("Ekran") or gui.AbsoluteSize -- Ekran: próbny rozmiar, np. telefonu
 	if v.X < 50 or v.Y < 50 then return false end
-	local s = max(1, floor(v.Y / 440)) -- mniejsza liczba = kamera bliżej
-	while v.X / s > 1600 do s += 1 end
+	-- na komputerze widać ok. 700 pikseli gry w pionie, na tablecie mniej, żeby dało się trafić palcem, a na telefonie piksel w piksel
+	local pal = UIS.TouchEnabled and not UIS.MouseEnabled
+	local s = max(1, floor(v.Y / (pal and 560 or 690) * 2 + .5) / 2) -- mniejsza liczba = kamera dalej
+	while v.X / s > 1750 do s += .5 end
 	local w, h = math.ceil(v.X / s), math.ceil(v.Y / s)
 	if w ~= FW or h ~= FH or s ~= sk then
 		FW, FH, sk = w, h, s
@@ -118,7 +274,7 @@ function O.klatka(sx, sy, t)
 	end
 	for _, w in woda do
 		local x, y = w[1] - cx, w[2] - cy
-		if x > 2 and y > 2 and x < FW - 3 and y < FH - 3 then
+		if x > 2 and y > 2 and x < FW - 3 and y < FH - 3 and ru32(mapa, (w[2] * MW + w[1]) * 4) ~= w[4] then -- w nieodkrytej wodzie nic nie błyska
 			local f = sin(t * 1.7 + w[3])
 			local d = f > .9 and 2 or f > .6 and 1 or f > .4 and 0 or -1
 			for i = -d, d do wu32(fb, (y * FW + x + i) * 4, PAP) end
@@ -238,6 +394,119 @@ function O.krag(X, Y, ro, f, kolor)
 		end
 	end
 end
+-- pasmo światła na ziemi: od punktu X, Y w kierunku (ku, kv) w układzie ziemi, od..za = odcinek w klockach, sz = połowa szerokości; f = 0 sam cień ostrzeżenia, 1 pełny blask
+function O.pasmo(X, Y, ku, kv, od, za, sz, f, kolor, jasny)
+	X -= cx Y -= cy
+	local uA, vA, uB, vB = ku * od, kv * od, ku * za, kv * za
+	local y0, y1 = max(0, floor(Y + (min(vA, vB) - sz) * 12.73)), min(FH - 1, floor(Y + (max(vA, vB) + sz) * 12.73))
+	for y = y0, y1 do
+		local v = (y + .5 - Y) / 12.73
+		-- przecięcie wiersza z pasmem: |odległość od osi| <= sz i odcinek od..za
+		local a, b = -1e9, 1e9
+		if abs(kv) > .001 then local p, q = (v * ku - sz) / kv, (v * ku + sz) / kv a, b = max(a, min(p, q)), min(b, max(p, q)) elseif abs(v * ku) > sz then a, b = 1, 0 end
+		if abs(ku) > .001 then local p, q = (od - v * kv) / ku, (za - v * kv) / ku a, b = max(a, min(p, q)), min(b, max(p, q)) elseif v * kv < od or v * kv > za then a, b = 1, 0 end
+		for x = max(0, floor(X + a * 21.21 + .5)), min(FW - 1, floor(X + b * 21.21 - .5)) do
+			local i = y * FW + x
+			if ru8(zb, i) < 21 then
+				local d = abs((x + .5 - X) / 21.21 * kv - v * ku) / sz
+				if f < 1 then if d > .82 and (x + y) % 2 == 0 or (x + cx - y - cy) % 6 < 1 + f * 2 then wu32(fb, i * 4, kolor) end
+				elseif d < .5 then wu32(fb, i * 4, jasny) elseif d < .86 or (x + y) % 2 == 0 then wu32(fb, i * 4, kolor) end
+			end
+		end
+	end
+end
+-- ostrzeżenie w kształcie wycinka: rot = kierunek w stopniach (jak u potworów), luk = połowa kąta, od..za = odcinek w klockach, f = wypełnienie 0..1
+function O.luk(X, Y, rot, luk, od, za, f, kolor)
+	X -= cx Y -= cy
+	local a = math.rad(rot)
+	local wx, wy = sin(a), -math.cos(a)
+	-- kierunek w układzie ziemi widzianym na ekranie: oś u w prawo, v w dół
+	local ku, kv = (wx + wy) * .7071, (wx - wy) * .7071
+	local cl = math.cos(math.rad(min(luk, 179.9)))
+	local g = za - .18
+	if luk >= 179 then -- [las5] cały pierścień (atak na całą polanę): wierszami, bo liczenie odległości każdego piksela zajmowało trzy razy tyle co reszta klatki
+		local rf = od + (za - od) * f
+		for y = max(0, floor(Y - za * 12.73)), min(FH - 1, floor(Y + za * 12.73)) do
+			local v, w = (y + .5 - Y) / 12.73, y * FW
+			v *= v
+			if v < za * za then
+				local a, b, c, d = math.sqrt(za * za - v) * 21.21, math.sqrt(max(0, (za - .07) ^ 2 - v)) * 21.21, math.sqrt(max(0, g * g - v)) * 21.21, math.sqrt(max(0, rf * rf - v)) * 21.21
+				local e = math.sqrt(max(0, od * od - v)) * 21.21
+				local h = od > .3 and math.sqrt(max(0, (od + .16) ^ 2 - v)) * 21.21 or e
+				d = min(d, c)
+				for q = -1, 1, 2 do
+					-- od środka: brzeg dziury, kreskowanie, brzeg zewnętrzny i kontur
+					for n = 1, 4 do
+						local r, s = n == 1 and e or n == 2 and h or n == 3 and c or b, n == 1 and h or n == 2 and d or n == 3 and b or a
+						if s > r then
+							local x0, x1 = math.ceil(X + (q > 0 and r or -s) - .5), math.ceil(X + (q > 0 and s or -r) - .5) - 1
+							x0, x1 = max(0, x0), min(FW - 1, x1)
+							if n == 2 then
+								x0 -= (x0 + cx - y - cy) % 4
+								for x = x0, x1, 4 do
+									if x >= 0 and ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, kolor) end
+									if x >= -1 and x < x1 and ru8(zb, w + x + 1) < 21 then wu32(fb, (w + x + 1) * 4, kolor) end
+								end
+							else
+								local k = n == 4 and INK or kolor
+								for x = x0, x1 do if ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, k) end end
+							end
+						end
+					end
+				end
+			end
+		end
+		return
+	end
+	for y = max(0, floor(Y - za * 12.73)), min(FH - 1, floor(Y + za * 12.73)) do
+		local v = (y + .5 - Y) / 12.73
+		local s = za * za - v * v
+		if s > 0 then
+			s = math.sqrt(s)
+			for x = max(0, floor(X - s * 21.21)), min(FW - 1, floor(X + s * 21.21)) do
+				local u = (x + .5 - X) / 21.21
+				local d = math.sqrt(u * u + v * v)
+				if d > od and d < za then
+					local co = (u * ku + v * kv) / max(d, .01)
+					if co > cl then
+						local i = y * FW + x
+						if ru8(zb, i) < 21 then
+							local boki = luk < 179 and d * math.sqrt(max(0, 1 - co * co)) * math.cos(math.rad(luk)) - d * co * sin(math.rad(luk)) > -.16
+							if d > g or boki or od > .3 and d < od + .16 then wu32(fb, i * 4, (d > za - .07) and INK or kolor)
+							elseif d <= od + (za - od) * f and (x + cx - y - cy) % 4 < 2 then wu32(fb, i * 4, kolor) end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+-- ostrzeżenie w kształcie pasa: od punktu w kierunku rot, sz = połowa szerokości
+function O.tor(X, Y, rot, od, za, sz, f, kolor)
+	local a = math.rad(rot)
+	local wx, wy = sin(a), -math.cos(a)
+	local ku, kv = (wx + wy) * .7071, (wx - wy) * .7071
+	X -= cx Y -= cy
+	local uA, vA, uB, vB = ku * od, kv * od, ku * za, kv * za
+	for y = max(0, floor(Y + (min(vA, vB) - sz) * 12.73)), min(FH - 1, floor(Y + (max(vA, vB) + sz) * 12.73)) do
+		local v = (y + .5 - Y) / 12.73
+		-- [las5] tylko ten odcinek wiersza, który leży w pasie (długie pasy na skos liczyły prawie cały ekran)
+		local ua, ub = min(uA, uB) - sz, max(uA, uB) + sz
+		if abs(kv) > .001 then local p, q = (v * ku - sz) / kv, (v * ku + sz) / kv ua, ub = max(ua, min(p, q)), min(ub, max(p, q)) end
+		if abs(ku) > .001 then local p, q = (od - v * kv) / ku, (za - v * kv) / ku ua, ub = max(ua, min(p, q)), min(ub, max(p, q)) end
+		for x = max(0, floor(X + ua * 21.21) - 1), min(FW - 1, floor(X + ub * 21.21) + 1) do
+			local u = (x + .5 - X) / 21.21
+			local w, b = u * ku + v * kv, abs(u * kv - v * ku)
+			if w >= od and w <= za and b <= sz then
+				local i = y * FW + x
+				if ru8(zb, i) < 21 then
+					if b > sz - .16 or w > za - .16 or w < od + .16 then wu32(fb, i * 4, b > sz - .07 and INK or kolor)
+					elseif w <= od + (za - od) * f and (x + cx - y - cy) % 4 < 2 then wu32(fb, i * 4, kolor) end
+				end
+			end
+		end
+	end
+end
 -- krąg pod łupem: kształt policzony raz dla każdego promienia, więc wiele rzeczy na ziemi nie spowalnia gry
 local PIER, ilePier = {}, 0
 function O.pierscien(X, Y, ro, f, kolor)
@@ -306,60 +575,79 @@ function O.lamana(p, kol, gr)
 		end
 	end
 end
--- ---------- pismo ----------
-local wiersz = 0 -- pierwszy wiersz wielkich liter
--- znaki, które w kroju czytają się źle (4 jak 9, % jak Z, kropka jak kreska): własny kształt w wierszach trójki, najniższy bit z lewej
-do
-	local od
-	for r = 0, 9 do if buffer.readu16(pismo, (51 - 32) * 21 + 1 + r * 2) ~= 0 then od = r break end end
-	for zn, q in { ["4"] = { 6, 0b11011, 0b11011, 0b11111, 0b11000, 0b11000 }, ["%"] = { 8, 0b0100011, 0b0010011, 0b0001000, 0b1100100, 0b1100010 }, ["."] = { 3, 0, 0, 0, 0b11, 0b11 } } do
-		local z = (zn:byte() - 32) * 21
-		for r = 0, 9 do buffer.writeu16(pismo, z + 1 + r * 2, 0) end
-		for i = 2, 6 do buffer.writeu16(pismo, z + 1 + (od + i - 2) * 2, q[i]) end
-		buffer.writeu8(pismo, z, q[1])
+-- logo na ekran startowy: 1 duże, 2 na telefon
+local LOG = nil
+function O.logo(i)
+	if not LOG then
+		LOG = {}
+		local b, p = wczytaj("logo"), 0
+		for k, q in dane.logo do local s = { col = buffer.create(q[1] * q[2] * 4), w = q[1], h = q[2] } buffer.copy(s.col, 0, b, p, q[1] * q[2] * 4) p += q[1] * q[2] * 4 LOG[k] = s end
 	end
-	wiersz = od
+	return LOG[i]
+end
+-- ---------- pismo ----------
+-- Baloo 2 w sześciu rozmiarach: k = rozmiar 1..6, wielkie litery mają ok. 5 k pikseli. Znak: szerokość, potem krycie pikseli 0..4 (robi to narzedzia/ui.py)
+local PIS = dane.pis
+local function miesz(a, b, t)
+	-- barwa pośrednia: t/4 barwy b na barwie a
+	local r = (bit32.band(a, 0xFF) * (4 - t) + bit32.band(b, 0xFF) * t) // 4
+	local g = (bit32.band(bit32.rshift(a, 8), 0xFF) * (4 - t) + bit32.band(bit32.rshift(b, 8), 0xFF) * t) // 4
+	local n = (bit32.band(bit32.rshift(a, 16), 0xFF) * (4 - t) + bit32.band(bit32.rshift(b, 16), 0xFF) * t) // 4
+	return bit32.bor(r, bit32.lshift(g, 8), bit32.lshift(n, 16), 0xFF000000)
+end
+local function szerN(t, k)
+	local q = PIS[k]
+	local od, roz, w = q[1], 1 + q[2] * q[3], 0
+	for i = 1, #t do w += ru8(pismo, od + (t:byte(i) - 32) * roz) end
+	return w
 end
 local NAP, ileNap = {}, 0
 local function napis(t, kolor, k)
-	t = t:upper() -- to pismo ma tylko wielkie litery
+	t = t:upper() -- napisy mają tylko wielkie litery
+	k = math.clamp(k, 1, 6)
 	local key = t .. kolor .. k
 	local s = NAP[key]
 	if s then return s end
 	if ileNap > 400 then NAP, ileNap = {}, 0 end
-	local w = 0
-	for i = 1, #t do w += ru8(pismo, (t:byte(i) - 32) * 21) end
-	local W, H = w * k + 4, 8 * k + 4
+	local od, kw, kh, gora, cap = table.unpack(PIS[k])
+	local roz = 1 + kw * kh
+	-- obrazek ma środek wielkich liter dokładnie w połowie wysokości
+	local W, H = szerN(t, k) + 4, cap + 2 * gora + 8
 	local b = buffer.create(W * H * 4)
-	local function znaki(fn)
-		local x = 0
+	local m = k > 1 and 2 or 1
+	for faza = 1, 2 do
+		local x = 2
 		for i = 1, #t do
-			local p = (t:byte(i) - 32) * 21
-			local sz = ru8(pismo, p)
-			for r = 0, 9 do
-				local bity = buffer.readu16(pismo, p + 1 + r * 2)
-				for c = 0, sz - 1 do if bit32.btest(bity, bit32.lshift(1, c)) then fn((x + c) * k + 2, (r - 1) * k + 2) end end
+			local p = od + (t:byte(i) - 32) * roz
+			for r = 0, kh - 1 do
+				local Y = r + 4
+				if Y < H - 1 then
+					for c = 0, kw - 1 do
+						local a = ru8(pismo, p + 1 + r * kw + c)
+						if a > 0 then
+							if faza == 2 then local j = (Y * W + x + c) * 4 if x + c < W then wu32(b, j, a > 3 and kolor or miesz(INK, kolor, a)) end
+							elseif a > 1 then
+								-- obwódka tuszem, zaokrąglona w rogach
+								for dy = -m, m do
+									local s_ = m > 1 and abs(dy) == m and 1 or m
+									local yy = Y + dy
+									if yy >= 0 and yy < H then for xx = max(0, x + c - s_), min(W - 1, x + c + s_) do wu32(b, (yy * W + xx) * 4, INK) end end
+								end
+							end
+						end
+					end
+				end
 			end
-			x += sz
+			x += ru8(pismo, p)
 		end
 	end
-	local function klad(x, y, c, m)
-		for r = y - m, y + k - 1 + m do for q = x - m, x + k - 1 + m do if r >= 0 and r < H and q >= 0 and q < W then wu32(b, (r * W + q) * 4, c) end end end
-	end
-	znaki(function(x, y) klad(x, y, INK, k > 1 and 2 or 1) end)
-	znaki(function(x, y) klad(x, y, kolor, 0) end)
-	s = { col = b, w = W, h = H }
+	s = { col = b, w = W, h = H, sr = 4 + gora + cap // 2 }
 	NAP[key] = s
 	ileNap += 1
 	return s
 end
--- szerokość napisu w pierwszym piśmie
-function O.dlN(t, k)
-	local w = 0
-	t = t:upper()
-	for i = 1, #t do w += ru8(pismo, (t:byte(i) - 32) * 21) end
-	return w * k + 4
-end
+-- szerokość napisu
+function O.dlN(t, k) return szerN(t:upper(), math.clamp(k, 1, 6)) + 4 end
 function O.plat(s, x, y)
 	local o, w, col = s.odc or odcinki(s), s.w, s.col
 	x, y = floor(x), floor(y)
@@ -374,7 +662,8 @@ function O.plat(s, x, y)
 end
 function O.napis(t, x, y, kolor, k, lewo)
 	local s = napis(t, kolor, k or 1)
-	O.plat(s, lewo and x or floor(x - s.w / 2 + .5), y)
+	-- y = góra dawnej komórki pisma: środek liter wypada 2.5 k + 2 piksele niżej
+	O.plat(s, lewo and x or floor(x - s.w / 2 + .5), y + floor(3.5 * (k or 1) + 2) - s.sr)
 	return s.w
 end
 -- Błąd w rysowaniu jednego elementu nie może zatrzymać gry: raz trafia do konsoli, a reszta ekranu rysuje się dalej. O.scisle = w testach przerywa od razu.
@@ -426,7 +715,7 @@ local function zPamieci(miejsce, klucz, w, h, x, y, rysuj, kl)
 	end
 end
 -- napis wyśrodkowany w pionie na wysokości sy
-function O.napisSr(t, x, sy, kolor, k, lewo) return O.napis(t, x, sy - floor((wiersz + 1.5) * k + 2), kolor, k, lewo) end
+function O.napisSr(t, x, sy, kolor, k, lewo) return O.napis(t, x, sy - floor(3.5 * k + 2), kolor, k, lewo) end
 -- ---------- serca z liczbą ----------
 local c = function(h) return R.u32(R.hx(h)) end
 O.c = c
@@ -492,6 +781,12 @@ function O.wklej(b, w, h, x, y)
 	local x0, x1 = max(0, x), min(FW, x + w)
 	if x1 <= x0 then return end
 	for r = max(0, -y), min(h, FH - y) - 1 do copy(fb, ((y + r) * FW + x0) * 4, b, (r * w + x0 - x) * 4, (x1 - x0) * 4) end
+end
+-- wycinek większego obrazka: kawałek w na h od (sx, sy) staje w (x, y)
+function O.wytnij(b, bw, sx, sy, w, h, x, y)
+	local x0, x1 = max(0, x), min(FW, x + w)
+	if x1 <= x0 then return end
+	for r = max(0, -y), min(h, FH - y) - 1 do copy(fb, ((y + r) * FW + x0) * 4, b, ((sy + r) * bw + sx + x0 - x) * 4, (x1 - x0) * 4) end
 end
 -- ---------- mikstury ----------
 -- poziom 0..1 = ile płynu zostało, n = pełne ładunki; duża flaszka jest pod sercami, mała w ekwipunku
@@ -559,24 +854,26 @@ local function owal(x, y, w, h, rog, f)
 end
 O.owal, O.zPamieci = owal, zPamieci
 -- ---------- drugie pismo: karty i panele, bez obwódki (y = góra wielkich liter, ich wysokość to 10 px) ----------
+local ZN2 = 1 + 19 * 18
 function O.szer(t)
 	local w = 0
-	for i = 1, #t do w += ru8(pismo2, (t:byte(i) - 32) * 37) end
+	for i = 1, #t do w += ru8(pismo2, (t:byte(i) - 32) * ZN2) end
 	return w - 2
 end
 function O.tekst(t, x, y, kolor, str) -- str: nil od lewej, 1 środek, 2 do prawej
 	if str then x -= str == 1 and O.szer(t) // 2 or O.szer(t) end
 	y -= 2
 	for i = 1, #t do
-		local p = (t:byte(i) - 32) * 37
-		local w = ru8(pismo2, p)
-		for r = 0, 17 do
-			local bity = buffer.readu16(pismo2, p + 1 + r * 2)
-			if bity ~= 0 and y + r >= 0 and y + r < FH then
-				for q = 0, w - 1 do if x + q >= 0 and x + q < FW and bit32.btest(bity, bit32.lshift(1, q)) then wu32(fb, ((y + r) * FW + x + q) * 4, kolor) end end
+		local p = (t:byte(i) - 32) * ZN2
+		for r = max(0, -y), min(17, FH - 1 - y) do
+			local w, z = (y + r) * FW + x, p + 1 + r * 19
+			for q = max(0, -x), min(18, FW - 1 - x) do
+				local a = ru8(pismo2, z + q)
+				if a > 3 then wu32(fb, (w + q) * 4, kolor)
+				elseif a > 0 then local t_ = ru32(fb, (w + q) * 4) if t_ ~= 0 then wu32(fb, (w + q) * 4, miesz(t_, kolor, a)) elseif a > 1 then wu32(fb, (w + q) * 4, kolor) end end
 			end
 		end
-		x += w
+		x += ru8(pismo2, p)
 	end
 end
 -- dowolny kształt: f(q, r) daje kolor albo nil
@@ -668,6 +965,18 @@ function O.przygas(s)
 	end
 	return d
 end
+-- noc: poza elipsą światła wokół punktu planszy X, Y (ro = promień w klockach) ekran zasnuwa kratka barwy k; e = 0..1, jak gęsta
+function O.noc(X, Y, ro, e, k)
+	X -= cx Y -= cy
+	local rx, ry = ro * 21.21, ro * 12.73
+	for y = 0, FH - 1 do
+		local v = ((y + .5 - Y) / ry) ^ 2
+		local a, b = v < 1 and rx * math.sqrt(1 - v) or -1, v < 1.5 and rx * math.sqrt(1.5 - v) or -1
+		local w = y * FW
+		for x = y % 2, FW - 1, 2 do local d = abs(x - X) if d > a then wu32(fb, (w + x) * 4, k) end end
+		if e > .5 then for x = 1 - y % 2, FW - 1, 2 do if abs(x - X) > b and (y % 2 == 0 or (x + y // 2 * 2) % 4 > 1) then wu32(fb, (w + x) * 4, k) end end end
+	end
+end
 -- obrys prostokąta grubości g
 function O.obrys(x, y, w, h, g, k) O.pkt(x, y, w, g, k) O.pkt(x, y + h - g, w, g, k) O.pkt(x, y + g, g, h - 2 * g, k) O.pkt(x + w - g, y + g, g, h - 2 * g, k) end
 local TAB, ileTab = {}, 0
@@ -688,7 +997,7 @@ function O.tabliczka(t, kolor, x, y)
 end
 -- tabliczka łupu: im rzadsza rzecz, tym ozdobniejsza ramka (jak = numer w Rz.JAK); nad = mysz nad nią; x, y = lewy górny róg
 local JAK, LUP, ileLup = nil, {}, 0
-local function ramkaLup(jak) return (jak == 1 or jak == 6) and 1 or jak == 2 and 2 or 3 end
+local function ramkaLup(jak) return (jak == 1 or jak == 6) and 1 or jak == 2 and 2 or 3 end -- włóczki stylów (9 i dalej) mają ozdobną ramkę
 function O.wymLup(t, jak) local g = ramkaLup(jak) return O.szer(t) + 12 + 2 * g + (g > 2 and 10 or 0), 17 + 2 * g end
 function O.tabLup(t, jak, x, y, czas, nad)
 	JAK = JAK or require(script.Parent.Rzeczy).JAK
@@ -816,9 +1125,9 @@ function O.film()
 	local w, h = FW // 4 - 2, FH // 2 - 2
 	for i, b in film do local x, y = (i - 1) % 4 * (w + 2), (i - 1) // 4 * (h + 2) for r = 0, h - 1 do copy(fb, ((y + r) * FW + x) * 4, b, r * w * 4, w * 4) end end
 end
--- przejście między miejscami: wszystko poza kołem o promieniu r zalewa tusz, a brzeg ma papierową kreskę
+-- przejście między miejscami: wszystko poza kołem o promieniu r zasłania obraz tlo (albo tusz), a brzeg ma papierową kreskę
 local czern = nil
-function O.kolo(x, y, r)
+function O.kolo(x, y, r, tlo)
 	if not czern or buffer.len(czern) < FW * 4 then czern = buffer.create(FW * 4) for i = 0, FW - 1 do wu32(czern, i * 4, INK) end end
 	x, y = floor(x), floor(y)
 	for q = 0, FH - 1 do
@@ -826,8 +1135,8 @@ function O.kolo(x, y, r)
 		local w = d > 0 and floor(math.sqrt(d)) or -1
 		local a, b = math.clamp(x - w, 0, FW), math.clamp(x + w + 1, 0, FW)
 		if w < 0 then a, b = FW, FW end
-		copy(fb, q * FW * 4, czern, 0, a * 4)
-		if b < FW then copy(fb, (q * FW + b) * 4, czern, 0, (FW - b) * 4) end
+		copy(fb, q * FW * 4, tlo or czern, tlo and q * FW * 4 or 0, a * 4)
+		if b < FW then copy(fb, (q * FW + b) * 4, tlo or czern, tlo and (q * FW + b) * 4 or 0, (FW - b) * 4) end
 		if w >= 0 then
 			local v = d - 5 * r -- wewnętrzny brzeg kreski
 			local e = v > 0 and w - floor(math.sqrt(v)) + 1 or w

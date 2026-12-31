@@ -30,3 +30,7 @@ def wzory(G):
         d=np.hypot(wx-x,wy-y)/r;k=ziem&(typ<.14)
         daj(k&(d<1)&(X%4==0)&(Y%4==0),B('swiatlo'));daj(k&(d<.74)&((X+2)%4==0)&((Y+2)%4==0),B('swiatlo'))
         daj(k&(d<.5)&(X%2==0)&(Y%2==0)&((X+Y)%4==0),B('swiatlo'));daj(k&(d<.9),mix(o,B('swiatlo'),.1))
+    # zimna poświata telewizora
+    for x,y,r in J.get('swiatlaz',[]):
+        d=np.hypot(wx-x,wy-y)/r;k=ziem&(typ<.14)
+        daj(k&(d<1)&((X+2)%4==0)&(Y%4==0),B('niebj'));daj(k&(d<.7)&(X%4==0)&((Y+2)%4==0),B('niebj'));daj(k&(d<.9),mix(o,B('niebj'),.16))

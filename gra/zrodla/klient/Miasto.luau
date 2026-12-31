@@ -11,6 +11,16 @@ local sin, cos, pi, floor = math.sin, math.cos, math.pi, math.floor
 local function fut(n) return { a = PAL[n], p = PAL[n .. "p"], b = PAL[n .. "b"] } end
 -- drewniana chochla: trzonek w łapie, czerpak na końcu
 function MO.lyzka(w) w:m(0, 0, -1.6, 1.1, 1.1, 15, PAL.skora) w:m(0, 0, 12.6, 3, 1.6, 3.2, PAL.skoraj) end
+function MO.klucz(w) w:m(0, 0, -2, 1.6, 1.2, 11, PAL.stal) w:m(0, 0, 8.6, 5, 1.6, 2.4, PAL.stalj) for q = -1, 1, 2 do w:m(q * 1.9, 0, 11, 1.4, 1.6, 2.6, PAL.stalj) end end
+function MO.wedka(w) w:m(0, 0, -3, 1.3, 1.3, 14, PAL.skora) w:m(0, 0, 11, .9, .9, 11, PAL.skoraj) w:m(0, -1.4, 1.6, 2, 1.6, 2, PAL.stal) w:m(0, -.6, 8, .5, .5, 14, PAL.papier) w:m(0, -.8, 6, 1.6, 1.4, 1.8, PAL.czer) end
+-- kij Dziadka stoi obok niego na ziemi: sękate drewno, na końcu świecący kłębek Wielkiej Włóczki i zwisająca nitka; x = z której strony
+local function kij(b, x, y)
+	b:m(x * .72, y + .6, 2.2, 5.4, 2.6, 2.6, PAL.zielc) b:m(x * .92, y, 2, 2.8, 3, 3, PAL.bialy)
+	b:m(x, y, -5.6, 1.8, 1.8, 13, PAL.buryp) b:m(x - .3, y, 7.4, 1.8, 1.8, 9, PAL.pien) b:m(x, y, 16, 2.6, 2.6, 1.8, PAL.buryp) b:m(x, y, 5.4, 2.4, 2.4, 1.2, PAL.zloto)
+	for q = -1, 1, 2 do b:m(x + q * 3, y, 17, 1.4, 1.6, 3.6, PAL.buryp) end
+	b:m(x, y, 18, 6, 4.6, 5.6, PAL.czer) b:m(x, y, 19, 4.6, 6, 3.6, PAL.czer) b:m(x, y, 17.3, 4.2, 4.2, 7, PAL.czerj)
+	b:m(x, y - 3.1, 19.2, 4.4, .4, .9, PAL.blyskj) b:m(x, y - 3.1, 21.2, 3.4, .4, .9, PAL.blyskj) b:m(x - 2.4, y - 2.6, 11.6, .8, .8, 7, PAL.czerj) b:m(x - 3, y - 2.6, 10.6, 1.8, .8, 1, PAL.czerj)
+end
 -- zwinięte pergaminy z zadaniami, przewiązane wstążką
 function MO.zwoj(w) w:m(0, 0, -2, 3, 3, 10, PAL.papier) w:m(0, 0, -2.4, 2.2, 2.2, .6, PAL.skoraj) w:m(0, 0, 7.8, 2.2, 2.2, .6, PAL.skoraj) w:m(0, 0, 2, 3.5, 3.5, 1.4, PAL.czer) end
 -- wy = to, co K.rysuj dostaje jako ubranie
@@ -43,9 +53,58 @@ Ms.KOTY = {
 		glowa = function(h) for q = -1, 1, 2 do h:m(q * 3.9, -6.7, 8.2, 4.4, .4, .8, PAL.zloto) h:m(q * 3.9, -6.7, 3.2, 4.4, .4, .8, PAL.zloto) h:m(q * 6, -6.7, 3.2, .8, .4, 5.6, PAL.zloto) h:m(q * 1.8, -6.7, 3.2, .8, .4, 5.6, PAL.zloto) end end },
 	plotka2 = { fut = fut("popiel"), stroj = { t = PAL.skoraj, n = PAL.guzik, b = PAL.skora, szal = PAL.ziel },
 		glowa = function(h) h:m(0, .2, 9.4, 14.9, 12.9, 2.2, PAL.zielj) h:m(0, .3, 11.6, 12.8, 11, 2.2, PAL.ziel) h:m(0, .3, 13.8, 3.4, 3.4, 2.6, PAL.papier) end },
+	-- kanały: hydraulik w czerwonej czapce z kluczem i rybak w żółtym sztormiaku
+	hydraulik = { fut = fut("bury"), stroj = { t = PAL.czer, n = PAL.portki, b = PAL.skora, szal = PAL.portki }, prawa = { m = "klucz" },
+		tulow = function(b) b:m(0, -2.95, -.2, 6.8, .5, 5, PAL.portki) for q = -1, 1, 2 do b:m(q * 2.4, -3, 4, 1.4, .6, 3, PAL.portki) b:m(q * 2.4, -3.4, 4.2, 1, .4, 1, PAL.zloto) end end,
+		glowa = function(h) h:m(0, .3, 10.6, 15, 13, 2, PAL.czer) h:m(0, .5, 12.6, 12, 10.4, 1.5, PAL.czer) h:m(0, -7.4, 10.4, 10, 3, 1.1, PAL.czerc) h:m(0, -6.2, 12.2, 3.4, .5, 1.8, PAL.papier) for q = -1, 1, 2 do h:m(q * 2.6, -6.8, 1.4, 4, .8, 1.4, PAL.buryp) end end },
+	rybak = { fut = fut("popiel"), stroj = { t = PAL.zloto, n = PAL.zlotoc, b = PAL.zielc, szal = PAL.nieb }, prawa = { m = "wedka" },
+		tulow = function(b) for i = 0, 2 do b:m(0, -3, .4 + i * 2, 1.2, .5, 1.1, PAL.zlotoc) end end,
+		glowa = function(h) h:m(0, .8, 10.4, 17.4, 16.4, 1.2, PAL.zlotoc) h:m(0, .3, 11.4, 14.4, 12.6, 2, PAL.zloto) h:m(0, .4, 13.4, 11, 9.6, 1.6, PAL.zloto) h:m(0, -6.4, .8, 6.4, .8, 2.4, PAL.popielb) end },
+	-- Dziadek Mog: śnieżnobiały kot w zielonym płaszczu w łaty, w wysokiej włóczkowej czapce z dzwonkiem, z wielką brodą związaną czerwoną nitką
+	dziad = { fut = fut("bialy"), stroj = { t = PAL.zielc, n = PAL.zielc, b = PAL.buryp, szal = PAL.czer },
+		tulow = function(b)
+			-- płaszcz do ziemi, rozchylony z przodu, ze złotą lamówką
+			b:m(0, .4, -3.4, 9.6, 6.6, 4, PAL.zielc) b:m(0, .4, -3.8, 10.4, 7.4, 1.2, PAL.zloto) for q = -1, 1, 2 do b:m(q * 1.5, -3.2, -2.6, .9, .5, 8, PAL.zloto) end
+			b:m(3.3, -3.2, -1.4, 2.4, .5, 2.2, PAL.fiolet) b:m(-3.4, -3.2, .6, 2, .5, 2, PAL.niebj) b:m(5, .4, -1.8, .5, 2.4, 2.4, PAL.rudyc)
+			kij(b, -11.4, -3.4)
+			-- futrzany kołnierz
+			b:m(0, .2, 5.6, 10.2, 7.6, 1.6, PAL.krem)
+		end,
+		glowa = function(h)
+			-- czapka: gruby ściągacz, trzy piętra w paski i czubek opadający na bok z dzwonkiem
+			h:m(0, .4, 9.8, 16.4, 14.4, 2.6, PAL.czerc) for i = -3, 3 do h:m(i * 2.3, -6.9, 9.9, .7, .4, 2.4, PAL.czer) end
+			h:m(0, .8, 12.4, 13.6, 12, 2.4, PAL.ziel) h:m(0, .9, 14.2, 13.8, 12.2, .8, PAL.zloto) h:m(.4, 1.2, 15, 10.6, 9.4, 2.6, PAL.ziel) h:m(1, 1.6, 17.6, 7.6, 7, 2.2, PAL.zielj)
+			h:m(3.4, 2, 19, 6, 4.8, 2, PAL.ziel) h:m(6.6, 2, 17.4, 3, 3.4, 2.6, PAL.ziel) h:m(7.6, 2, 14.2, 3, 3, 3, PAL.zloto) h:m(7.6, .4, 14.4, 1.2, .4, 1, PAL.tusz)
+			-- krzaczaste brwi i okulary-połówki
+			for q = -1, 1, 2 do
+				h:m(q * 4.1, -7, 8, 5.4, 1.3, 1.7, PAL.papier) h:m(q * 6.6, -7, 7.2, 1.4, 1.2, 1.6, PAL.papier)
+				h:m(q * 3.9, -6.8, 2.8, 5, .5, .8, PAL.zloto) h:m(q * 6.2, -6.8, 2.8, .8, .5, 3.4, PAL.zloto) h:m(q * 1.6, -6.8, 2.8, .8, .5, 3.4, PAL.zloto)
+			end
+			h:m(0, -7, 4.6, 2.4, .5, .8, PAL.zloto)
+			-- wąsy i broda: szerokie u góry, warstwami do pasa, na dole związana nitką
+			for q = -1, 1, 2 do h:m(q * 3, -7.2, 1, 4.6, 1.6, 1.8, PAL.papier) h:m(q * 5.6, -7, -.2, 2, 1.4, 1.8, PAL.papier) end
+			h:m(0, -6.4, -2.2, 12, 2, 3.6, PAL.papier) h:m(0, -7, -4.8, 10, 2.4, 3.2, PAL.bialyb) h:m(0, -7.4, -7.4, 7.2, 2.4, 3, PAL.papier) h:m(0, -7.4, -8.6, 4.8, 2.6, 1.3, PAL.czer) h:m(0, -7.4, -11, 3.6, 2, 2.6, PAL.papier)
+			for q = -1, 1, 2 do h:m(q * 2.6, -8.3, -5.6, .7, .4, 3.4, PAL.szaryj) end h:m(0, -8.7, -7, .7, .4, 3, PAL.szaryj)
+		end },
+	-- złomowisko: mechanik w kombinezonie, gogle spawacza na czole
+	sparky = { fut = fut("czarny"), stroj = { t = PAL.nieb, n = PAL.nieb, b = PAL.skora, szal = PAL.zloto },
+		tulow = function(b) b:m(0, -2.95, -.2, 6.8, .5, 5, PAL.niebc) for q = -1, 1, 2 do b:m(q * 2.4, -3, 4, 1.4, .6, 3, PAL.niebc) b:m(q * 2.4, -3.4, 4.2, 1, .4, 1, PAL.zloto) end b:m(1.8, -3.4, .8, 2.2, .5, 2, PAL.olej) b:m(-4.6, -.4, 0, 1.6, 2, 5, PAL.stal) end,
+		glowa = function(h) h:m(0, .2, 9.2, 15, 13, 1.6, PAL.buryp) for q = -1, 1, 2 do h:m(q * 3.4, -6.4, 8.6, 5.2, 1.2, 3.4, PAL.stal) h:m(q * 3.4, -7.1, 9.2, 3.8, .4, 2.2, PAL.guzik) h:m(q * 3.4 - .8, -7.3, 10.2, 1, .3, .8, PAL.oslonaj) end h:m(4.6, -6.1, 1.6, 2.4, .3, 1.6, PAL.olej) end },
+	-- muzeum: zaspany strażnik w za dużej czapce, archeolożka w kapeluszu i profesor od dinozaurów
+	straznik = { fut = fut("popiel"), stroj = { t = PAL.guzik, n = PAL.latarnia, b = PAL.latarnia, szal = PAL.latarnia },
+		tulow = function(b) b:m(0, -2.9, 0, 1.4, .5, 6.6, PAL.latarnia) b:m(-2.6, -3.1, 3.2, 2.2, .5, 2.2, PAL.zloto) b:m(0, -.2, -2, 9.6, 6.8, 1.4, PAL.latarnia) b:m(4.8, -.4, -3.4, 1.6, 2.4, 2.6, PAL.zloto) end,
+		glowa = function(h) h:m(0, .3, 9.8, 15.4, 13.4, 1.8, PAL.latarnia) h:m(0, .4, 11.6, 17, 14.6, 2.6, PAL.guzik) h:m(0, -7.6, 9.6, 11, 3.4, 1, PAL.tusz) h:m(0, -7.2, 11.8, 3.4, .5, 2.6, PAL.zloto) for q = -1, 1, 2 do h:m(q * 3.9, -6.5, 5.2, 4.6, .5, 1.8, PAL.popielp) end end },
+	archeo = { fut = fut("bury"), stroj = { t = PAL.piasek, n = PAL.piasekc, b = PAL.skora, szal = PAL.czer },
+		tulow = function(b) b:m(0, -3, 0, 1.6, .5, 6.4, PAL.skora) for q = -1, 1, 2 do b:m(q * 2.8, -3.1, 2.6, 2, .5, 1.8, PAL.piasekc) end b:m(4.8, -.4, -1.6, 2.2, 4.6, 3.8, PAL.skora) b:m(5.8, -.4, .4, .5, 4.8, 1.6, PAL.wieko) end,
+		glowa = function(h) h:m(0, .2, 10.4, 20, 18, 1.1, PAL.piasekc) h:m(0, .3, 11.5, 12.6, 11, 3, PAL.piasek) h:m(0, .3, 11.5, 13, 11.4, 1.2, PAL.skora) h:m(0, .3, 14.5, 9, 8, 1.4, PAL.piasek) for q = -1, 1, 2 do h:m(q * 3.9, -6.7, 6.2, 4.6, .4, .8, PAL.skora) h:m(q * 3.9, -6.7, 2.4, 4.6, .4, .8, PAL.skora) end end },
+	prof = { fut = fut("bialy"), stroj = { t = PAL.papier, n = PAL.guzik, b = PAL.latarnia, szal = PAL.fiolet },
+		tulow = function(b) b:m(0, .3, -3.2, 9.4, 6.6, 3.8, PAL.papier) for q = -1, 1, 2 do b:m(q * 2.6, -3.2, -.6, 2.2, .5, 2, PAL.pustka) end b:m(-2.6, -3.5, 1.2, .7, .4, 2.6, PAL.czer) b:m(-1.6, -3.5, 1.2, .7, .4, 2.2, PAL.nieb) b:m(0, -3.3, 4, 2.4, .6, 1.4, PAL.fiolet) end,
+		glowa = function(h) for i = -2, 2 do h:m(i * 3.2, 1, 9.8, 3, 9 - (i % 2) * 2, 3.6 + (i % 2) * 1.8, PAL.pustka) end for q = -1, 1, 2 do h:m(q * 7.6, 1, 5, 2.4, 6, 5.4, PAL.pustka) h:m(q * 3.9, -6.8, 6.6, 5.2, .4, .8, PAL.tusz) h:m(q * 3.9, -6.8, 2.4, 5.2, .4, .8, PAL.tusz) h:m(q * 6.2, -6.8, 2.4, .8, .4, 5, PAL.tusz) h:m(q * 1.6, -6.8, 2.4, .8, .4, 5, PAL.tusz) h:m(q * 2.8, -6.8, .8, 4, .8, 1.4, PAL.pustka) end end },
 	maly = { fut = fut("bialy"), stroj = { t = PAL.kamizelka, n = PAL.skoraj, b = PAL.bialyp, szal = PAL.czer }, glowa = function(h) h:m(-3.9, -6.02, 3.3, 5, .3, 6, PAL.bialyp) end },
 }
 
+-- koty z krain leśnych: KOT = { nazwa, function(fut) return opis end } w pliku krainy
+do local Las = require(script.Parent.Las) for _, n in Las.N do local q = Las.L[n].KOT if q then Ms.KOTY[q[1]] = q[2](fut) end end end
 -- ---------- miska na ogniu ----------
 -- ośmiokąt z trzech klocków
 local function kolko(o, x, y, z, r, h, k) for _, q in { { 2, .84 }, { .84, 2 }, { 1.5, 1.5 } } do o:m(x, y, z, q[1] * r, q[2] * r, h, k) end end
@@ -124,7 +183,7 @@ end
 Ms.AUTA = { { "osobowe", PAL.niebc, 3 }, { "osobowe", PAL.czerc, 3 }, { "osobowe", PAL.guzik, 2 }, { "osobowe", PAL.szaryj, 2 }, { "osobowe", PAL.zloto, 1, true }, { "furgon", PAL.ziel, 2 } }
 function Ms.auto(nr, wPrawo, f)
 	local a = Ms.AUTA[nr]
-	local o = R.model(wPrawo and 90 or 270, 1)
+	local o = R.model(type(wPrawo) == "number" and wPrawo or wPrawo and 90 or 270, 1) -- liczba = dokładny kąt
 	AU[a[1]](o, a[2], f, a[4])
 	return R.duszek(o, { prog = .3 })
 end

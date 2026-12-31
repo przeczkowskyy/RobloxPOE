@@ -46,7 +46,7 @@ end
 
 local ksi = nil -- otwarta księga: { nr, lv, t, etap = "leci" | "okno" | "nauka", strona, wyb }
 -- ---------- karty ----------
-local BN = { miecz = "Sword", luk = "Bow", rozdzka = "Wand" }
+local BN = { miecz = "Sword", luk = "Bow", rozdzka = "Staff" }
 local function liczbaP(v) return v % 1 < .001 and zao(v) or ("%.2f"):format(v) end
 -- typ: "sk" kafelek w oknie, "slot" pasek, "uk" kafelek w otwartej księdze (lv = jej poziom)
 function Ks.kartaUm(id, typ, x, y, lv)
@@ -99,12 +99,14 @@ function Ks.kartaTomu(lv, x, y, uw)
 	local p = Um.pula(lv)
 	local w = { "-", { p > 1 and `Learn a new skill from pools LV 1-{Um.PULE[p].n:match("%d+$")}` or "Learn a new skill from pool LV 1-3", cTXT }, { `or upgrade one you know to LV {lv}`, cTXT }, "-" }
 	for _, b in Um.BRON do
-		local n = Um.ileDa(lv, b.id)
+		local n = Um.ileDa(lv, b.id, true)
 		table.insert(w, { b.n:sub(1, 1) .. b.n:sub(2):lower(), cTXT, n > 0 and `{n} to pick` or "nothing new", n > 0 and cZIE or cSZ, z = b.id == "miecz" and "atk" or b.id == "luk" and "kryt" or "czar" })
 	end
 	table.insert(w, "-")
-	table.insert(w, uw or { X.dotyk and "Tap to open, drag out to drop" or "Right click to open, drag out to drop", cSZ })
-	return H.karta(1, `t{lv}{Um.wersja}{uw and uw[1]}`, x, y, "TOME LV " .. lv, barwaPuli(p), "Skill tome", Rz.JAK[Um.PULE[p].jak].n, w)
+	local za = lv > Po.lvl
+	if lv > 1 then table.insert(w, { "REQUIRES LEVEL " .. lv, za and cCZE or cSZ, z = za and "zamek" or nil }) end
+	table.insert(w, uw or { za and "Drag it out to drop it" or X.dotyk and "Tap to open, drag out to drop" or "Right click to open, drag out to drop", cSZ })
+	return H.karta(1, `t{lv}{Um.wersja}{Po.lvl}{uw and uw[1]}`, x, y, "TOME LV " .. lv, barwaPuli(p), "Skill tome", Rz.JAK[Um.PULE[p].jak].n, w)
 end
 
 -- ---------- układ okien ----------
@@ -187,7 +189,7 @@ function Ks.rysUm(p, cs)
 			if cs and cs.typ == "tom" and cs.id == s.id or s.id > #Um.tomy - Um.wLocie then lv = nil end -- trzymany w łapie albo jeszcze w locie
 			local J = lv and Um.PULE[Um.pula(lv)].jak
 			H.okienko(s.x, s.y, s.w, s.h, J and c(Rz.JAK[J].tlo), not lv, J)
-			if lv then O.ikonaSr(Rz.ik("tom" .. lv), s.x + 24, s.y + 24) O.napisSr(tostring(lv), s.x + s.w - (lv > 9 and 14 or 10), s.y + s.h - 10, PAP, 2) end
+			if lv then O.ikonaSr(Rz.ik("tom" .. lv), s.x + 24, s.y + 24) O.napisSr(tostring(lv), s.x + s.w - (lv > 9 and 14 or 10), s.y + s.h - 10, lv > Po.lvl and c(PAL.czerj) or PAP, 2) end
 		elseif s.typ == "slot" then
 			local id = Ks.umie(s)
 			if cs and cs.typ == "slot" and cs.id == s.id then id = nil end
@@ -321,10 +323,14 @@ local function miejsceMenu()
 	local x, y = p.x + menu.s.x + 24 - menu.w // 2, p.y + menu.s.y - menu.h + 8
 	return min(max(p.x + 4, x), p.x + p.w - menu.w - 4), max(p.y + 4, y)
 end
+-- dla nauki: miejsce przycisku OPEN i wybrana umiejętność
+function Ks.wsk() if menu then local x, y = miejsceMenu() return x + menu.w // 2, y end return nil end
+function Ks.wybrana() return ksi and ksi.wyb, ksi and ksi.lv, ksi and ksi.etap end
 function Ks.otworz(nr)
 	local lv = Um.tomy[nr]
 	menu = nil
 	if not lv or ksi then return end
+	if lv > Po.lvl then X.dzwiek("nie") H.blad("REQUIRES LEVEL " .. lv) return end
 	-- księga staje po prawej, a gdy kamera nie może już tak daleko odjechać (brzeg planszy), po lewej
 	local st = 0
 	if szeroko() then st = (X.kot.kxf or 0) + 340 <= O.MW - O.FW / 2 and 1 or -1 end
@@ -357,6 +363,13 @@ end
 local function ucz()
 	local id, lv = ksi.wyb, ksi.lv
 	if not id then X.dzwiek("nie") H.blad("PICK A SKILL FIRST") return end
+	-- umiejętność innej broni niż ta w łapie: najpierw ostrzeżenie, nauka dopiero po drugim kliknięciu
+	if Um.bron() and Um.L[id].bron ~= Um.bron() and ksi.potw ~= id then
+		ksi.potw = id
+		local br for _, b in Um.BRON do if b.id == Um.L[id].bron then br = b.n end end
+		X.dzwiek("nie") H.blad(`ONLY WORKS WITH A {br}! CLICK AGAIN`)
+		return
+	end
 	local p = PAN.tom
 	local s for _, q in p.st do if q.typ == "uk" and Ks.umie(q) == id then s = q end end
 	local co, _, j = Um.ucz(ksi.nr, id)

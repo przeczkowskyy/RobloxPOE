@@ -26,7 +26,7 @@ def plansza(nazwa,D):
     open(P+'/init.luau','w').write(f"return {{W={W},H={H},mapka={{{mw},{mh}}},czesci={{{','.join(f'{k}={v}' for k,v in cz.items())}}}}}\n")
 # --- obrazek na mapę krain: wycinek planszy pomniejszony i przycięty do kształtu wyspy z ziemistym brzegiem
 # środek wycinka, ile razy mniejszy, promienie wyspy w pikselach obrazka
-MAPKI={'proba':((1090,700),5,(138,98)),'zaulek':((985,420),6,(80,62))}
+MAPKI={'proba':((1090,700),5,(138,98)),'zaulek':((985,600),6,(80,62))}
 def mapka(nazwa,D,P,pal):
     (sx,sy),m,(rx,ry)=MAPKI[nazwa];pal=pal.astype(float)
     BR=9;w,h=2*rx+13,2*ry+13+BR;cx,cy=w//2,6+ry

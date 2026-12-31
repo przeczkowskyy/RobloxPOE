@@ -50,6 +50,18 @@
     "EnvironmentSpecularScale": 0,
     "ExposureCompensation": -0.25
    }
+  },
+  "ServerScriptService": {
+   "$className": "ServerScriptService",
+   "Zapis": {
+    "$path": "zrodla/serwer/Zapis"
+   }
+  },
+  "ReplicatedFirst": {
+   "$className": "ReplicatedFirst",
+   "Ladowanie": {
+    "$path": "zrodla/pierwsze/Ladowanie.client.luau"
+   }
   }
  }
 }

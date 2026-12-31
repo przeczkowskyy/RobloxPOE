@@ -34,6 +34,9 @@ d.que={} for i,q in Qu.L do local w={} for s=1,5 do Qu.Z[i].s=s local z,x=Qu.nag
 	table.insert(d.que,{n=q.n,t=q.tt or q.t,nag=q.nag and Rz.W[q.nag].n,w=w}) end
 @RE@
 d.wrog={} for id,q in RE do table.insert(d.wrog,{id=id,hp=q.hp,exp=q.exp,zl=q.zl}) end
+local Las,Be=require(X.Las),require(X.Bestie)
+d.kr={} for _,n in Las.N do local k,l=Las.L[n],{} for ty,q in k.T do local w=q.boss or ty=="l5straz" table.insert(l,{n=q.n,b=w,hp=math.floor(q.hp*(q.boss and 1 or 1+(k.MO-1)*2.4)),exp=math.floor(q.exp*(w and 5 or 1)*(1+(k.MO-1)*2)),zl=q.zl}) end table.insert(d.kr,{n=k.N,l=l}) end
+d.mia={} for ty,q in Be.T do if not Las.T[ty] then table.insert(d.mia,{n=q.n,b=q.boss,hp=q.hp,exp=q.exp,zl=q.zl}) end end
 return game:GetService('HttpService'):JSONEncode(d)
 '''
 
@@ -77,7 +80,7 @@ KOL = ['bron', 'helm', 'zbroja', 'spodnie', 'rece', 'buty', 'pier', 'amulet']
 t = '## Lista\nPrefiks to baza, którą dana odmiana ma zawsze; losuje się tylko jej wartość.\n\n' + tab(['Nazwa', 'Rodzaj', 'Obrażenia', 'Czary', 'Pancerz', 'Blok', 'Prefiks', 'Od', 'Do', 'Stałe liczby', 'Odmiana czego'],
     [[q['n'], q['rodz'], '-'.join(map(lic, q['dmg'])) if q.get('dmg') else '', '-'.join(map(lic, q['cdmg'])) if q.get('cdmg') else '', q.get('armor') or '', f"{q['blok']}%" if q.get('blok') else '', q['pre'], q['pa'], q['pz'], ', '.join(q['st'] or []), q['r'] if q['r'] != q['n'] else '']
      for q in sorted(d['prz'], key=lambda q: (KOL.index(q['gdzie']), q['rodz'], q['n']))])
-t += '## Sufiksy i ich przedziały\nWartość losuje się z przedziału, niskie wypadają częściej.\n\n' + tab(['Sufiks', 'Od', 'Do'], [[q['n'], q['a'], q['z']] for q in sorted(d['zak'], key=lambda q: q['n'].lstrip('% '))])
+t += '## Sufiksy i ich przedziały\nWartość losuje się z przedziału, niskie wypadają częściej. Bez znaku % = dodaje liczbę. Na samej broni obrażenia mają inny przedział: procent 6–24, a liczba zależy od siły broni.\n\n' + tab(['Sufiks', 'Od', 'Do'], [[q['n'], q['a'], q['z']] for q in sorted(d['zak'], key=lambda q: q['n'].lstrip('% '))])
 t += '## Jaki sufiks może dostać która część\n' + tab(['Część', 'Możliwe sufiksy'], [[k, ', '.join(v)] for k, v in sorted(d['pule'].items())])
 t += '## Moc z włóczki chaosu\n' + tab(['Moc', 'Od', 'Do'], [[q['n'], q['a'], q['z']] for q in sorted(d['chaos'], key=lambda q: q['n'])])
 t += '## Rzeczy do ulepszania\n' + tab(['Nazwa', 'Ile w jednym miejscu'], [[q['n'], q['stos']] for q in sorted(d['kraft'], key=lambda q: q['id'])])
@@ -132,8 +135,10 @@ t = 'Każde zadanie wraca pięć razy, za każdym razem trudniejsze i lepiej pł
     [[q['n'], q['t'].replace('%d', '…')] + [f"{w['ile']} / {tys(w['zl'])} / {w['exp']}" for w in q['w']] + [q.get('nag') or ''] for q in d['que']])
 pisz('Spis zadań od kotka', 'Spis zadań od kotka', '`Questy.luau`', t)
 NW = {'krolik': 'Królik', 'golem': 'Golem leśny', 'kulka': 'Kulka treningowa'}
-t = 'Duży golem ma 3,6 razy tyle życia co zwykły.\n\n' + tab(['Przeciwnik', 'Życie', 'EXP', 'Złoto'], [[NW.get(q['id'], q['id']), q['hp'], q.get('exp') or '', '-'.join(map(str, q['zl'])) if q.get('zl') else ''] for q in sorted(d['wrog'], key=lambda q: q['hp'])])
-pisz('Spis przeciwników', 'Spis przeciwników', '`init.client.luau`, tabela `RE`', t)
+WR = lambda l: tab(['Przeciwnik', 'Życie', 'EXP'], [[('**' + q['n'] + '**') if q.get('b') else q['n'], tys(q['hp']), tys(q['exp'])] for q in sorted(l, key=lambda q: q['hp'])])
+t = '**Pogrubione** to bossowie. W lesie liczby są takie jak w grze; rzadki potwór ma 1,8 (niebieski) albo 3,2 raza (złoty) więcej życia.\n\n' + ''.join(f"## Las: {k['n']}\n" + WR(k['l']) for k in d['kr'])
+t += '## Miasto\nLiczby z pierwszych kanałów; dalsze krainy mnożą życie i EXP.\n\n' + WR(d['mia']) + '## Kraina testowa\nDuży golem ma 3,6 razy tyle życia co zwykły.\n\n' + tab(['Przeciwnik', 'Życie', 'EXP', 'Złoto'], [[NW.get(q['id'], q['id']), q['hp'], q.get('exp') or '', '-'.join(map(str, q['zl'])) if q.get('zl') else ''] for q in sorted(d['wrog'], key=lambda q: q['hp'])])
+pisz('Spis przeciwników', 'Spis przeciwników', '`LasN.luau`, `Bestie.luau`, `init.client.luau`', t)
 
 # ---- pliki i paleta ----
 def opis(p):

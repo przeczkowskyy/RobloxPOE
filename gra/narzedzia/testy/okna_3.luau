@@ -46,6 +46,7 @@ if CZESC == 1 then
 	Pa.przelacz("um") krok(14)
 end
 if CZESC == 3 then
+	kot.lvl, Po.lvl = 40, 40 -- od podziału tomów na poziomy słabszy kotek nie otworzy wyższych
 	-- 2. tomy: każdy poziom, każda zakładka
 	for lv = 1, 10 do
 		table.clear(Um.tomy) table.insert(Um.tomy, lv) if lv % 2 == 0 then table.clear(Um.zna) end Um.wersja += 1
@@ -62,7 +63,7 @@ if CZESC == 3 then
 end
 -- 3. plecak: każdy przedmiot w każdej rzadkości, wszystkie strony
 if CZESC == 2 then
-	Po.otw.rz, Po.otw["in"] = 5, 2
+	Po.STRONY.rz, Po.otw.rz, Po.otw["in"] = 5, 5, 2
 	table.clear(Po.plecak) table.clear(Po.inne)
 	local i, j = 0, 0
 	local ids = {} for id in Rz.B do table.insert(ids, id) end table.sort(ids)

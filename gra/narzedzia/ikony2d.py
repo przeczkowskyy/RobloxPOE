@@ -12,6 +12,7 @@ def prz(m,dy,dx):
     q=np.zeros_like(m);h,w=m.shape
     q[max(0,dy):h+min(0,dy),max(0,dx):w+min(0,dx)]=m[max(0,-dy):h+min(0,-dy),max(0,-dx):w+min(0,-dx)];return q
 class I:
+    px=py=0 # przesunięcie środka rysunku w obrot()
     def __init__(s,w=44,h=44):
         s.w,s.h=w,h;s.c=np.zeros((h,w,3));s.a=np.zeros((h,w),bool);s.t=None;s.y,s.x=np.mgrid[0:h,0:w]
     def tr(s,p): return p if s.t is None else [s.t(*q) for q in p]
@@ -183,7 +184,7 @@ def klebek(s,k,j=None):
 # ---------- łuk i różdżka ----------
 def obrot(s,kat,sk,cx=None,cy=None):
     # układ (u w poprzek, v w górę) obrócony o kat; środek w środku ikony
-    a=np.radians(kat);cx=s.w/2 if cx is None else cx;cy=s.h/2 if cy is None else cy
+    a=np.radians(kat);cx=(s.w/2 if cx is None else cx)+s.px;cy=(s.h/2 if cy is None else cy)+s.py
     s.t=lambda u,v:(cx+(u*np.cos(a)+v*np.sin(a))*sk,cy+(u*np.sin(a)-v*np.cos(a))*sk)
 def linia(s,x0,y0,x1,y1,g):
     d=np.hypot(x1-x0,y1-y0) or 1;nx,ny=-(y1-y0)/d*g/2,(x1-x0)/d*g/2
@@ -227,6 +228,651 @@ def rozdzka(s,kat,sk,ksz=None):
     elif ksz=='blysk': s.cz(s.pol([(1.6,24),(-4.6,14.6),(-1,14.8),(-2.4,7),(4.8,15.4),(1.2,15.4),(5,22.6)]),'blysk');s.cz(s.pol([(1.6,22),(-2.4,15.4),(.4,15.6)]),'papier',1,0)
     else: s.cz(s.pol([(0,8.4),(4.2,13.4),(0,21),(-4.2,13.4)]),'fiolet');s.cz(s.pol([(0,10),(0,18.6),(-2.8,13.4)]),'fioletj',1,0)
     s.t=None
+# katana: wąskie, lekko wygięte ostrze, okrągły jelec, długa rękojeść w oplocie
+def katana(s,kat,sk):
+    L=56;g=18;obrot(s,kat,sk);f=s.t;s.t=lambda u,v:f(u,v-L/2)
+    x=lambda v:5.4*((v-g)/(L-g))**2-1.6
+    lw=[(x(v)-1.9,v) for v in np.linspace(g,L-3.4,9)];pr=[(x(v)+1.7,v) for v in np.linspace(L-6.4,g,9)]
+    s.cz(s.pol(lw+[(x(L)+1.3,L)]+pr),'papier');s.cz(s.pol([(u+1.7,v) for u,v in lw]+[(x(L)+.8,L-1.4)]+pr),'stal',1,0)
+    s.cz(s.pol([(-1.9,2),(1.9,2),(1.9,g),(-1.9,g)]),'tusz',1)
+    for v in range(4,g-2,3): s.cz(s.pol([(-1.9,v),(0,v+1.3),(1.9,v),(1.9,v+1.3),(0,v+2.6),(-1.9,v+1.3)]),'czer',1,0)
+    s.cz(s.pol([(-5.4,g-1.4),(5.4,g-1.4),(6.2,g+.4),(5.4,g+1.8),(-5.4,g+1.8),(-6.2,g+.4)]),'zloto')
+    s.cz(s.pol([(-2.3,.4),(2.3,.4),(2.3,3),(-2.3,3)]),'zloto',1);s.t=None
+# włócznia: długi drzewiec, liściasty grot, pod nim chwost
+def wlocznia(s,kat,sk):
+    obrot(s,kat,sk);s.cz(s.pol([(-1.2,-27),(1.2,-27),(1.2,12),(-1.2,12)]),'skora');s.cz(s.pol([(-1.7,-29),(1.7,-29),(1.7,-26),(-1.7,-26)]),'stal',1)
+    for v in(-9,-6,-3): s.cz(s.pol([(-1.4,v),(1.4,v+.6),(1.4,v+2),(-1.4,v+1.4)]),'skoraj',1,0)
+    s.cz(s.pol([(-1.6,13),(1.6,13),(3.8,6.4),(1.6,8),(0,5.4),(-1.6,8),(-3.8,6.4)]),'czer')
+    s.cz(s.pol([(-1.6,13),(1.6,13),(4.6,18.4),(3.2,23),(0,29.4),(-3.2,23),(-4.6,18.4)]),'papier');s.cz(s.pol([(0,13),(1.6,13),(4.6,18.4),(3.2,23),(0,29.4)]),'stal',1,0)
+    s.cz(s.pol([(-2.6,11.6),(2.6,11.6),(2.6,14.2),(-2.6,14.2)]),'zloto',1);s.t=None
+# długi łuk (dl) i łuk kompozytowy: ze = ze strzałą
+def luk2(s,kat,sk,ze,dl):
+    obrot(s,kat,sk,None if ze else s.w/2-(3. if dl else 2.3)*sk)
+    # t od -1 do 1 wzdłuż łuku: długi jest wysoki i płaski, kompozytowy ma końce odgięte w drugą stronę
+    if dl: X=lambda t:7.4-9.2*t*t;H=25.5
+    else: X=lambda t:2+5.4*np.cos(np.pi*1.12*t)+64*max(0,abs(t)-.74)**2;H=19.6
+    T=np.linspace(-1,1,41);q0=2.9 if dl else 4.8;gr=lambda t:q0*(1-.5*abs(t))
+    cz_=max(range(41),key=lambda i:-X(T[i]))
+    c=X(1) if dl else X(T[cz_]);y=H*(1 if dl else abs(T[cz_]))
+    s.cz(linia(s,c,-y,c,y,1.1/max(1,sk*.5)),'papier',1)
+    s.cz(s.pol([(X(t)+gr(t)/2,H*t) for t in T]+[(X(t)-gr(t)/2,H*t) for t in T[::-1]]),'wieko' if dl else 'czerc')
+    if not dl:
+        for q in(-1,1):
+            for t0 in(.34,.6): s.cz(s.pol([(X(t)+gr(t)*k,H*t) for k,l in((.62,(t0,t0+.13)),(-.62,(t0+.13,t0))) for t in(q*l[0],q*l[1])]),'stalj',1)
+    for q in(-1,1): s.cz(s.el(X(1),q*H,1.9,1.9),'skoraj' if dl else 'zloto',1)
+    s.cz(s.pol([(X(0)-2.6,-4.6),(X(0)+2.4,-4.6),(X(0)+2.4,4.6),(X(0)-2.6,4.6)]),'zielc' if dl else 'tusz')
+    if dl:
+        for v in(-3.6,2.2): s.cz(s.pol([(X(0)-2.8,v),(X(0)+2.6,v),(X(0)+2.6,v+1.5),(X(0)-2.8,v+1.5)]),'papier',1,0)
+    if ze: strzala(s,-13,0,17,0,'papier')
+    s.t=None
+# berło: gruby kij i duża kula w złotej obręczy
+def berlo(s,kat,sk):
+    obrot(s,kat,sk);s.cz(s.pol([(-1.9,-19),(1.9,-19),(1.9,5),(-1.9,5)]),'fioletc')
+    for v in(-20.6,-8.6,3.2): s.cz(s.pol([(-2.9,v),(2.9,v),(2.9,v+2.6),(-2.9,v+2.6)]),'zloto',1)
+    s.cz(s.el(0,13.4,8,8),'wodaj');s.cz(s.el(-2.6,16.2,2.2,2.2),'papier',1,0)
+    s.cz(s.pol([(-9.6,12),(9.6,12),(9.6,15),(-9.6,15)])&~s.el(0,17.6,6.4,4),'zloto',1)
+    for q in(-1,1): s.cz(s.pol([(q*2,5),(q*9.6,8.6),(q*9.8,18.4),(q*7.4,15),(q*7,10.4),(q*1.6,7.4)]),'zloto',1)
+    s.cz(s.pol([(-2.2,20.6),(2.2,20.6),(0,25)]),'zloto',1);s.t=None
+# ---------- nowe bazy: broń, tarcze, kołczany i rzeczy w drugą łapę do różdżki ----------
+# układ jak w obrot(): u w poprzek, v w górę; duza = wysokie pole 44x134
+def oplot(s,b,v0,v1,k,co=3.):
+    for v in np.arange(v0,v1,co): s.cz(s.pol([(-b,v),(b,v+1),(b,v+2.1),(-b,v+1.1)]),k,1,0)
+def maczeta(s,kat,sk):
+    obrot(s,kat,sk);s.cz(s.pol([(-2,-17),(2,-17),(2,-6),(-2,-6)]),'skora');s.cz(s.pol([(-2,-16.6),(-4.6,-20),(-3.4,-22.4),(1.6,-22),(2.4,-16.6)]),'skora');oplot(s,2,-15.4,-8,'skoraj')
+    # prosty grzbiet z lewej, z prawej brzuch ostrza szeroki przy końcu
+    o=[(2.4,-5),(3.2,2),(5.4,8.6),(6.8,13.6),(6.2,17.6),(3.4,20.8),(-3.6,23)]
+    s.cz(s.pol([(-2.2,-5)]+o),'stalj');s.cz(s.pol([(-2.2,-5),(-3.6,23),(-1.8,20),(-.6,-5)]),'stal',1,0)
+    s.cz(s.pol(o+[(1.8,18.8),(4.2,16),(4.6,13.4),(3.4,9),(1.4,2.4),(1,-5)]),'papier',1,0);s.kres(s.el(-.2,15,1.,1.))
+    s.cz(s.pol([(-3.4,-6.8),(3.4,-6.8),(3.4,-4.4),(-3.4,-4.4)]),'latarnia',1);s.t=None
+def szabla(s,kat,sk):
+    obrot(s,kat,sk);x=lambda v:-3.2+.0125*(v+9)**2*(1 if v>-9 else 0)
+    V=np.linspace(-9,18,14);lw=[(x(v)-2.3,v) for v in V];pr=[(x(v)+2.1,v) for v in V[::-1] if v<17.6]
+    s.cz(s.pol(lw+[(x(22.4)+.4,22.8)]+pr),'papier');s.cz(s.pol([(u+2.3,v) for u,v in lw]+[(x(22.4)+.2,22)]+pr),'stal',1,0)
+    s.t=(lambda t:lambda u,v:t(u-3.2,v))(s.t)
+    s.cz(s.pol([(-1.9,-20),(1.9,-20),(1.9,-10),(-1.9,-10)]),'czerc',1);oplot(s,1.9,-19,-12,'czer')
+    P_=[(5.4,-9),(6.4,-13),(5.6,-17.4),(2.6,-21)]
+    for a,b in zip(P_,P_[1:]): s.cz(linia(s,*a,*b,2.),'zloto',1)
+    s.cz(s.pol([(-6,-10.6),(6.4,-10.6),(6.4,-7.6),(-4.6,-7.6)]),'zloto');s.cz(s.el(0,-21,2.9,2.6),'zloto');s.t=None
+def gladius(s,kat,sk):
+    obrot(s,kat,sk)
+    l=[(-4.6,-6),(-4.8,-1),(-3.5,5),(-4.9,11.6),(-3.4,16.4),(0,22.4)]
+    s.cz(s.pol(l+[(-u,v) for u,v in l[::-1]]),'stalj');s.cz(s.pol([(0,-6)]+[(-u,v) for u,v in l]),'stal',1,0)
+    s.cz(s.pol([(-.8,-5),(.8,-5),(.8,14),(0,17),(-.8,14)]),'skala',1,0)
+    s.cz(s.pol([(-2,-18),(2,-18),(2,-9),(-2,-9)]),'krem',1)
+    for v in(-15.4,-13): s.kres(s.pol([(-2,v),(2,v),(2,v+.8),(-2,v+.8)]))
+    s.cz(s.pol([(-7,-6.4),(7,-6.4),(6.2,-9),(3.6,-10.6),(-3.6,-10.6),(-6.2,-9)]),'skora');s.cz(s.pol([(-7,-7.4),(7,-7.4),(7,-5.6),(-7,-5.6)]),'zloto',1,0)
+    s.cz(s.el(0,-19.6,3.6,3.3),'skora');s.t=None
+def mlotw(s,kat,sk,b=12.5):
+    obrot(s,kat,sk);s.cz(s.pol([(-1.7,-27),(1.7,-27),(1.7,12),(-1.7,12)]),'skora');s.cz(s.pol([(-2.6,-29),(2.6,-29),(2.6,-25.8),(-2.6,-25.8)]),'stal',1);oplot(s,1.7,-24,-10,'czerc',2.9)
+    s.cz(s.pol([(-1.8,22),(1.8,22),(0,27.4)]),'stalj',1)
+    s.cz(s.pol([(-b+2.4,10.6),(b-2.4,10.6),(b-2.4,22.4),(-b+2.4,22.4)]),'stal')
+    for q in(-1,1): s.cz(s.pol([(q*b,9.4),(q*(b-3.4),9.4),(q*(b-3.4),23.6),(q*b,23.6)]),'stalj')
+    s.cz(s.pol([(-2.9,9.6),(2.9,9.6),(2.9,23.4),(-2.9,23.4)]),'latarnia')
+    for v in(12.4,20.4): s.cz(s.el(0,v,1.1,1.1),'stalj',1,0)
+    s.t=None
+def claymore(s,kat,sk,b=6.6):
+    obrot(s,kat,sk);s.cz(s.pol([(-b,-8),(-b,19),(-b+1.6,22),(0,28),(b-1.6,22),(b,19),(b,-8)]),'stalj')
+    s.cz(s.pol([(b-2,-8),(b-2,19.6),(0,26.4),(0,28),(b-1.6,22),(b,19),(b,-8)]),'papier',1,0);s.cz(s.pol([(-b,-8),(-b,19),(-b+1.6,22),(0,28),(0,26),(-b+1.9,19.4),(-b+1.9,-8)]),'papier',1,0)
+    s.cz(s.pol([(-1.7,-8),(1.7,-8),(1.7,14),(0,18),(-1.7,14)]),'skala',1,0);s.kres(s.pol([(-.5,-7),(.5,-7),(.5,14),(-.5,14)]))
+    s.cz(s.pol([(-1.9,-25),(1.9,-25),(1.9,-10),(-1.9,-10)]),'skora',1);oplot(s,1.9,-23.6,-13,'skoraj')
+    s.cz(s.pol([(-9.6,-11.4),(9.6,-11.4),(9.6,-7.4),(-9.6,-7.4)]),'stal')
+    for q in(-1,1): s.cz(s.el(q*(9.6 if b<7 else 9.2),-9.4,2.5,3.2),'zloto')
+    s.cz(s.el(0,-26,3.1,2.9),'stal');s.t=None
+def topor(s,kat,sk,b=13.):
+    obrot(s,kat,sk);s.cz(s.pol([(-1.7,-27),(1.7,-27),(1.7,25),(-1.7,25)]),'skora');s.cz(s.pol([(-2.6,-29),(2.6,-29),(2.6,-26),(-2.6,-26)]),'stal',1);oplot(s,1.7,-24,-12,'czerc')
+    s.cz(s.pol([(-2,12.4),(-7.4,15.2),(-2,18.8)]),'stalj',1)
+    L_=[(2,11),(6.4,9.6),(9.4,4.6),(b-1,1.4),(b+.8,8),(b+1.4,15.4),(b+.8,22.6),(b-1,28.6),(9.4,25.6),(6.4,21),(2,19.6)]
+    s.cz(s.pol(L_),'stalj');s.cz(s.pol([(b-1,1.4),(b+.8,8),(b+1.4,15.4),(b+.8,22.6),(b-1,28.6),(b-3,25.8),(b-1.6,20.6),(b-1.2,15.4),(b-1.6,9.6),(b-3,4)]),'papier',1,0)
+    s.kres(s.pol([(5.6,12.4),(6.6,12.4),(6.6,18.4),(5.6,18.4)]))
+    s.cz(s.pol([(-2.8,10),(2.8,10),(2.8,21),(-2.8,21)]),'stal');s.t=None
+def lukc(s,kat,sk,ze):
+    obrot(s,kat,sk,None if ze else s.w/2-1.8*sk);X=lambda t:7-12.4*abs(t)**2.2;H=21.8;T=np.linspace(-1,1,41);gr=lambda t:6.6*(1-.36*abs(t))
+    s.cz(linia(s,X(1),-H,X(1),H,1.2/max(1,sk*.5)),'papier',1)
+    s.cz(s.pol([(X(t)+gr(t)/2,H*t) for t in T]+[(X(t)-gr(t)/2,H*t) for t in T[::-1]]),'pien')
+    P_=lambda t,k:(X(t)+gr(t)*k,H*t)
+    for q in(-1,1):
+        for t0 in((.44,) if ze else (.36,.66)):
+            s.cz(s.pol([P_(q*t0,.66),P_(q*(t0+.17),.66),P_(q*(t0+.17),-.66),P_(q*t0,-.66)]),'stal');s.cz(s.el(*P_(q*(t0+.085),0),.8,.8),'latarnia',1,0)
+        s.cz(s.el(X(1)+.2,q*H,2.4,2.4),'stal',1)
+    s.cz(s.pol([(X(0)-4,-4.8),(X(0)+3,-4.8),(X(0)+3,4.8),(X(0)-4,4.8)]),'papier')
+    for v in(-3.,-.2,2.6): s.cz(s.pol([(X(0)-4,v),(X(0)+3,v-1),(X(0)+3,v),(X(0)-4,v+1)]),'skoraj',1,0)
+    if ze: strzala(s,-14,0,17,0,'stalj',2.,1.15)
+    s.t=None
+def kusza(s,kat,sk,b=15.,op=5.4):
+    obrot(s,kat,sk)
+    s.cz(s.pol([(-3.4,19),(3.4,19),(2.6,26),(-2.6,26)])&~s.pol([(-1.5,20),(1.5,20),(1.2,24.2),(-1.2,24.2)]),'stal',1)
+    s.cz(s.pol([(-2.3,-10),(2.3,-10),(2.3,20),(-2.3,20)]),'skora');s.cz(s.pol([(-2.2,-9),(2.2,-9),(4,-20),(3.4,-26),(-3.4,-26),(-4,-20)]),'pien')
+    s.cz(s.pol([(2.2,-7),(4.6,-9.4),(4.6,-11),(2.2,-10)]),'stal',1)
+    # ramiona i cięciwa napięta do orzecha
+    for q in(-1,1):
+        s.cz(linia(s,q*(b-1),18-op,0,-3,1.1),'papier',1)
+        s.cz(s.pol([(0,20),(q*b*.55,20-op*.25),(q*b,19-op),(q*(b-1),16-op),(q*b*.5,15.6-op*.3),(0,15)]),'stal')
+        s.cz(s.el(q*(b-.6),17.4-op,1.7,1.7),'zloto',1)
+    s.cz(s.pol([(-2.9,12.6),(2.9,12.6),(2.9,19.6),(-2.9,19.6)]),'latarnia')
+    s.cz(s.pol([(-.9,-3),(.9,-3),(.9,17),(-.9,17)]),'skoraj',1);s.cz(s.pol([(-2,-3),(2,-3),(1.2,2),(-1.2,2)]),'czer',1);s.cz(s.pol([(-2.6,16),(2.6,16),(0,24)]),'papier',1);s.t=None
+def dzialko(s,kat,sk):
+    # z boku: lufa do góry w prawo, pod nią łoże z kółkami, z tyłu lont
+    obrot(s,kat,sk);s.cz(s.pol([(3,-15),(9,-15),(9,-5),(7.4,4),(3,6)]),'skora')
+    s.cz(s.pol([(-4.6,-13),(-3.4,17),(3.4,17),(4.6,-13)]),'latarnia');s.cz(s.pol([(-4.6,-13),(4.6,-13),(3.4,-17),(-3.4,-17)]),'latarnia');s.cz(s.el(0,-18.8,2,2),'zloto',1)
+    s.cz(s.pol([(-4.8,16),(4.8,16),(4.8,21),(-4.8,21)]),'latarnia');s.cz(s.pol([(-3,19.8),(3,19.8),(3,21.6),(-3,21.6)]),'tusz',1)
+    for v,b in((-13.4,5.3),(-3,4.9),(9,4.4)): s.cz(s.pol([(-b,v),(b,v),(b,v+2.6),(-b,v+2.6)]),'zloto',1)
+    for v,r in((-11,4.2),(-.4,3.8)): s.cz(s.el(9.2,v,r,r),'pien');s.cz(s.el(9.2,v,1.3,1.3),'zloto',1,0)
+    s.cz(linia(s,-3.6,-9.6,-7.6,-12.6,1.5),'skoraj',1);s.cz(s.pol([(-8,-10),(-6.4,-13.4),(-8.4,-16.6),(-10.8,-15),(-13,-15.4),(-11.2,-12.6),(-11.6,-9.6)]),'ogien',1);s.cz(s.el(-8.9,-13,1.5,1.5),'blyskj',1,0);s.t=None
+def dzialko_g(s,sk):
+    # z góry: lufa pionowo, po bokach koła, na dole koniec łoża i płonący lont
+    obrot(s,0,sk);s.cz(s.pol([(-4.6,-20),(4.6,-20),(5.6,6),(-5.6,6)]),'skora')
+    for q in(-1,1):
+        for v in(-15,1): s.cz(s.pol([(q*5.6,v-4),(q*9,v-4),(q*9,v+4),(q*5.6,v+4)]),'pien');s.cz(s.pol([(q*7.6,v-1),(q*10,v-1),(q*10,v+1),(q*7.6,v+1)]),'zloto',1)
+    s.cz(s.pol([(-5.6,-15),(-4.2,22),(4.2,22),(5.6,-15)]),'latarnia');s.cz(s.pol([(-5.6,-15),(5.6,-15),(3.4,-19.4),(-3.4,-19.4)]),'latarnia');s.cz(s.el(0,-21,2.1,2.1),'zloto',1)
+    s.cz(s.pol([(-5.8,20.6),(5.8,20.6),(5.8,26),(-5.8,26)]),'latarnia');s.cz(s.pol([(-3.8,24),(3.8,24),(3.8,27),(-3.8,27)]),'tusz',1)
+    for v,b in((-15.6,6.3),(-3,5.7),(11,5.2)): s.cz(s.pol([(-b,v),(b,v),(b,v+2.6),(-b,v+2.6)]),'zloto',1)
+    s.cz(s.el(0,-9.6,1.3,1.3),'tusz',1,0);s.cz(linia(s,0,-9.6,4.4,-7,1.4),'skoraj',1);s.cz(s.pol([(3.4,-8.6),(4.4,-5.4),(6.4,-2),(8,-5),(7.6,-8.4),(5.4,-10)]),'ogien',1);s.cz(s.el(5.8,-6.8,1.4,1.5),'blyskj',1,0);s.t=None
+def kostur(s,kat,sk,kst,dol=-28):
+    obrot(s,kat,sk);kij,op=dict(drewno=('skora','skoraj'),klejnot=('fioletc','zloto'),blysk=('latarnia','zloto'),ogien=('czerc','zloto'),zimno=('niebj','papier'))[kst]
+    if kst=='drewno':
+        # krzywy kij: trzy odcinki, na górze zawijas
+        R_=[(-1,dol),(1.2,dol+14),(-1.4,-4),(-.4,9)]
+        for a,b,g in zip(R_,R_[1:],(3.4,3.8,4.2)): s.cz(linia(s,*a,*b,g),kij)
+        for a in R_[1:3]: s.cz(s.el(*a,2.5,2.2),kij,0,0)
+        t=np.radians(np.linspace(186,-128,26));cx,cy=4.4,14.2;G=np.linspace(4.2,2.4,26)
+        s.cz(s.pol([(cx+np.cos(a)*(5.2+g/2),cy+np.sin(a)*(5.2+g/2)) for a,g in zip(t,G)]+[(cx+np.cos(a)*(5.2-g/2),cy+np.sin(a)*(5.2-g/2)) for a,g in zip(t[::-1],G[::-1])]),kij)
+        s.cz(s.pol([(-1.6,7),(-1.2,11),(1.4,11),(1.6,7)]),kij,1,0)
+        s.cz(s.el(cx,cy,2.6,2.6),'fiolet',1);s.cz(s.el(cx-.6,cy+.7,1.2,1.2),'fioletj',1,0)
+        s.cz(s.pol([(-1.6,2),(-5,8.6),(-8.4,8),(-7.4,4)]),'ziel',1);s.cz(linia(s,-2,3,-6.6,7,.9),'zielj',1,0)
+        for v in(-17,-14): s.cz(s.pol([(-1.8+.8,v),(1.8+.8,v+.8),(1.8+.8,v+2),(-1.8+.8,v+1.2)]),op,1,0)
+        s.t=None;return
+    s.cz(s.pol([(-1.8,dol),(1.8,dol),(1.8,8),(-1.8,8)]),kij);s.cz(s.pol([(-2.6,dol-1),(2.6,dol-1),(2.6,dol+2),(-2.6,dol+2)]),op,1)
+    if kst=='zimno':
+        oplot(s,1.8,-14,-6,op)
+        for q in(-1,1): s.cz(s.pol([(q*.6,5),(q*8.4,11.4),(q*9.4,18),(q*3,13)]),'zimno',1);s.cz(s.pol([(q*.6,4),(q*5,2.4),(q*7.4,5.4),(q*1.6,8.4)]),'zimnoj',1)
+        s.cz(s.pol([(0,4.4),(4.6,11),(3.4,21),(0,27.4),(-3.4,21),(-4.6,11)]),'zimnoj');s.cz(s.pol([(0,4.4),(4.6,11),(3.4,21),(0,27.4)]),'zimno',1,0);s.cz(s.pol([(-3,11.4),(-1,8.4),(-1,20.6),(-2.4,19)]),'papier',1,0);s.t=None;return
+    if kst=='blysk':
+        for v in(-16,-10,-4): s.cz(s.pol([(-2.7,v),(2.7,v+1.2),(2.7,v+3.4),(-2.7,v+2.2)]),op,1)
+        for q in(-1,1): s.cz(s.pol([(q*.6,5),(q*7.4,8.8),(q*9.4,14),(q*8.6,24.6),(q*6.4,17),(q*5.2,13),(q*.6,10)]),'latarnia');s.cz(s.el(q*8.4,24,1.6,1.6),'zloto',1)
+        s.cz(s.pol([(-2.6,4.4),(2.6,4.4),(2.6,8.8),(-2.6,8.8)]),'zloto',1)
+        s.cz(s.pol([(2.4,28),(-4.4,17.6),(-.8,17.6),(-2.6,9.4),(4.6,19.4),(1,19.4),(5,26.4)]),'blysk');s.cz(s.pol([(2.2,26),(-2.4,18.6),(.6,18.8)]),'blyskj',1,0);s.t=None;return
+    oplot(s,1.8,-14,-6,op)
+    if kst=='klejnot':
+        for q in(-1,1): s.cz(s.pol([(0,5),(q*6,8.6),(q*9,15),(q*6.6,22.6),(q*5.4,14.6),(q*1.4,10)]),'zloto')
+        s.cz(s.pol([(-2.8,3.4),(2.8,3.4),(2.8,7.6),(-2.8,7.6)]),'zlotoc',1)
+        s.cz(s.pol([(0,8.4),(6,16),(4,23),(-4,23),(-6,16)]),'ziel');s.cz(s.pol([(-6,16),(-4,23),(4,23),(2,18),(-2.6,18)]),'zielj',1,0);s.cz(s.pol([(-2.6,18),(2,18),(0,9.4)]),'zielj',1,0);s.cz(s.pol([(2,18),(4,23),(6,16),(0,8.4)]),'zielc',1,0);s.cz(s.el(-2.4,20.6,1.1,1.1),'papier',1,0)
+    else:
+        s.cz(s.pol([(0,9),(6.4,13),(6.4,18),(3.4,20.6),(3.8,24.6),(-.8,29),(-1.8,23),(-6,19.6),(-6.6,13.4)]),'ogien');s.cz(s.pol([(0,10),(4,14),(2.4,18.4),(-.2,23.4),(-4,16.6)]),'ogienj',1,0);s.cz(s.el(0,14.4,1.7,2.4),'blyskj',1,0)
+        s.cz(s.pol([(-2.6,4),(2.6,4),(7.6,10.8),(8.2,14.6),(4.8,12.4),(-4.8,12.4),(-8.2,14.6),(-7.6,10.8)]),'zloto')
+    s.t=None
+def kocialapa(s,kat,sk):
+    obrot(s,kat,sk);s.cz(s.pol([(-1.9,-21),(1.9,-21),(1.7,2),(-1.7,2)]),'pien');s.cz(s.pol([(-2.8,-22.4),(2.8,-22.4),(2.8,-19),(-2.8,-19)]),'zloto',1);oplot(s,1.8,-15,-8,'skoraj')
+    s.cz(s.pol([(-3,0),(3,0),(3,4),(-3,4)]),'zloto',1)
+    # wysunięty pazur, potem palce i poduszki
+    s.cz(s.pol([(1,18),(5,17),(6.4,21),(5.4,26.4),(3.2,22.6)]),'stalj',1);s.cz(s.pol([(1.6,18),(3.4,18),(5,24.6),(3.4,22)]),'papier',1,0)
+    s.cz(s.pol([(-4.2,3.4),(4.2,3.4),(6.6,8),(6.6,14),(-6.6,14),(-6.6,8)]),'krem')
+    for x,y in((-6.2,14.6),(-2.2,17.4),(2.4,17.4),(6.4,14.6)): s.cz(s.el(x,y,2.7,3.2),'krem',0,1 if x!=2.4 else 1)
+    s.cz(s.el(0,9.4,3.6,2.9),'roz',1,0)
+    for x,y in((-6.2,14.6),(-2.2,17.2),(2.4,17.2),(6.4,14.6)): s.cz(s.el(x,y,1.2,1.5),'roz',1,0)
+    s.t=None
+def puklerz(s,sk):
+    cx,cy=s.w/2,s.h/2;s.cz(s.el(cx,cy,15*sk,15*sk),'stal');m=s.cz(s.el(cx,cy,11.8*sk,11.8*sk),'skora')
+    for x in(-6.6,-2.2,2.2,6.6): s.kres(m&s.pr(cx+x*sk-.5,0,1,199))
+    for i in range(8): a=i*np.pi/4+np.pi/8;s.cz(s.el(cx+np.cos(a)*13.4*sk,cy+np.sin(a)*13.4*sk,1.1*sk,1.1*sk),'latarnia',1,0)
+    s.cz(s.el(cx,cy,5.4*sk,5.4*sk),'stal');s.cz(s.el(cx,cy,3.4*sk,3.4*sk),'stalj',1,0);s.cz(s.el(cx-1*sk,cy-1.2*sk,1.2*sk,1.2*sk),'papier',1,0)
+def lustro(s,a,b):
+    cx,cy=s.w/2,s.h/2;s.cz(s.pol([(cx-3.4,cy+b-2),(cx+3.4,cy+b-2),(cx,cy+b+3)]),'zloto',1);s.cz(s.el(cx,cy,a,b),'zloto');s.cz(s.el(cx,cy,a-2.6,b-2.6),'zlotoc',1);m=s.cz(s.el(cx,cy,a-3.6,b-3.6),'zimnoj',1,0)
+    s.cz(m&~prz(m,-3,-3),'wodaj',1,0)
+    for x,g in((-9,4.6),(-1.4,2)): s.cz(m&s.pol([(cx+x-8,cy+b),(cx+x+8+b*.2,cy-b),(cx+x+8+b*.2+g,cy-b),(cx+x-8+g,cy+b)]),'papier',1,0)
+    for x,y in((0,-b+.6),(0,b-.6),(-a+.6,0),(a-.6,0)): s.cz(s.el(cx+x,cy+y,2.7,2.7),'zloto',1);s.cz(s.el(cx+x,cy+y,1.2,1.2),'nieb',1,0)
+def wieza(s,a,b):
+    cx,cy=s.w/2,s.h/2;q=lambda d:[(cx-a+d,cy-b+4+d),(cx-a+5+d*.5,cy-b+d),(cx+a-5-d*.5,cy-b+d),(cx+a-d,cy-b+4+d),(cx+a-d,cy+b-4-d),(cx+a-5-d*.5,cy+b-d),(cx-a+5+d*.5,cy+b-d),(cx-a+d,cy+b-4-d)]
+    s.cz(s.pol(q(0)),'latarnia');m=s.cz(s.pol(q(3.2)),'stal')
+    for y in(-b*.62,b*.62-3): s.cz(m&s.pr(0,cy+y,199,3.4),'latarnia',1,0)
+    s.cz(m&s.pr(cx-a+4.4,cy-b*.62+3.4,2,b*1.24-6.4),'stalj',1,0)
+    for x in(-1,1):
+        for y in(-b+4.4,-b*.33,b*.33,b-4.4): s.cz(s.el(cx+x*(a-1.7),cy+y,1.1,1.1),'stalj',1,0)
+    lapa(s,cx,cy+.6,a*.62,'zloto')
+def kolczasta(s,r):
+    cx,cy=s.w/2,s.h/2
+    for i in range(8):
+        a=i*np.pi/4;c,z=np.cos(a),np.sin(a);d=r+(5.6 if i%2==0 else 5)
+        s.cz(s.pol([(cx+c*d,cy+z*d),(cx+c*(r-2)-z*3,cy+z*(r-2)+c*3),(cx+c*(r-2)+z*3,cy+z*(r-2)-c*3)]),'stalj',1)
+    o=lambda R_:s.pol([(cx+np.cos(i*np.pi/4+np.pi/8)*R_,cy+np.sin(i*np.pi/4+np.pi/8)*R_) for i in range(8)])
+    s.cz(o(r),'latarnia');m=s.cz(o(r-3),'czerc')
+    s.kres(m&(s.pr(cx-.5,0,1,199)|s.pr(0,cy-.5,199,1)))
+    for i in range(4): a=i*np.pi/2+np.pi/4;s.cz(s.el(cx+np.cos(a)*r*.6,cy+np.sin(a)*r*.6,1.4,1.4),'stal',1,0)
+    s.cz(s.el(cx,cy,r*.4,r*.4),'latarnia');s.cz(s.pol([(cx,cy-r*.42),(cx+r*.26,cy),(cx,cy+r*.42),(cx-r*.26,cy)]),'stalj',1);s.cz(s.pol([(cx,cy-r*.42),(cx+r*.26,cy),(cx,cy+r*.42)]),'stal',1,0)
+KOL={'skora':('skora','skoraj','czer'),'piora':('kamizelka','papier','papier'),'osci':('krem','skoraj','papier'),'kolce':('czerc','stal','stalj'),'zwiad':('zielc','skoraj','zielj'),'runy':('fioletc','zloto','fioletj')}
+def kolczan(s,kt,h,a=8.6,kat=10,sk=1.):
+    # tuba lekko pochylona, h = wysokość tuby, nad nią lotki strzał
+    tu,br,lo=KOL[kt];obrot(s,kat,sk);d=-h/2-5;g=d+h;fl=9.5 if h<40 else 17
+    for i,(x,w) in enumerate(((-4.9,-1),(4.9,-1),(0,1.6))):
+        x*=a/8.6;y=g+fl+w
+        s.cz(linia(s,x,g-1,x,y-1,1.5),'stal' if kt=='kolce' else 'skoraj',1)
+        if kt=='piora': # duże białe pióra
+            s.cz(s.pol([(x-.6,g+1),(x-3.4,g+4),(x-3,y),(x+.4,y+4),(x+3,y),(x+3,g+4)]),'papier',1);s.cz(linia(s,x,g+1,x,y+1,1),'kamizelka',1,0)
+        elif kt=='kolce': # stalowe groty z zadziorami
+            s.cz(s.pol([(x,y+3),(x-3.4,y-4),(x-1.2,y-3),(x-2.6,y-7.4),(x,y-5.4),(x+2.6,y-7.4),(x+1.2,y-3),(x+3.4,y-4)]),'stalj',1);s.cz(s.pol([(x,y+3),(x,y-5.4),(x+1.2,y-3),(x+3.4,y-4)]),'stal',1,0)
+        else:
+            for q in(-1,1): s.cz(s.pol([(x+q*.5,y+2),(x+q*2.9,y+3),(x+q*2.9,y-fl*.5),(x+q*.5,y-fl*.68)]),lo if q<0 or kt!='skora' else 'papier',1)
+            s.cz(s.pol([(x-.6,y+1.6),(x+.6,y+1.6),(x+.6,y-fl*.6),(x-.6,y-fl*.6)]),'papier' if kt in('skora','zwiad','runy') else 'skoraj',1,0)
+    m=s.cz(s.pol([(-a,g),(a,g),(a*.78,d),(-a*.78,d)]),tu)
+    s.cz(s.pol([(-a-1.4,g-3.6),(a+1.4,g-3.6),(a+1.4,g+1.4),(-a-1.4,g+1.4)]),br);s.cz(s.pol([(-a*.8-1,d-1.6),(a*.8+1,d-1.6),(a*.8+1,d+2.6),(-a*.8-1,d+2.6)]),br)
+    c=(g+d)/2-.6
+    if kt=='skora': 
+        s.cz(m&s.pol([(-a,c+4.6),(a,c-2.4),(a,c+.8),(-a,c+7.8)]),'skoraj',1,1);s.cz(s.el(0,c+2.6,2.6,2.6),'zloto',1)
+    elif kt=='piora':
+        for v in(c+4,c-3.6): s.cz(m&s.pol([(-a,v),(0,v-3.4),(a,v),(a,v+2.2),(0,v-1.2),(-a,v+2.2)]),'papier',1,0)
+    elif kt=='osci': # szkielet ryby
+        L_=h*.34;s.cz(linia(s,0,c-L_,0,c+L_*.7,1.7),'tusz',1,0)
+        for v in np.arange(c-L_*.55,c+L_*.5,3.4): s.cz(linia(s,-4.2,v-1.6,0,v,1.3)|linia(s,4.2,v-1.6,0,v,1.3),'tusz',1,0)
+        s.cz(s.pol([(-3.6,c+L_*.62),(3.6,c+L_*.62),(0,c+L_+2.6)]),'tusz',1,0);s.cz(s.pol([(0,c-L_+2),(-4,c-L_-2.4),(4,c-L_-2.4)]),'tusz',1,0);s.cz(s.el(.9,c+L_*.86,.9,.9),'krem',1,0)
+    elif kt=='kolce':
+        for q in(-1,1):
+            for v in((c+4,c-4) if h<40 else (c+14,c+4,c-6,c-16)): s.cz(s.pol([(q*a*.7,v+2.4),(q*(a+5),v+4.4),(q*(a+1.6),v-.4),(q*a*.7,v-2)]),'stalj',1)
+        s.cz(m&s.pol([(-a,c+1.4),(a,c+1.4),(a,c-1.4),(-a,c-1.4)]),'latarnia',1,0)
+    elif kt=='zwiad': # kieszonka i skrzydełko
+        s.cz(s.pol([(-3.4,c-7),(5,c-7),(5,c+.4),(-3.4,c+.4)]),'skora');s.cz(s.pol([(-3.8,c-1.8),(5.4,c-1.8),(5.4,c+1.8),(-3.8,c+1.8)]),'skoraj',1);s.cz(s.el(.8,c-1.8,1.1,1.1),'zloto',1,0)
+        for i,(kt_,dl) in enumerate(((196,8.6),(164,10.4),(130,10.4))):
+            q=np.radians(kt_);ux,uy=np.cos(q),np.sin(q);F=lambda u,v:(-a*.35+ux*u-uy*v,c+6.6+uy*u+ux*v)
+            s.cz(s.pol([F(0,-1.5),F(dl*.7,-2.),F(dl,0),F(dl*.7,2.),F(0,1.5)]),'papier',1);s.cz(s.pol([F(1,-.4),F(dl*.7,-.4),F(dl*.7,.4),F(1,.4)]),'stalj',1,0)
+        s.cz(s.el(-a*.35,c+6.6,1.9,2.2),'zloto',1)
+    else:
+        w=(7.4 if h<40 else 15)
+        for v,k,j in((c+w,'ogien','ogienj'),(c,'zimno','zimnoj'),(c-w,'blysk','blyskj')): r=3.1 if h<40 else 4.6;s.cz(s.pol([(0,v+r),(r,v),(0,v-r),(-r,v)]),k,1);s.cz(s.pol([(0,v+r*.5),(r*.5,v),(0,v-r*.5),(-r*.5,v)]),j,1,0)
+    s.t=None
+def fokus(s,ro,sk=1.,h=0):
+    # rzeczy trzymane w drugiej łapie przy różdżce; h = o ile wyższe w wysokim polu
+    obrot(s,0,sk)
+    if ro=='kula':
+        y=3+h
+        s.cz(s.pol([(-3,-12-h),(3,-12-h),(3,y-9),(-3,y-9)]),'zlotoc')
+        s.cz(s.pol([(-10,-17-h),(10,-17-h),(8,-12.4-h),(-8,-12.4-h)]),'zloto')
+        if h: s.cz(s.el(0,-(h+12)/2+y/2-4,4.4,3.4),'zloto')
+        s.cz(s.el(0,y+2,13.4,13.4),'fiolet');s.cz(s.el(1.6,y-.4,9.6,9),'fioletc',1,0);s.cz(s.el(-.4,y+2.4,8.8,8.6),'fiolet',1,0);s.cz(s.pol([(0,y+8),(1.4,y+3.6),(5.8,y+2.2),(1.4,y+.8),(0,y-3.6),(-1.4,y+.8),(-5.8,y+2.2),(-1.4,y+3.6)]),'papier',1,0);s.cz(s.el(-6.6,y+8.6,2.4,1.8),'papier',1,0)
+        s.cz(s.pol([(-10.6,y-5),(-5,y-9.4),(5,y-9.4),(10.6,y-5),(7,y-13),(-7,y-13)]),'zloto')
+    elif ro=='ksiega':
+        b,H=13.5,16+h
+        s.cz(s.pol([(-b+1,-H-2),(b+1.4,-H-2),(b+1.4,H-2.4),(-b+1,H-2.4)]),'krem');s.cz(s.pol([(-b,-H),(b,-H),(b,H),(-b,H)]),'nieb');s.cz(s.pol([(-b,-H),(-b+4,-H),(-b+4,H),(-b,H)]),'niebc',1,0);s.kres(s.pol([(-b+4,-H),(-b+4.9,-H),(-b+4.9,H),(-b+4,H)]))
+        for x,y,c,e in((b,H,-1,-1),(b,-H,-1,1),(-b,H,1,-1),(-b,-H,1,1)): s.cz(s.pol([(x,y),(x+c*6.4,y),(x,y+e*6.4)]),'zloto',1)
+        for v in((-H*.5,H*.5) if h else ()): s.cz(s.pol([(-b,v-1.4),(-b+4.6,v-1.4),(-b+4.6,v+1.4),(-b,v+1.4)]),'zloto',1)
+        s.cz(s.pol([(2.4+np.sin(i*np.pi/5)*(7 if i%2==0 else 3),np.cos(i*np.pi/5)*(7 if i%2==0 else 3)) for i in range(10)]),'zloto');s.cz(s.el(2.4,0,1.5,1.5),'papier',1,0)
+        s.cz(s.pol([(b-2,-2.4),(b+2.4,-2.4),(b+2.4,2.4),(b-2,2.4)]),'zloto',1)
+    elif ro=='dzwonek':
+        y=-h*.6
+        s.cz(s.pol([(-2.6,y+4),(2.6,y+4),(2,18+h),(-2,18+h)]),'skora');s.cz(s.el(0,18+h,3.4,2.6),'zloto',1)
+        for v in np.arange(y+11,14+h,4.4): s.cz(s.pol([(-2.6,v),(2.6,v+.8),(2.6,v+2),(-2.6,v+1.2)]),'skoraj',1,0)
+        s.cz(s.el(0,y-16.4,3.4,3.2),'latarnia');k=1+h*.012
+        l=[(-4,y+7),(-6.6,y+3),(-7.4*k,y-4),(-10*k,y-10),(-13.4,y-15)];s.cz(s.pol(l+[(-u,v) for u,v in l[::-1]]),'stalj');s.cz(s.pol([(3,y+7),(4,y+7),(6.6,y+3),(7.4*k,y-4),(10*k,y-10),(13.4,y-15),(7,y-15),(4.4,y-4)]),'stal',1,0);s.cz(s.pol([(-5,y+3),(-3.4,y+3),(-4.6,y-6),(-7.4,y-11),(-6.6,y-4)]),'papier',1,0)
+        s.cz(s.pol([(-14,y-16.4),(14,y-16.4),(14,y-13),(-14,y-13)]),'stal')
+        for q in(-1,1): s.cz(s.pol([(0,y+7.4),(q*8.6,y+12.4),(q*9.4,y+5),(q*1,y+5.4)]),'czer',1);s.cz(s.pol([(q*.6,y+6.4),(q*3.4,y+5),(q*6,y-3),(q*3.4,y-2)]),'czer',1)
+        s.cz(s.el(0,y+7,2.4,2.4),'czerj',1)
+    elif ro=='czaszka':
+        y=3+h*.7
+        s.cz(s.pol([(-2,-19-h),(2,-19-h),(1.8,y-4),(-1.8,y-4)]),'skora');s.cz(s.pol([(-2.8,-20-h),(2.8,-20-h),(2.8,-17-h),(-2.8,-17-h)]),'zlotoc',1)
+        for v in np.arange(-13-h,y-12,4.4): s.cz(s.pol([(-2,v),(2,v+.8),(2,v+2),(-2,v+1.2)]),'skoraj',1,0)
+        # czaszka ryby z boku, pysk w prawo, za okiem płetwa i kręgi
+        for i,q in enumerate((9.4,6.2,2.8)): s.cz(s.pol([(-8,y+q-1.4),(-16.4,y+q+3.4-i*2.2),(-15.6,y+q-2.4-i*1.4),(-8,y+q-4)]),'krem',1)
+        s.cz(s.pol([(-10,y+8),(-5,y+14),(3,y+14.4),(10,y+10.4),(16.4,y+4.6),(14.6,y+2),(8.4,y+2),(6.4,y-2),(12.4,y-3),(13,y-6),(3,y-8.4),(-6,y-6.4),(-10.4,y)]),'krem')
+        for x in(9.6,12.2): s.cz(s.pol([(x-1.2,y+2.4),(x+1.2,y+2.4),(x,y-.2)]),'papier',1,0)
+        s.cz(s.el(-1.4,y+6.6,4.2,4.2),'tusz',1,0);s.cz(s.el(-1,y+6.4,1.6,1.6),'zimno',1,0);s.kres(linia(s,-7,y+5,-5.4,y-4.6,1.1));s.cz(s.el(9.4,y+7.6,.9,.9),'tusz',1,0)
+    elif ro=='latarnia':
+        H=9+h
+        t=np.linspace(np.pi,0,14);s.cz(s.pol([(np.cos(a)*6.4,H+6+np.sin(a)*7.4) for a in t]+[(np.cos(a)*4,H+6+np.sin(a)*5) for a in t[::-1]]),'zloto',1)
+        s.cz(s.pol([(-9.4,-H-1),(9.4,-H-1),(9.4,H),(-9.4,H)]),'mrok');s.cz(s.pol([(-7.4,-H+1),(7.4,-H+1),(7.4,H-1),(-7.4,H-1)]),'zimnoc',1,0)
+        f=H/9;s.cz(s.pol([(0,8.4*f),(3.4,3*f),(5.4,-2.4*f),(3.4,-7*f),(-3.4,-7*f),(-5.4,-2.4*f),(-3.6,2*f)]),'zimno',1,0);s.cz(s.pol([(.2,4.6*f),(3,-2.6*f),(1.8,-6*f),(-1.8,-6*f),(-3,-2.6*f)]),'zimnoj',1,0);s.cz(s.el(0,-3.8*f,1.3,1.8*f),'papier',1,0)
+        for q in(-1,1): s.cz(s.pol([(q*7.4,-H),(q*10.4,-H),(q*10.4,H),(q*7.4,H)]),'latarnia',1)
+        for v in((-H*.36,H*.36) if h else ()): s.cz(s.pol([(-9.4,v-.7),(9.4,v-.7),(9.4,v+.7),(-9.4,v+.7)]),'latarnia',1,0)
+        s.cz(s.pol([(-12.4,H-.6),(12.4,H-.6),(6.4,H+6.4),(-6.4,H+6.4)]),'latarnia');s.cz(s.pol([(-12.4,-H-5),(12.4,-H-5),(11,-H),(-11,-H)]),'latarnia');s.cz(s.el(0,H+7,2,2),'zloto',1)
+    else:
+        H=13+h;b=9.6
+        m=s.cz(s.pol([(-b,H),(b,H),(b*.86,H*.52),(1.8,1),(1.8,-1),(b*.86,-H*.52),(b,-H),(-b,-H),(-b*.86,-H*.52),(-1.8,-1),(-1.8,1),(-b*.86,H*.52)]),'zimnoj')
+        w=s.pol([(-b*.72,H*.56),(b*.72,H*.56),(1,1.6),(1,-H*.6),(-1,-H*.6),(-1,1.6)])|s.pol([(0,-H*.34),(b*.74,-H*.74),(b*.84,-H),(-b*.84,-H),(-b*.74,-H*.74)]);s.cz(w&m,'zloto',1,0);s.cz(m&s.pol([(0,-H*.4),(b*.5,-H*.74),(b*.84,-H),(b*.2,-H)]),'zlotoc',1,0)
+        s.cz(m&s.pol([(-b*.8,H*.95),(-b*.52,H*.95),(-b*.52,H*.6),(-b*.8,H*.6)]),'papier',1,0)
+        for q in(-1,1): s.cz(s.pol([(q*(b+.6),-H),(q*(b+3),-H),(q*(b+3),H),(q*(b+.6),H)]),'zlotoc',1)
+        for q in(-1,1): s.cz(s.pol([(-b-4,q*H-2.4),(b+4,q*H-2.4),(b+4,q*H+2.4),(-b-4,q*H+2.4)]),'zloto')
+    s.t=None
+def prze(f,s,dx,dy,*a): s.px,s.py=dx,dy;f(s,*a);s.px=s.py=0
+# ---------- unikaty (Unikaty.luau, modele w UniModele.luau) ----------
+def szpon(s,x0,y0,x1,y1,wyg,g,k,j=None,linia_=1,wy=.8):
+    # wygięty kieł: gruby na g u nasady, ostry na końcu; j = jaśniejszy brzeg po stronie wygięcia
+    t=np.linspace(0,1,16);d=np.hypot(x1-x0,y1-y0);nx,ny=-(y1-y0)/d,(x1-x0)/d;mx,my=(x0+x1)/2+nx*wyg*2,(y0+y1)/2+ny*wyg*2
+    X=(1-t)**2*x0+2*t*(1-t)*mx+t*t*x1;Y=(1-t)**2*y0+2*t*(1-t)*my+t*t*y1;w=g/2*(1-t)**wy
+    s.cz(s.pol(list(zip(X+nx*w,Y+ny*w))+list(zip(X-nx*w,Y-ny*w))[::-1]),k,0,linia_)
+    if j: s.cz(s.pol(list(zip(X+nx*w,Y+ny*w))+list(zip(X+nx*w*.2,Y+ny*w*.2))[::-1]),j,1,0)
+def gwia(s,cx,cy,r,k,kat=0,m=.46,n=5,**a): return s.cz(s.pol([(cx+np.sin(i*np.pi/n+kat)*r*(1 if i%2==0 else m),cy+np.cos(i*np.pi/n+kat)*r*(1 if i%2==0 else m)) for i in range(2*n)]),k,**a)
+def osc(s,x0,y0,x1,y1,g=1.4,k='papier',r=3.4):
+    # ość: kręgosłup, żebra, głowa na końcu 1
+    d=np.hypot(x1-x0,y1-y0);ux,uy=(x1-x0)/d,(y1-y0)/d;F=lambda a,b:(x0+ux*a-uy*b,y0+uy*a+ux*b)
+    s.cz(linia(s,*F(0,0),*F(d-3,0),g),k,1)
+    for i in range(3): a=d*(.24+.19*i);s.cz(linia(s,*F(a,-r*(.8+.1*i)),*F(a,r*(.8+.1*i)),g),k,1)
+    s.cz(s.pol([F(-1.4,-3),F(2,0),F(-1.4,3)]),k,1);m=s.cz(s.pol([F(d-4,-3.2),F(d-.6,-2.6),F(d+3,0),F(d-.6,2.6),F(d-4,3.2)]),k,1);s.cz(s.el(*F(d-1.4,.9),.9,.9),'tusz',1,0)
+def x_pazur(s,kat,sk,ro=1.):
+    obrot(s,kat,sk);s.cz(s.pol([(-2,-20),(2,-20),(2,-8),(-2,-8)]),'czarnyp',1);oplot(s,2,-18.6,-10,'czer');s.cz(s.el(0,-20.6,3,2.4),'stalj')
+    for i in(-1,1,0): szpon(s,i*5.6*ro,-3,i*8.4*ro+3*ro,21.6-abs(i)*2.6,3*ro,5.6*ro,'stalj','papier')
+    s.cz(s.el(0,-6.4,8.6*ro,4.6),'czarny')
+    for i in(-1,1,0): s.cz(s.el(i*5.8*ro,-3-abs(i)*.8,3.3*ro,3.3),'czarny',0,1);s.cz(s.el(i*5.8*ro,-3-abs(i)*.8,1.6*ro,1.6),'roz',1,0)
+    s.t=None
+def x_kucharz(s,kat,sk,b=9.):
+    obrot(s,kat,sk);s.cz(s.pol([(-2.2,-21),(2.2,-21),(2.2,-8),(-2.2,-8)]),'czerc',1);oplot(s,2.2,-19,-11,'zloto');s.cz(s.el(0,-21.4,3.2,2.4),'zlotoc')
+    z=[(b,-8+i*4.6+d) if d in(0,4.6) else (b+3.6,-8+i*4.6+d) for i in range(6) for d in(0,2.3)]
+    s.cz(s.pol([(3,-8)]+z+[(b,19.6),(3,19.6)]),'papier')
+    s.cz(s.pol([(-5,-8),(b-1,-8),(b-1,19.6),(b-4,21.6),(-5,21.6)]),'asfaltc');s.cz(s.pol([(b-2.4,-8),(b-.4,-8),(b-.4,19.6),(b-2.4,20.6)]),'czerc',1,0);s.cz(s.pol([(-5,-8),(-2.6,-8),(-2.6,21.6),(-5,21.6)]),'latarnia',1,0)
+    s.cz(s.el(1.8,8,4.2,4),'zloto',1);s.cz(s.el(2.6,7.6,1.6,2.8),'tusz',1,0);s.cz(s.pol([(-3,15),(7,9.6),(7.2,12),(-3,17.6)]),'tusz',1,0);s.cz(linia(s,-1.4,-3.4,4.6,-1.4,1.3),'tusz',1,0)
+    s.cz(s.pol([(-3.4,-9.6),(3.4,-9.6),(3.4,-7),(-3.4,-7)]),'latarnia',1);s.t=None
+def x_sardynka(s,kat,sk,b=12.6):
+    obrot(s,kat,sk);s.cz(s.pol([(-1.8,-28),(1.8,-28),(1.8,10),(-1.8,10)]),'skora');s.cz(s.pol([(-2.8,-30),(2.8,-30),(2.8,-26.6),(-2.8,-26.6)]),'zloto',1);oplot(s,1.8,-25,-9,'niebj')
+    # ogon sardynki, puszka, zwinięte wieczko
+    s.cz(s.pol([(-b*.62,18),(-b*.1,18),(-b*.2,26),(-b*.02,32),(-b*.38,28.6),(-b*.78,32.4),(-b*.56,26)]),'szybaj');s.cz(s.pol([(-b*.62,18),(-b*.44,18),(-b*.42,25.6),(-b*.56,26)]),'kaluzaj',1,0)
+    s.cz(s.pol([(-b,7),(b,7),(b,21),(-b,21)]),'stalj');s.cz(s.pol([(-b+.4,10),(b-.4,10),(b-.4,18),(-b+.4,18)]),'nieb',1)
+    s.cz(s.el(-b*.1,14,b*.44,2.6),'papier',1,0);s.cz(s.pol([(b*.24,14),(b*.56,17),(b*.56,11)]),'papier',1,0);s.cz(s.el(-b*.34,14.5,.9,.9),'tusz',1,0)
+    for v in(6,19.4): s.cz(s.pol([(-b-1.2,v),(b+1.2,v),(b+1.2,v+2.8),(-b-1.2,v+2.8)]),'zloto',1)
+    s.cz(s.el(b*.7,23.4,3.2,3),'stal');s.cz(s.el(b*.7,23.4,1.2,1.1),'tusz',1,0);s.t=None
+def x_kielz(s,kat,sk,b=13.):
+    obrot(s,kat,sk)
+    for v,d,w in((-2,7,5),(6,6.4,4.6),(13.4,5,3.8)): s.cz(s.pol([(b*.2,v-3),(b*.36+d*b/13,v+w),(b*.2,v+3)]),'zimnoj',1)
+    szpon(s,0,-13,b*.24,29.6,b*.2,b,'zimno','zimnoj',1,.72);szpon(s,-b*.22,-10,b*.12,24,b*.18,b*.2,'papier',None,0)
+    s.cz(s.pol([(-1.9,-26),(1.9,-26),(1.9,-13),(-1.9,-13)]),'niebc',1);oplot(s,1.9,-25,-15,'stalj');s.cz(s.pol([(-2.6,-26),(2.6,-26),(0,-31.4)]),'zimno',1)
+    for q in(-1,1): s.cz(s.pol([(q*b*.36,-13),(q*b*.62,-13),(q*b*.6,-19)]),'zimno',1)
+    m=s.el(0,-11.4,5,4)
+    for q in(-1,1): m|=s.el(q*b*.32,-11.6,4,3.6)|s.el(q*b*.56,-11,3,3)
+    s.cz(m,'papier');s.t=None
+def x_luk(s,kat,sk,ro,ze):
+    obrot(s,kat,sk,None if ze else s.w/2-3.8*sk);E=lambda t,r=1.:(-4.5+15.5*np.cos(t)*r,21*np.sin(t)*r);T=np.linspace(-1.42,1.42,40)
+    x,h=-3.4,19.6
+    if ro=='burza':
+        if ze: strzala(s,-14,0,19,0,'blysk',2.,1.)
+        P_=[(x+1.2,-h),(x-1.8,-11.6),(x+1.8,-9.6),(x-1.6,-1.4),(x+1.8,.6),(x-1.6,8.6),(x+1.8,10.6),(x+.6,h)]
+        for a,b in zip(P_,P_[1:]): s.cz(linia(s,*a,*b,1.9),'blysk',1)
+        s.cz(s.pol([E(t,1.06) for t in T]+[E(t,.84) for t in T[::-1]]),'szyba')
+        for q in(-1,1):
+            for t,r in((.34,3.6),(.66,4.4),(.98,3.6)): s.cz(s.el(*E(q*t,1.02 if ze else .96),r,r*.95),'szybaj' if r<4 else 'kaluzaj')
+            c=E(q*1.42,.95);s.cz(s.pol([(c[0]+3,c[1]-q*3),(c[0]-1.6,c[1]+q*.4),(c[0]+.8,c[1]+q*.6),(c[0]-1.4,c[1]+q*4.4),(c[0]+4.4,c[1]-q*.2),(c[0]+1.8,c[1]-q*.4)]),'blysk',1)
+        s.cz(s.pol([(8.6,-4),(12.8,-4),(12.8,4),(8.6,4)]),'niebc');s.cz(s.pol([(8.6,-.8),(12.8,.2),(12.8,1.6),(8.6,.6)]),'blysk',1,0)
+    else:
+        if ze: # igła zamiast strzały
+            s.cz(s.pol([(-12,-1.5),(-6,-1.5),(14,-.8),(21,0),(14,.8),(-6,1.5),(-12,1.5)]),'stalj',1);s.cz(s.pol([(-10.4,-.6),(-6.6,-.6),(-6.6,.6),(-10.4,.6)]),'tusz',1,0)
+        s.cz(linia(s,x,-h,x,h,1.5),'czer',1)
+        W=[1.6+1.6*(1-abs(t)/1.42)+(1.4*max(0,1-abs(t-1.08)/.36)) for t in T];n=[(E(t),w) for t,w in zip(T,W)]
+        s.cz(s.pol([(a+np.cos(t)*w/2,b+np.sin(t)*w/2) for ((a,b),w),t in zip(n,T)]+[(a-np.cos(t)*w/2,b-np.sin(t)*w/2) for ((a,b),w),t in list(zip(n,T))[::-1]]),'stalj')
+        s.cz(linia(s,*E(.96),*E(1.2),1.1),'tusz',1,0)
+        a,b=(7.6,14.4) if ze else (7.4,11.6) # w wysokim polu szpulka jest węższa, żeby się zmieściła
+        s.cz(s.pol([(a,-4.4),(b,-4.4),(b,4.4),(a,4.4)]),'czer')
+        for v in(-2.6,-.2,2.2): s.cz(s.pol([(a,v-.4),(b,v+.4),(b,v+1.2),(a,v+.4)]),'czerc',1,0)
+        for v in(-6.6,4.4): s.cz(s.pol([(a-1.2,v),(b+.9,v),(b+.9,v+2.4),(a-1.2,v+2.4)]),'piasek',1)
+        P_=[(14.4,-2),(17.6,-5),(15.4,-9),(18.4,-12.6)] if ze else [(4.6,-6.4),(3,-10),(5.4,-13),(4,-17)]
+        for a,b in zip(P_,P_[1:]): s.cz(linia(s,*a,*b,1.2),'czer',1)
+    s.t=None
+def x_oko(s,kat,sk):
+    obrot(s,kat,sk);s.cz(s.pol([(-1.9,-21),(1.9,-21),(1.7,4),(-1.7,4)]),'fioletc');s.cz(s.pol([(-2.8,-22.6),(2.8,-22.6),(2.8,-19.4),(-2.8,-19.4)]),'zloto',1);oplot(s,1.8,-15,-6,'zloto')
+    y=12.4
+    for i in range(-2,3): a=i*.42;s.cz(s.pol([(np.sin(a-.14)*8,y+np.cos(a-.14)*8),(np.sin(a)*13.4,y+np.cos(a)*12.8),(np.sin(a+.14)*8,y+np.cos(a+.14)*8)]),'tusz',1)
+    s.cz(s.pol([(-4,1.6),(4,1.6),(2.6,5),(-2.6,5)]),'zloto',1);s.cz(s.el(0,y,9.6,9),'fioletc');s.cz(s.pol([(-8.6,y),(-4.6,y+5),(0,y+6.4),(4.6,y+5),(8.6,y),(4.6,y-5),(0,y-6.4),(-4.6,y-5)]),'papier',1);s.cz(s.el(0,y,4.6,4.8),'ziel',1,0);s.cz(s.el(0,y,1.5,4),'tusz',1,0);s.cz(s.el(-2,y+2.2,1.2,1.2),'papier',1,0);s.t=None
+def x_spada(s,kat,sk,ro=1.):
+    obrot(s,kat,sk)
+    for x0,y0,x1,y1,g,k in((1,13,-15*ro,-3,5,'niebj'),(5,9,-6*ro,-9,3.2,'papier'),(-3,16,-15*ro,7,3,'papier')): s.cz(s.pol([(x0-g*.35,y0+g*.35),(x1,y1),(x0+g*.35,y0-g*.35)]),k,1)
+    s.cz(s.pol([(-1.8,-22),(1.8,-22),(1.5,8),(-1.5,8)]),'mrok');s.cz(s.el(0,-22,2.6,2.2),'stalj',1)
+    for i,v in enumerate((-17,-12,-7,-2)): s.cz(s.el(.6 if i%2 else -.6,v,.9,.9),'blyskj',1,0)
+    gwia(s,3*ro,13,10.6,'zloto',.4);s.cz(s.el(3*ro,13,2.8,2.8),'papier',1,0);s.t=None
+def x_pokrywa(s,r):
+    cx,cy=s.w/2,s.h/2
+    for k,q in(('latarnia',1.),('stal',.86),('stalj',.66),('stal',.46)): s.cz(s.el(cx,cy,r*q,r*q),k,0 if q>.9 or q==.66 else 1)
+    s.cz(s.pol([(cx-r*.42,cy-1.8),(cx+r*.42,cy-1.8),(cx+r*.42,cy+1.8),(cx-r*.42,cy+1.8)]),'latarnia')
+    for q in(-1,1): s.cz(s.el(cx+q*r*.42,cy,2.4,2.6),'latarnia',1)
+    osc(s,cx+r*.1,cy+r*.86,cx+r*.86,cy-r*.52,1.5);s.kres(linia(s,cx-r*.7,cy-r*.3,cx-r*.44,cy-r*.52,1.2)|linia(s,cx-r*.44,cy-r*.52,cx-r*.5,cy-r*.2,1.2))
+def x_drzemka(s,a,b):
+    cx,cy=s.w/2,s.h/2;q=lambda x0,y0,x1,y1,c:[(x0+c,y0),(x1-c,y0),(x1,y0+c),(x1,y1-c),(x1-c,y1),(x0+c,y1),(x0,y1-c),(x0,y0+c)]
+    m=s.cz(s.pol(q(cx-a,cy-b,cx+a,cy+b,3)),'papier')
+    for i in range(-2,3): s.cz(m&s.pr(cx+i*a*.42-1,0,2.,199),'wodaj',1,0)
+    s.cz(s.pol(q(cx-a+2.6,cy-b+3,cx+a-2.6,cy-b+3+min(b*.62,17),3.4)),'krem')
+    for x in(-1,1):
+        for y in(3.6,2.4+min(b*.62,17)): s.cz(s.el(cx+x*(a-3.2),cy-b+y,1.5,1.5),'czer',1,0)
+    for x,y,r in((-3,0,3.),(2.6,-2.4,2.2)): Y=cy-b+3+min(b*.62,17)/2+y;s.kres(linia(s,cx+x-r,Y-r,cx+x+r,Y-r,1.3)|linia(s,cx+x+r,Y-r,cx+x-r,Y+r,1.3)|linia(s,cx+x-r,Y+r,cx+x+r,Y+r,1.3))
+    y=cy-b*.06;s.cz(s.pol([(cx-a-1,y),(cx+a+1,y),(cx+a+1,cy+b-1),(cx+a-2,cy+b+1),(cx-a+2,cy+b+1),(cx-a-1,cy+b-1)]),'fioletc');s.cz(s.pr(cx-a-1.4,y-1,2*a+2.8,4.6),'fioletj',1)
+    for i,Y in enumerate(np.arange(y+7.6,cy+b-2,5.4)):
+        for x in((-.5,.5) if i%2 else (-.8,0,.8)): s.cz(s.el(cx+x*(a-2),Y,1.2,1.2),'fioletj',1,0)
+def x_puszka(s,h,a=8.6,kat=10,sk=1.):
+    obrot(s,kat,sk);d=-h/2-5;g=d+h;fl=9.5 if h<40 else 17
+    s.cz(s.el(-a*.5,g+4.6,a*.9,a*.62),'stal');s.cz(s.el(-a*.5,g+4.6,a*.6,a*.38),'stalj',1,0)
+    for x,w,k in((-4.4,-.6,'czer'),(4.8,-1,'nieb'),(1,2,'czer')):
+        y=g+fl+w;x*=a/8.6;s.cz(linia(s,x,g-1,x,y-1,1.5),'skoraj',1)
+        for q in(-1,1): s.cz(s.pol([(x+q*.5,y+2),(x+q*2.9,y+3),(x+q*2.9,y-fl*.5),(x+q*.5,y-fl*.68)]),k if q<0 else 'papier',1)
+    m=s.cz(s.pol([(-a,g),(a,g),(a,d),(-a,d)])|s.el(0,d,a,2.4),'stalj');s.cz(s.el(0,g,a+1,3),'stal',1);s.cz(s.el(0,g,a-1.6,1.7),'mrok',1,0)
+    s.cz(m&s.pol([(-a,g-5),(a,g-5),(a,d+2),(-a,d+2)]),'czer',1);c=(g-5+d+2)/2;w=min((g-5-d-2)*.3,5.4);s.cz(s.el(-1.2,c,4.4,w*.62),'papier',1,0);s.cz(s.pol([(2.4,c),(6,c+w*.7),(6,c-w*.7)]),'papier',1,0);s.cz(s.el(-3.2,c+.5,.9,.9),'tusz',1,0)
+    if h>40:
+        for v in(c+13,c-13): s.cz(m&s.pol([(-a,v-1),(a,v-1),(a,v+1),(-a,v+1)]),'papier',1,0)
+    s.cz(s.pol([(-a-.8,d-1.4),(a+.8,d-1.4),(a+.8,d+1.4),(-a-.8,d+1.4)])|s.el(0,d-1.4,a+.6,2),'stal',1);s.t=None
+def x_jez(s,h,a=8.,kat=10,sk=1.):
+    obrot(s,kat,sk);d=-h/2-5;g=d+h;fl=10 if h<40 else 18
+    K_=lambda x0,y0,x1,y1,w:(s.cz(s.pol([(x0-(y1-y0)/np.hypot(x1-x0,y1-y0)*w,y0+(x1-x0)/np.hypot(x1-x0,y1-y0)*w),(x1,y1),(x0+(y1-y0)/np.hypot(x1-x0,y1-y0)*w,y0-(x1-x0)/np.hypot(x1-x0,y1-y0)*w)]),'krem',1),s.cz(linia(s,x0+(x1-x0)*.62,y0+(y1-y0)*.62,x1,y1,1.3),'tusz',1,0))
+    for x,y in((-4,g+fl-2),(4.4,g+fl-3),(0,g+fl+1)): K_(x*.8,g-2,x*1.2,y,1.7)
+    n=4 if h<40 else 8
+    for i in range(n):
+        v=d+3+(h-8)*i/(n-1)
+        for q in(-1,1): K_(q*a*.7,v-1,q*(a+6.4),v+5.6,1.9)
+    m=s.cz(s.pol([(-a,g-2),(-a*.7,g+.6),(a*.7,g+.6),(a,g-2),(a*.9,d+2),(a*.5,d-1),(-a*.5,d-1),(-a*.9,d+2)]),'buryp')
+    for i in range(n-1):
+        v=d+2+(h-14)*i/(n-1)
+        for x in((-3.4,3.4) if i%2 else (-.1,)): K_(x,v-1,x*1.1,v+5.8,1.5)
+    for q in(-1,1): s.cz(s.el(q*5.4,g-.4,2.4,2.4),'bury',1);s.cz(s.el(q*5.4,g-.4,1,1),'roz',1,0)
+    s.cz(s.el(0,g-6,6,5),'buryb');s.cz(s.el(0,g-7.6,2,1.5),'tusz',1,0)
+    for q in(-1,1): s.cz(s.el(q*3,g-4.2,1.,1.4),'tusz',1,0)
+    s.t=None
+def x_slepie(s,sk=1.,h=0):
+    obrot(s,0,sk);y=2+h
+    s.cz(s.pol([(-9,-18-h),(9,-18-h),(7,-13.6-h),(-7,-13.6-h)]),'zloto');s.cz(s.pol([(-3,-14-h),(3,-14-h),(3,y-9),(-3,y-9)]),'zlotoc',1)
+    if h: s.cz(s.el(0,-h/2-8,4.6,3.4),'zloto')
+    for q in(-1,1): s.cz(s.pol([(q*3,y+9),(q*12.6,y+5),(q*11.4,y+17)]),'czarnyp');s.cz(s.pol([(q*6,y+10.4),(q*10.8,y+8.4),(q*10.4,y+14)]),'roz',1,0)
+    s.cz(s.el(0,y,13.6,12.6),'czarnyp');s.cz(s.pol([(-11,y),(-6,y+6),(0,y+7.8),(6,y+6),(11,y),(6,y-6),(0,y-7.8),(-6,y-6)]),'blysk',1);s.cz(s.el(0,y-1,6,5.4),'zlotoc',1,0);s.cz(s.el(0,y+.4,5.6,5.4),'blysk',1,0);s.cz(s.pol([(0,y+7.4),(1.9,y),(0,y-7.4),(-1.9,y)]),'tusz',1,0);s.cz(s.el(-4.4,y+3.2,1.7,1.5),'papier',1,0)
+    s.cz(s.pol([(-9,y-8.6),(-5,y-11),(5,y-11),(9,y-8.6),(6,y-14),(-6,y-14)]),'zloto',1);s.t=None
+def x_kulaz(s,sk=1.,h=0):
+    # szklana kula: nóżka, woda, brzeg; z góry wyskakuje duch rybki
+    obrot(s,0,sk);y=-3+h*.6
+    s.cz(s.pol([(-9,-19-h),(9,-19-h),(6.6,-14.6-h),(-6.6,-14.6-h)]),'zloto')
+    if h: s.cz(s.pol([(-2.6,-15-h),(2.6,-15-h),(2.6,y-9),(-2.6,y-9)]),'zlotoc',1);s.cz(s.el(0,(-15-h+y-10)/2,4.6,3.4),'zloto')
+    F=lambda x,v:(x*.86+v*.34+1,y+15+v*.94-x*.3)
+    s.cz(s.pol([F(-2,-7),F(2,-7),F(1,-13),F(-1.4,-12)]),'oslona',1);s.cz(s.pol([F(0,9.6),F(4.6,5),F(5.4,0),F(2.6,-6),F(5.6,-11),F(0,-9),F(-5.6,-11),F(-2.6,-6),F(-5.4,0),F(-4.6,5)]),'oslonaj')
+    for q in(-1,1): s.cz(s.pol([F(q*4.8,2.4),F(q*9,-1.6),F(q*4.4,-2.4)]),'oslona',1);s.cz(s.el(*F(q*2.4,4.6),1.3,1.5),'tusz',1,0)
+    m=s.cz(s.el(0,y-3,13.4,10.6)&~s.pol([(-20,y+5),(20,y+5),(20,y+30),(-20,y+30)]),'zimnoj');s.cz(m&s.pol([(-20,y+1),(-6,y+2),(2,y+.6),(20,y+1.6),(20,y-30),(-20,y-30)]),'oslona',1,0);s.cz(m&s.pol([(-20,y-8),(20,y-8),(20,y-30),(-20,y-30)]),'oslonac',1,0)
+    s.cz(s.el(-8.4,y-2,1.5,3.6),'papier',1,0)
+    for a,b in((5,-3),(8,.4),(3,-6)): s.cz(s.el(a,y+b,1.1,1.1),'papier',1,0)
+    s.cz(s.pol([(-10.6,y+3.6),(10.6,y+3.6),(10.6,y+6.6),(-10.6,y+6.6)]),'stalj',1);s.t=None
+# hełmy
+def x_korona(s):
+    for x,y in((4,40),(39,38),(33,42),(9,43)): s.cz(s.el(x,y,1.3,1.1),'kartonc',1)
+    for x,y in((8,12),(36,12),(22,5)): # grzanki
+        s.cz(s.pol([(x-5,y+3),(x-6,y-1),(x-4,y-4.4),(x+4,y-4.4),(x+6,y-1),(x+5,y+3),(x+5,28),(x-5,28)]),'kartonc');s.cz(s.pol([(x-3,y+2.4),(x-3.8,y-.6),(x-2.4,y-2.4),(x+2.4,y-2.4),(x+3.8,y-.6),(x+3,y+2.4),(x+3,28),(x-3,28)]),'kartonj',1,0)
+    for x in(15,29): s.cz(s.pol([(x-3.4,14),(x+3.4,14),(x+3.4,28),(x-3.4,28)]),'kartonj',1)
+    s.cz(s.pol([(3,23),(41,23),(39,37),(5,37)]),'kartonj');s.cz(s.pol([(4.4,33),(39.6,33),(39,37),(5,37)]),'kartonc',1,0);s.cz(s.pr(3.6,24.6,36.8,2.6),'zloto',1,0)
+    s.cz(s.el(22,29.4,3.4,3.2),'czer',1);s.cz(s.el(21,28.4,1.1,1.),'papier',1,0)
+    for x in(10,34): s.cz(s.el(x,30,1.7,1.7),'nieb',1)
+def x_pomysl(s):
+    for x0,y0,x1,y1 in((22,1,22,-3),(9.6,7,6.6,4),(34.4,7,37.4,4),(6.4,16,2,16),(37.6,16,42,16)): s.cz(linia(s,x0,y0+1,x1,y1+1,2.4),'blysk',1)
+    s.cz(s.el(22,14,10.6,10.4)|s.pol([(16,20),(28,20),(26.4,28),(17.6,28)]),'blyskj');s.cz(s.el(18,10,2.2,3),'papier',1,0)
+    for a,b in(((18.6,25),(17.4,16)),((17.4,16),(20.4,18.4)),((20.4,18.4),(22,14.6)),((22,14.6),(23.6,18.4)),((23.6,18.4),(26.6,16)),((26.6,16),(25.4,25))): s.cz(linia(s,*a,*b,1.3),'blyskc',1,0)
+    s.cz(s.pr(16.6,25,10.8,7),'stal');s.kres(s.pol([(16.6,27.6),(27.4,26.6),(27.4,27.6),(16.6,28.6)])|s.pol([(16.6,30),(27.4,29),(27.4,30),(16.6,31)]))
+    s.cz(s.pol([(5,31),(39,31),(40,39),(4,39)]),'fioletc');s.cz(s.pr(19,32.6,6,5),'zloto',1);s.cz(s.pr(21,34,2,2.2),'tusz',1,0)
+    for q in(-1,1): s.cz(s.el(22+q*18,36,3.4,5),'latarnia',1);s.cz(s.el(22+q*18,36,1.4,2.4),'zloto',1,0)
+def x_akwarium(s):
+    m=s.cz(s.el(22,20,18.4,17),'zimnoj');s.cz(m&s.pr(0,25,44,20),'oslona',1,0);s.cz(m&s.pol([(3,25),(12,23.4),(22,25.4),(32,23.4),(41,25),(41,27),(3,27)]),'oslonaj',1,0)
+    s.cz(s.pol([(12,5),(17,3.4),(27,3.4),(32,5),(30,8),(14,8)]),'stalj',1);s.cz(s.el(9.6,15,1.9,5.4),'papier',1,0);s.cz(s.el(12.6,8.6,1.6,1.4),'papier',1,0)
+    # w środku został tylko zamek z akwarium i bąbelki
+    s.cz(s.pol([(14,34),(14,21),(17,21),(17,23),(19.6,23),(19.6,17),(22,14),(24.4,17),(24.4,23),(27,23),(27,21),(30,21),(30,34)]),'skalaj');s.cz(s.pol([(19,34),(19,29.4),(22,26.6),(25,29.4),(25,34)]),'tusz',1,0);s.cz(s.pr(21,18.4,2,2.8),'tusz',1,0)
+    for x,y,r in((34.6,20,1.8),(35.4,14,1.3),(33.6,27,1.4),(30.4,12,1.1)): s.cz(s.el(x,y,r,r),'papier',1,0)
+    s.cz(s.pol([(6,33),(38,33),(40,40.6),(4,40.6)]),'zloto');s.cz(s.pr(5,36,34,1.8),'zlotoc',1,0)
+    for x in(9,22,35): s.cz(s.el(x,37,1.3,1.3),'papier',1,0)
+# napierśniki
+def x_plaszcz(s):
+    for q in(-1,1): s.cz(s.pol([(22+q*9,7),(22+q*16,9),(22+q*20.4,28),(22+q*13.4,30),(22+q*9.6,18)]),'niebc');s.cz(s.pol([(22+q*20,24.6),(22+q*20.8,29.6),(22+q*13,31.4),(22+q*12.4,26.4)]),'krem',1)
+    s.cz(s.pol([(12,6),(32,6),(33.4,24),(37.4,42),(6.6,42),(10.6,24)]),'niebc')
+    L_=['czer','krem','ziel','zloto','fioletj','zielj','roz','stalj','zlotoc']
+    for i,k in enumerate(L_):
+        r,c=divmod(i,3);y=15.6+r*8.8;x=22+(c-1)*(7+r*1.7)+(1 if r%2 else -.6);m=s.cz(s.pol([(x-3.2,y-2.6),(x+3,y-3.2),(x+3.4,y+2.8),(x-2.8,y+3.2)]),k,1);s.kres(m&s.pr(x-.5,y-1.4,1,1)|m&s.pr(x-2,y+1,1,1)|m&s.pr(x+1.6,y+.6,1,1))
+    m=s.el(22,7.4,6,5)
+    for q in(-1,1): m|=s.el(22+q*7,6.6,4.6,4.4)|s.el(22+q*11,8.4,3.6,3.6)
+    s.cz(m,'krem');s.cz(s.pol([(17.4,5),(26.6,5),(22,13)]),'tusz',1,0)
+def x_kaktus(s):
+    K_=lambda x0,y0,x1,y1:s.cz(linia(s,x0,y0,x1,y1,1.5),'papier',1)
+    for q in(-1,1):
+        for x,y,X,Y in((17,12,21,7.4),(18.4,17,22,15),(18,22.6,21.6,23.4),(11.6,30,16,29),(11.6,36,15.6,37)): K_(22+q*x,y,22+q*X,Y)
+    for q in(-1,1): s.cz(s.pol([(22+q*8,6),(22+q*15,8),(22+q*19.6,16),(22+q*18.6,26),(22+q*12,26),(22+q*9,16)]),'ziel');s.cz(s.pol([(22+q*19,22.6),(22+q*18.8,27.4),(22+q*11.6,27.4),(22+q*11.4,22.6)]),'zielj',1)
+    m=s.cz(s.pol([(12,6),(32,6),(34,18),(33,41),(11,41),(10,18)]),'ziel')
+    for x in(15,22,29): s.cz(m&s.pr(x-1.3,6,2.6,32),'zielj',1,0)
+    s.cz(s.pr(10.6,37,22.8,4.6),'zielc',1)
+    for x in(13,18.4,25.4,30.6): s.kres(s.pr(x-.5,37,1,4.6))
+    for x,y in((18.4,16),(25.8,19),(18.4,25),(25.8,29),(18,32.6),(12.6,21),(31.6,24)): s.cz(linia(s,x-1.7,y+1.5,x+1.7,y-1.5,1.2)|linia(s,x-1.7,y-1.5,x+1.7,y+1.5,1.2),'papier',1,0)
+    s.cz(s.pol([(14,3),(30,3),(31,9),(13,9)]),'zielj');s.cz(s.el(22,5,5,2),'tusz',1,0)
+    for i in range(5): s.cz(s.el(34+np.sin(i*1.257)*3.4,9+np.cos(i*1.257)*3.4,2.4,2.4),'roz',1,1 if i<3 else 0)
+    s.cz(s.el(34,9,1.9,1.9),'zloto',1,0)
+def x_szklo(s):
+    for q in(-1,1):
+        for x,y in((21,0),(18,-1),(13,1)): s.cz(s.pol([(22+q*(x-7),12),(22+q*x,y+1),(22+q*(x-2.4),14)]),'papier' if x!=18 else 'wodaj',1)
+        s.cz(s.pol([(22+q*8,8),(22+q*15,9),(22+q*18.6,16),(22+q*17.6,25),(22+q*11.4,24),(22+q*9,16)]),'zimnoj')
+    m=s.cz(s.pol([(13,8),(18,8),(22,13),(26,8),(31,8),(34,18),(32,26),(34,40),(10,40),(12,26),(10,18)]),'zimnoj')
+    for x,g in((13,3.4),(19,1.6)): s.cz(m&s.pol([(x-4,41),(x+8,6),(x+8+g,6),(x-4+g,41)]),'papier',1,0)
+    s.cz(m&s.pol([(30,8),(36,8),(36,41),(28,41)]),'wodaj',1,0)
+    P_=[(27,13),(24,18),(27.6,21.6),(23,27),(25.4,31)]
+    for a,b in zip(P_,P_[1:]): s.kres(m&linia(s,*a,*b,1.2))
+    s.kres(m&(linia(s,27.6,21.6,31.6,23,1.)|linia(s,23,27,18.6,25.4,1.)))
+    s.cz(s.pol([(12.6,31.4),(25.4,29.6),(26.2,36),(13.4,37.8)]),'czer',1);s.cz(s.pol([(15,33),(23.8,31.8),(24,33),(15.2,34.2)])|s.pol([(15.4,35.4),(21,34.6),(21.2,35.6),(15.6,36.4)]),'papier',1,0)
+# spodnie
+def x_uciekaja(s):
+    for q in(-1,1): # biegną: nogawki w rozkroku
+        for i in(2,1,0): s.cz(s.pol([(22+q*13,31+i*2),(22+q*(21.6-i),25+i*4.4),(22+q*(20-i*1.4),30.6+i*3.4),(22+q*13,36+i)]),'papier' if i!=1 else 'stalj',1)
+        s.cz(s.pol([(22,9),(22+q*11.4,9),(22+q*17,36.6),(22+q*7.4,39.6),(22+q*.4,21)]),'kamizelka');s.cz(s.pol([(22+q*8.4,10),(22+q*11.6,10),(22+q*16.8,36),(22+q*13.6,37)]),'papier',1,0)
+        s.cz(s.pol([(22+q*6.4,37.6),(22+q*17.2,34),(22+q*18.4,38),(22+q*7.6,41.8)]),'czer',1)
+    s.cz(s.pr(10,4,24,6),'papier')
+    for x in range(13,33,4): s.kres(s.pr(x,4,1,6))
+    for a,b in(((21,9),(18.6,17)),((23,9),(25,15))): s.cz(linia(s,*a,*b,1.6),'czer',1)
+def x_kanapa(s):
+    for q in(-1,1):
+        s.cz(s.pol([(22,12),(22+q*14,12),(22+q*16.4,37),(22+q*2,37),(22+q*.6,22)]),'kosz')
+        for y in((18.6,27) if q<0 else ()): s.kres(linia(s,22+q*2.4,y+2,22+q*8.6,y,1.)|linia(s,22+q*8.6,y,22+q*15,y+2,1.));s.cz(s.el(22+q*8.6,y,1.8,1.8),'zloto',1)
+        s.cz(s.pol([(22+q*1.4,34),(22+q*17.4,34),(22+q*18,41.4),(22+q*2,41.4)]),'obplotno')
+    s.cz(s.pol([(5,5),(9,3),(35,3),(39,5),(39,12),(35,14),(9,14),(5,12)]),'obplotno');s.kres(s.pr(21.5,3,1,11))
+    for x in(13.4,30.6): s.cz(s.el(x,8.4,1.7,1.7),'zloto',1)
+    # w kieszeni popcorn
+    for x,y in((31,19),(34.6,17),(38,19.4)): s.cz(s.el(x,y,2.6,2.4),'krem',1)
+    s.cz(s.pol([(28.4,21),(40.6,21),(39,33),(30,33)]),'papier');s.cz(s.pol([(31,21),(33.4,21),(33.6,33),(31.8,33)])|s.pol([(35.8,21),(38.2,21),(37.2,33),(35.4,33)]),'czer',1,0)
+def x_glodne(s):
+    for q in(-1,1): s.cz(s.pol([(22,18),(22+q*13,16),(22+q*14.4,41),(22+q*3,41),(22+q*.6,28)]),'fioletc');s.cz(s.pol([(22+q*2.8,37),(22+q*14.2,37),(22+q*14.6,41.6),(22+q*3,41.6)]),'fiolet',1);s.cz(s.pol([(22+q*5,29),(22+q*10.6,28.4),(22+q*11,33.6),(22+q*5.4,34)]),'fiolet',1)
+    s.cz(s.pol([(8,9),(36,9),(37,25),(7,25)]),'fioletc')
+    for q in(-1,1): s.cz(s.el(22+q*6.6,6.6,4.8,4.8),'papier');s.cz(s.el(22+q*5.6,7.4,2,2.4),'tusz',1,0)
+    m=s.cz(s.pol([(9,13),(35,13),(34,20),(28,24),(16,24),(10,20)]),'czerc',1)
+    for x in range(10,35,5): s.cz(m&s.pol([(x,12),(x+4.6,12),(x+2.3,18)]),'papier',1,0)
+    for x in range(13,30,5): s.cz(m&s.pol([(x,25),(x+4.6,25),(x+2.3,19.6)]),'papier',1,0)
+    s.cz(s.pol([(24,20),(30,20),(30.6,28),(27.4,31),(24.4,28)]),'czerj',1)
+# buty
+def x_para(s,f):
+    for ox,oy in((16,3),(2,7)): f(ox,oy)
+def x_goracy(s):
+    def f(ox,oy):
+        for i,(x,h) in enumerate(((4,10),(8.4,14),(13,9))): s.cz(s.pol([(ox+x-3.4,oy+10),(ox+x-3,oy+5),(ox+x,oy+9-h),(ox+x+3,oy+5),(ox+x+3.4,oy+10)]),'ogien' if i!=1 else 'ogienj',1)
+        s.cz(s.pol([(ox+3,oy+6),(ox+14,oy+6),(ox+14,oy+17),(ox+22,oy+20),(ox+25,oy+25),(ox+25,oy+30),(ox+3,oy+30)]),'ogienc');s.cz(s.pol([(ox+1.6,oy+6),(ox+15.4,oy+6),(ox+15.4,oy+10.4),(ox+1.6,oy+10.4)]),'ogien',1)
+        s.cz(s.pol([(ox+2,oy+28.6),(ox+25.6,oy+28.6),(ox+25.6,oy+32.5),(ox+2,oy+32.5)]),'ogienj',1)
+        P_=[(ox+5,oy+15),(ox+8,oy+19),(ox+6.4,oy+22),(ox+11,oy+26)]
+        for a,b in zip(P_,P_[1:]): s.cz(linia(s,*a,*b,1.4),'ogienj',1,0)
+        for x in(15.6,19,22.4): s.cz(s.el(ox+x,oy+26,1.2,1.6),'tusz',1,0)
+    x_para(s,f)
+def x_lyzwa(s):
+    def f(ox,oy):
+        s.cz(s.pol([(ox+1,oy+29.6),(ox+25,oy+29.6),(ox+28,oy+26.4),(ox+27.4,oy+32.4),(ox+1,oy+32.6)]),'stalj',1)
+        for x in(6,19): s.cz(s.pr(ox+x,oy+25,3,5),'latarnia',1)
+        s.cz(s.pol([(ox+3,oy+2),(ox+14,oy+2),(ox+14.6,oy+13),(ox+22,oy+16.6),(ox+25,oy+21),(ox+25,oy+25.6),(ox+3,oy+25.6)]),'papier');s.cz(s.pol([(ox+3,oy+22.6),(ox+25,oy+22.6),(ox+25,oy+25.8),(ox+3,oy+25.8)]),'niebc',1,0)
+        for y in(7.6,11): s.cz(linia(s,ox+9.6,oy+y+1.4,ox+15,oy+y,1.5),'nieb',1,0)
+        m=s.el(ox+3.6,oy+1.6,3,2.8)
+        for x in(7.4,11,14): m|=s.el(ox+x,oy+1.2,3,2.8)
+        s.cz(m,'zimno',0)
+    x_para(s,f)
+def x_skarpeta(s):
+    def f(ox,oy):
+        m=s.cz(s.pol([(ox+4,oy-1),(ox+14,oy-1),(ox+14,oy+17),(ox+22,oy+20),(ox+25,oy+25),(ox+25,oy+31),(ox+7,oy+31),(ox+4,oy+26)]),'papier')
+        for y in(5,11.4): s.cz(m&s.pr(0,oy+y,44,3.4),'fioletc',1,0)
+        s.cz(m&s.pol([(ox+3,oy+18),(ox+9,oy+19.4),(ox+10.6,oy+25),(ox+8,oy+32),(ox+3,oy+32)]),'czer',1,0);s.cz(m&s.pol([(ox+12.4,oy+15),(ox+15.6,oy+16.4),(ox+14,oy+32),(ox+11,oy+32)]),'fioletc',1,0);s.cz(m&s.pol([(ox+20,oy+16),(ox+27,oy+16),(ox+27,oy+33),(ox+19,oy+33)]),'czer',1,0)
+        s.cz(s.pol([(ox+2.8,oy-2),(ox+15.2,oy-2),(ox+15.2,oy+2.6),(ox+2.8,oy+2.6)]),'czer',1)
+        if ox==2: s.cz(s.el(ox+22.4,oy+24.8,2.7,2.9),'tusz',1,0);s.cz(s.el(ox+23,oy+25.2,1.9,2),'roz',1,0)
+    x_para(s,f)
+# rękawice
+def x_bokser(s):
+    for ox,oy,q in((31,2,1),(13,7,-1)):
+        X=lambda x:ox+q*x
+        s.cz(s.pol([(X(-5.4),oy+20),(X(5.4),oy+20),(X(6.4),oy+34),(X(-6.4),oy+34)]),'papier');s.cz(s.pr(min(X(-6),X(6)),oy+26,12,3),'zloto',1,0);s.cz(s.el(X(0),oy+11.4,11.4,11),'czer');s.cz(s.el(X(-7.6),oy+14,4.4,6),'czerc',0);s.cz(s.el(X(3.6),oy+5.4,2.6,1.8),'papier',1,0)
+        s.kres(linia(s,X(-3),oy+20.4,X(6),oy+20.8,1.1))
+def x_lepkie(s):
+    for ox,oy,q in((30.5,3,1),(13.5,6,-1)):
+        X=lambda x:ox+q*x
+        s.cz(s.pol([(X(5),oy+13),(X(10),oy+9),(X(12.4),oy+11),(X(12),oy+16),(X(6),oy+23)]),'czarny')
+        for x,y in((-6.6,2),(-2.6,0),(1.4,0),(5,2.4)): s.cz(s.pol([(X(x-1.8),oy+y+3),(X(x+1.8),oy+y+3),(X(x+1.8),oy+14),(X(x-1.8),oy+14)]),'czarny',1);s.cz(s.el(X(x),oy+y+2.2,1.9,2.4),'roz',1)
+        s.cz(s.pol([(X(-8.4),oy+9),(X(6.8),oy+9),(X(6.4),oy+22),(X(-8),oy+22)]),'czarny')
+        m=s.cz(s.pol([(X(-7.6),oy+21),(X(6),oy+21),(X(7.4),oy+34),(X(-9.4),oy+34)]),'papier')
+        for y in(21,26.6,32): s.cz(m&s.pr(0,oy+y,44,2.8),'czarnyp',1,0)
+        s.cz(s.el(X(-1),oy+13.6,5,5),'zloto');s.cz(s.el(X(-1),oy+13.6,2.9,2.9),'zlotoc',1,0);s.cz(s.pr(X(-1)-.8,oy+11.6,1.6,4),'zloto',1,0)
+def x_kuchenne(s):
+    for ox,oy,q in((28.6,1,-1),(15.4,6,1)): # kciuki na zewnątrz
+        X=lambda x:ox+q*x
+        s.cz(s.pol([(X(-5),oy+22),(X(-12),oy+15),(X(-12.4),oy+10),(X(-9),oy+8.6),(X(-4),oy+14)]),'zielc')
+        m=s.cz(s.pol([(X(-7),oy+6),(X(-3),oy),(X(5),oy),(X(9),oy+6),(X(8.4),oy+27),(X(-7),oy+27)]),'zielc')
+        for a in range(-60,60,7): s.cz(m&(s.pol([(a,0),(a+1.4,0),(a+45.4,44),(a+44,44)])|s.pol([(a+44,0),(a+45.4,0),(a+1.4,44),(a,44)])),'zielj',1,0)
+        s.cz(m&s.el(X(1),oy-1,7.6,5.4),'tusz',1,0);s.cz(m&s.el(X(1),oy-2,5.6,4.4),'czerc',1,0)
+        s.cz(s.pol([(X(-8.4),oy+26),(X(9.6),oy+26),(X(9.8),oy+34),(X(-8.6),oy+34)]),'krem');s.cz(s.pr(min(X(-6),X(7)),oy+29,13,1.6),'czer',1,0)
+    plomien(s,7,9,5.4)
+# amulety i pierścienie
+def x_lanc(s,k='zloto',j='zlotoc',y=11):
+    m=s.el(22,y,13.6,10.4)&~s.el(22,y,11,7.8)&(s.y<y+9);s.cz(m,k,1);s.cz(m&((s.x+s.y)%5<2),j,1,0)
+def x_dzwon(s):
+    x_lanc(s);s.cz(s.el(22,20.4,3.4,3),'zloto',1);s.cz(s.el(22,39.4,3.4,2.8),'zlotoc',1);l=[(-3,21),(-7,24),(-8,31),(-12.4,36.6),(-12.4,39)]
+    s.cz(s.pol([(22+x,y) for x,y in l]+[(22-x,y) for x,y in l[::-1]]),'niebj');s.cz(s.pol([(9.6,35.6),(34.4,35.6),(34.4,39),(9.6,39)]),'niebc',1);s.cz(s.pol([(24.4,23),(18,31),(21.4,31),(19.6,36),(26.6,28.6),(23,28.6),(26,23.4)]),'blysk',1)
+    for q in(-1,1): s.cz(s.pol([(22+q*13,24),(22+q*17.6,27.4),(22+q*15.6,28),(22+q*20,33),(22+q*14.4,29.6),(22+q*16,28.6)]),'blysk',1)
+def x_serce(s):
+    x_lanc(s,'czer','czerc');P_=[(30,37),(35,41),(40,39),(41,34)]
+    for a,b in zip(P_,P_[1:]): s.cz(linia(s,*a,*b,2.2),'czer',1)
+    m=s.cz(s.el(15.6,25,8,7.4)|s.el(28.4,25,8,7.4)|s.pol([(8.4,28),(35.6,28),(22,42)]),'czer')
+    for i in range(5): s.cz(m&linia(s,6+i*6,18,14+i*6,42,1.2),'czerj',1,0)
+    e=m&s.pol([(22,17),(44,17),(44,30),(30,34)]);s.cz(e,'czer',1,0)
+    for i in range(4): s.cz(e&linia(s,20,24+i*4.4,40,16+i*4.4,1.2),'czerc',1,0)
+    s.cz(s.el(13.4,22.6,2,1.6),'papier',1,0)
+def x_kiel(s):
+    x_lanc(s,'stal','latarnia');szpon(s,20.6,23,27,42.4,-3,11.4,'krem','papier',1,.7);s.cz(s.pol([(12.6,19),(30,19),(28.6,26),(14,26)]),'stal');s.cz(s.el(21.4,22.6,3,2.8),'czer',1);s.cz(s.el(20.6,21.8,1,.9),'papier',1,0);s.cz(s.el(27,40,2.2,2.6)|s.pol([(27,34.6),(28.6,39),(25.4,39)]),'czer',1)
+def x_obr(s,k,cx=22,cy=29,r=12.6): return s.cz(s.el(cx,cy,r,r*.95)&~s.el(cx,cy,r*.58,r*.56),k)
+def x_kot(s):
+    x_obr(s,'czarnyp')
+    for q in(-1,1): s.cz(s.pol([(22+q*2.4,6),(22+q*10.6,.6),(22+q*10.8,12)]),'czarnyp');s.cz(s.pol([(22+q*6,5.6),(22+q*9.4,3.4),(22+q*9.4,8)]),'roz',1,0)
+    s.cz(s.el(22,12.6,11,9),'czarnyp')
+    for q in(-1,1): s.cz(s.el(22+q*4.8,12,3,3.4),'blysk',1);s.cz(s.el(22+q*4.8,12,1,2.8),'tusz',1,0)
+    s.cz(s.pol([(20.4,16),(23.6,16),(22,18)]),'roz',1,0)
+def x_dwa(s):
+    a=x_obr(s,'stal',15,27,12);b=x_obr(s,'niebj',29.4,29.4,12);m=s.el(24,18,5,5)&a;s.cz(a&s.pr(20,30,10,14),'stal',0,1)
+    for x,y in((15,11),(29.4,13.4)): s.cz(s.pol([(x-4,y-6),(x+4,y-6),(x+7,y-1.6),(x,y+6.4),(x-7,y-1.6)]),'fiolet');s.cz(s.pol([(x-2.6,y-4.8),(x+2.6,y-4.8),(x+1,y-1.4),(x-3,y-1.4)]),'fioletj',1,0)
+def x_zab(s):
+    x_obr(s,'zlotoc',22,31,11.6);s.cz(s.pol([(12,21),(32,21),(30,26),(14,26)]),'zloto')
+    s.cz(s.pol([(10,5),(14,2),(19,3.4),(22,5),(25,3.4),(30,2),(34,5),(34.6,12),(32,18),(30.6,24),(26.6,24),(24.4,18.6),(19.6,18.6),(17.4,24),(13.4,24),(12,18),(9.4,12)]),'papier')
+    s.cz(s.pol([(28,3),(33.6,5),(34.2,12),(31.6,18),(30.2,23.4),(28,23.4),(30,12)]),'pazur',1,0);P_=[(16,3),(18,8),(15.6,10.6),(17.4,14)]
+    for a,b in zip(P_,P_[1:]): s.kres(linia(s,*a,*b,1.2))
+def x_humor(s):
+    x_obr(s,'stalj');s.cz(s.el(22,13,14,10.6),'stal');m=s.el(22,13,11.4,8.2);k=np.arctan2(s.y-13,s.x-22)+np.hypot(s.x-22,(s.y-13)*1.3)*.16
+    s.cz(m,'ogien',1)
+    for i,c in enumerate(('ogien','blysk','zimno')): s.cz(m&(((k+np.pi)/(2*np.pi/3)).astype(int)%3==i),c,1,0)
+    s.cz(s.el(17.6,9.4,2.8,1.8),'papier',1,0)
+def ub(f): return (f,None) # ubrania i biżuteria mają tylko małą ikonę
+# nazwa -> (rysunek małej ikony, rysunek wysokiej); te same nazwy co w Rzeczy.luau
+BAZY={
+    'mieczm':(lambda s:maczeta(s,45,1.06),lambda s:maczeta(s,0,2.2)),'mieczk':(lambda s:prze(szabla,s,-1.4,.6,33,1.04),lambda s:szabla(s,0,2.16)),'mieczg':(lambda s:gladius(s,45,1.06),lambda s:gladius(s,0,2.1)),
+    'dlugih':(lambda s:mlotw(s,45,.84),lambda s:mlotw(s,0,1.9,10.2)),'dlugic':(lambda s:claymore(s,45,.92),lambda s:claymore(s,0,1.72,8.2)),'dlugit':(lambda s:prze(topor,s,-1.6,1.4,45,.82,11.4),lambda s:prze(topor,s,-3.6,0,0,1.82,10.4)),
+    'lukh':(lambda s:lukc(s,45,.92,True),lambda s:lukc(s,0,2.4,False)),'luks':(lambda s:kusza(s,45,.84),lambda s:kusza(s,0,1.9,10.4,3.4)),'luka':(lambda s:dzialko(s,52,.98),lambda s:dzialko_g(s,1.98)),
+    **{'rozdzka'+q:((lambda s,k=k,z=z:kostur(s,45,z,k)),(lambda s,k=k:kostur(s,0,2.02,k))) for q,k,z in(('','drewno',.94),('g','klejnot',.92),('e','blysk',.86),('f','ogien',.9),('z','zimno',.92))},
+    'rozdzkap':(lambda s:prze(kocialapa,s,-1,1.6,40,.96),lambda s:kocialapa(s,0,2.06)),
+    'tarczadm':(lambda s:puklerz(s,1.16),lambda s:puklerz(s,1.28)),'tarczads':(lambda s:lustro(s,14,18.4),lambda s:lustro(s,18,29)),'tarczazw':(lambda s:wieza(s,14.6,20),lambda s:wieza(s,19.4,46)),'tarczazk':(lambda s:kolczasta(s,14.6),lambda s:kolczasta(s,15)),
+    **{'kolczan'+q:((lambda s,k=k:prze(kolczan,s,0,.8,k,24,8.6,10,.95)),(lambda s,k=k:kolczan(s,k,66,11,0,1.1))) for q,k in(('','skora'),('f','piora'),('o','osci'),('k','kolce'),('z','zwiad'),('r','runy'))},
+    **{'fokus'+q:((lambda s,k=k,z=z:fokus(s,k,z)),(lambda s,k=k,z=z,h=h,w=w:fokus(s,k,w,h))) for q,k,z,w,h in(('','kula',1.,1.36,13),('k','ksiega',1.08,1.3,6),('d','dzwonek',.95,1.36,14),('c','czaszka',1.,1.22,16),('l','latarnia',.96,1.46,12),('h','klepsydra',1.12,1.4,14))},
+    # unikaty
+    'xmiecz1':(lambda s:prze(x_pazur,s,-1.6,1.4,45,1.),lambda s:prze(x_pazur,s,-2.6,0,0,2.1,.82)),'xmiecz2':(lambda s:prze(x_kucharz,s,-1.4,1.2,45,.98),lambda s:prze(x_kucharz,s,-4.6,0,0,2.1,6.6)),
+    'xdlugi1':(lambda s:prze(x_sardynka,s,-1,.6,45,.8),lambda s:x_sardynka(s,0,1.86,10)),'xdlugi2':(lambda s:prze(x_kielz,s,-.6,0,45,.86),lambda s:prze(x_kielz,s,-1.4,0,0,1.9,13)),
+    'xluk1':(lambda s:x_luk(s,-45,.94,'burza',True),lambda s:x_luk(s,0,2.3,'burza',False)),'xluk2':(lambda s:x_luk(s,-45,.94,'igla',True),lambda s:x_luk(s,0,2.3,'igla',False)),
+    'xrozdzka1':(lambda s:prze(x_oko,s,-1,1.4,42,.96),lambda s:x_oko(s,0,1.96)),'xrozdzka2':(lambda s:prze(x_spada,s,.4,1,40,.96),lambda s:x_spada(s,0,1.9,.62)),
+    'xtarcza1':(lambda s:x_pokrywa(s,18.6),lambda s:x_pokrywa(s,19.4)),'xtarcza2':(lambda s:x_drzemka(s,14.6,18.6),lambda s:x_drzemka(s,18,44)),
+    'xkolczan1':(lambda s:prze(x_puszka,s,0,1.4,24,8.6,10,.95),lambda s:x_puszka(s,66,11,0,1.1)),'xkolczan2':(lambda s:prze(x_jez,s,0,1.2,25,7.6,10,.92),lambda s:x_jez(s,66,9.4,0,1.1)),
+    'xfokus1':(lambda s:x_slepie(s,1.04),lambda s:x_slepie(s,1.4,15)),'xfokus2':(lambda s:prze(x_kulaz,s,0,1.6,.98),lambda s:x_kulaz(s,1.36,14)),
+    **{i:ub(f) for i,f in dict(xhelm1=x_korona,xhelm2=x_pomysl,xhelm3=x_akwarium,xzbroja1=x_plaszcz,xzbroja2=x_kaktus,xzbroja3=x_szklo,xspodnie1=x_uciekaja,xspodnie2=x_kanapa,xspodnie3=x_glodne,xbuty1=x_goracy,xbuty2=x_lyzwa,xbuty3=x_skarpeta,
+        xrece1=x_bokser,xrece2=x_lepkie,xrece3=x_kuchenne,xamulet1=x_dzwon,xamulet2=x_serce,xamulet3=x_kiel,xpier1=x_kot,xpier2=x_dwa,xpier3=x_zab,xpier4=x_humor).items()},
+}
+def baza(id,duza=False):
+    i=I(44,134) if duza else I();BAZY[id][duza](i);return i.gotowe()
 # ---------- znaki: rysowane w polu 24x24, w dwóch wielkościach ----------
 def plomien(s,cx=12,cy=12,r=10,a='ogien',b='ogienj'):
     q=lambda l,k:[(cx+x*r*k,cy+y*r*k+(1-k)*r*.62) for x,y in l]
@@ -575,16 +1221,22 @@ def znak(f,n):
 def zrob():
     m,d={}, {}
     def n(id,f,*a): i=I();f(i,*a);m[id]=i.gotowe()
-    n('miecz',miecz,45,1.12,0);n('dlugi',miecz,45,1.02,1);n('luk',luk,45,.98);n('rozdzka',rozdzka,45,1.02);n('tarczad',tarcza,0);n('tarczaz',tarcza,1)
+    n('miecz',miecz,45,1.12,0);n('dlugi',miecz,45,1.02,1);n('luk',luk,45,.98);n('rozdzkam',rozdzka,45,1.02);n('tarczad',tarcza,0);n('tarczaz',tarcza,1)
     for k,f in(('helm',helm),('zbroja',zbroja),('spodnie',spodnie),('rece',rece),('buty',buty)): n(k+'s',f,0);n(k+'z',f,1)
     for k,f in(('helm',helm),('zbroja',zbroja),('spodnie',spodnie),('rece',rece),('buty',buty)): n(k+'sl',f,2);n(k+'zr',f,3)
     n('tarczadl',tarcza,2);n('tarczazr',tarcza,3)
     # odmiany broni: przyrostek l lekka, o ogień, i lód, b błyskawica (te same nazwy co w Rzeczy.luau)
     OD=(('l','lekki'),('o','ogien'),('i','zimno'),('b','blysk'))
     for q,z in OD: n('miecz'+q,miecz,45,1.12 if q!='l' else 1.08,0,z);n('dlugi'+q,miecz,45,1.02,1,z);n('luk'+q,luk,45,.98,True,z);n('rozdzka'+q,rozdzka,45,1.02,'gwiazda' if q=='l' else z)
+    # rodzaje z własnym kształtem (dlugik katana, dlugip włócznia, lukd długi łuk, lukk łuk kompozytowy, rozdzkak berło)
+    n('dlugik',katana,45,1.0);n('dlugip',wlocznia,45,.94);n('lukd',luk2,45,.96,True,True);n('lukk',luk2,45,1.,True,False);n('rozdzkak',berlo,45,1.02)
+    for id,f,a in(('dlugik',katana,(0,2.1)),('dlugip',wlocznia,(0,2.05)),('lukd',luk2,(0,2.3,False,True)),('lukk',luk2,(0,2.7,False,False)),('rozdzkak',berlo,(0,2.1))): i=I(44,134);f(i,*a);d[id]=i.gotowe()
     n('pierr',pierscien,'zloto','czer');n('piers',pierscien,'stalj','nieb');n('piere',pierscien,'zloto','ziel');n('amur',amulet,'czer');n('amus',amulet,'nieb')
-    for id,f,a in(('miecz',miecz,(0,1.9,0)),('dlugi',miecz,(0,1.72,1)),('luk',luk,(0,2.5,False)),('rozdzka',rozdzka,(0,2.1)),('tarczad',tarcza,(0,1.18)),('tarczaz',tarcza,(1,1.18)),('tarczadl',tarcza,(2,1.18)),('tarczazr',tarcza,(3,1.18)),
+    for id,f,a in(('miecz',miecz,(0,1.9,0)),('dlugi',miecz,(0,1.72,1)),('luk',luk,(0,2.5,False)),('rozdzkam',rozdzka,(0,2.1)),('tarczad',tarcza,(0,1.18)),('tarczaz',tarcza,(1,1.18)),('tarczadl',tarcza,(2,1.18)),('tarczazr',tarcza,(3,1.18)),
         *[(k+q,f,(*a,'gwiazda' if k=='rozdzka' and q=='l' else z)) for q,z in OD for k,f,a in(('miecz',miecz,(0,1.9,0)),('dlugi',miecz,(0,1.72,1)),('luk',luk,(0,2.5,False)),('rozdzka',rozdzka,(0,2.1)))]): i=I(44,134);f(i,*a);d[id]=i.gotowe()
+    for id,q in BAZY.items(): # nowe bazy broni, tarcz, kołczanów i rzeczy do różdżek, a na końcu unikaty (ubrania i biżuteria bez wysokiej ikony)
+        m[id]=baza(id)
+        if q[1]: d[id]=baza(id,True)
     for i in(2,3,4): n(f'wl{i}',klebek,f'rzad{i}')
     n('wlt',klebek,'papier');n('wlc',klebek,'chaosc','chaos');n('igla',igla);n('kosc',kosc)
     for id in UM: m['u_'+id]=umiej(id)

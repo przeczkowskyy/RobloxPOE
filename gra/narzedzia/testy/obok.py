@@ -4,10 +4,10 @@ import os;P_='ProbaX%d'%os.getpid()
 import okno,studio_mcp as SM
 sys.stdout.reconfigure(encoding='utf-8')
 with SM.StudioMCP(timeout=60) as s:
-    sid=okno.okno(s)['id'];c=lambda kod:s.call('execute_luau',dict(code=kod.replace('ProbaX',P_),datamodel_type='Edit',studio_id=sid))['text']
+    sid=okno.moje(s);c=lambda kod:s.call('execute_luau',dict(code=kod.replace('ProbaX',P_),datamodel_type='Edit',studio_id=sid))['text']
     c("local o=game.ServerStorage:FindFirstChild('ProbaX') if o then o:Destroy() end local f=Instance.new('Folder') f.Name='ProbaX' f.Parent=game.ServerStorage return 1")
     zl=[]
-    for sc,kl,t in okno.zrodla():
+    for sc,kl,t in okno.lekkie():
         n='Gra' if not sc else sc[-1]
         rodz="game.ServerStorage.ProbaX"+(''.join("['%s']"%x for x in (['Gra']+sc)[:-1]) if sc else '')
         if kl=='LocalScript': t='if true then return {} end\n'+t if False else 'local function _() \n'+t+'\nend return {}'

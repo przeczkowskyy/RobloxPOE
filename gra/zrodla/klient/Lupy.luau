@@ -23,6 +23,8 @@ local J = {
 	{ sz = 8, h = 200, a = PAL.papier, b = PAL.zloto, dz = "lup4", il = 26, tecza = true },
 	{ sz = 6, h = 160, a = PAL.chaosj, b = PAL.chaos, dz = "lup3", il = 14 },
 }
+for i = 9, #Rz.JAK do J[i] = { sz = 6, h = 160, a = Rz.JAK[i].c, b = Rz.JAK[i].ram, dz = "lup3", il = 14 } end -- włóczki stylów
+J[Rz.UNI] = { sz = 10, h = 260, a = PAL.unikj, b = PAL.unik, dz = "lup4", il = 34 } -- unikat: najgrubszy i najwyższy słup
 for _, q in J do q.ca, q.cb = c(q.a), c(q.b) end
 local TEC = {} for i, k in Rz.TECZA do TEC[i] = c(k) end
 local JAKC = {} for i, q in Rz.JAK do JAKC[i] = c(q.c) end
@@ -71,7 +73,11 @@ end
 local N = 340
 local SAS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
 local function pole(x, y) return floor((x + 85) * 2), floor((y + 85) * 2) end
-local function zaj(i, j) return i < 0 or j < 0 or i >= N or j >= N or buffer.readu8(O.kolizje, j * N + i) > 0 end
+local function zaj(i, j)
+	if i < 0 or j < 0 or i >= N or j >= N then return true end
+	local v = buffer.readu8(O.kolizje, j * N + i)
+	return v > 0 and not (v == 4 and kot.przez) -- 4 = krata sali bossa: do środka wolno, na zewnątrz nie
+end
 local function trasa(tx, ty)
 	local a, b = pole(tx, ty)
 	local k, l = pole(kot.x, kot.y)
@@ -99,7 +105,7 @@ end
 local function prosto(x, y)
 	local dx, dy = x - kot.x, y - kot.y
 	local n = math.ceil(math.sqrt(dx * dx + dy * dy) / .35)
-	for i = 1, n do if G.zajete(kot.x + dx * i / n, kot.y + dy * i / n) then return false end end
+	for i = 1, n do if G.zajete(kot.x + dx * i / n, kot.y + dy * i / n, kot.przez) then return false end end
 	return true
 end
 local ide = nil

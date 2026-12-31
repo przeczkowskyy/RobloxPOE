@@ -6,4 +6,5 @@ t(){ EKR=667,375 DOT=1 TOP=110,0,667,58 MIEJSCE=zaulek python -B testy/walka.py 
 export -f k t
 python -B testy/obok.py testy/szanse.luau 2>&1 | grep -v ContentId
 printf '%s\n' "k okna_1" "t okna_1" "k okna_2" "t okna_2" "k okna_3" "t okna_3" "k okna_4" "t okna_4" "k malpa_1" "t malpa_2" "k kartony_zakupy" "t kartony_zakupy" \
- "k kartony_karty" "k zadania_1" "k zadania_2" "k zadania_lista" "k ciagi" "k podroz" "k pasek proba" | xargs -d '\n' -P "${NARAZ:-1}" -I{} bash -c '{}'
+ "k kartony_karty" "k zadania_1" "k zadania_2" "k zadania_lista" "k ciagi" "k podroz" "k pasek proba" \
+ "k dziadek" "k drabina" "k malpa_las" "k skoki" "t skoki" "k poziom" "t poziom" "k bronie_1 proba" "k bronie_2 proba" "k bazy" "t bazy" "k obrazenia" "t obrazenia" "k strzaly proba" "k krew proba" "k dwa_koty proba" | xargs -d '\n' -P "${NARAZ:-1}" -I{} bash -c '{}'

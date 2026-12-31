@@ -8,7 +8,8 @@ local Um = require(script.Parent.Umiejetnosci)
 local Zn, M = require(script.Parent.Znaki), require(script.Parent.Modele)
 local St = require(script.Parent.Stany)
 local Ks, Sk = require(script.Parent.Ksiegi), require(script.Parent.Sklep)
-local OKN = { skryt = require(script.Parent.Skrytka), targ = require(script.Parent.Targ), mapa = require(script.Parent.Mapa), quest = require(script.Parent.Questy) } -- okna z własnych modułów: skrytka, sklepy, mapa krain, zadania
+local Pk = require(script.Parent.Pokaz)
+local OKN = { skryt = require(script.Parent.Skrytka), targ = require(script.Parent.Targ), osci = require(script.Parent.Osci), mapa = require(script.Parent.Mapa), quest = require(script.Parent.Questy), ust = require(script.Parent.Ustawienia), teren = require(script.Parent.Teren) } -- okna z własnych modułów: skrytka, sklepy, mapa krain, zadania
 local floor, max, min, abs, ceil, sin = math.floor, math.max, math.min, math.abs, math.ceil, math.sin
 local Pa = {}
 local c = O.c
@@ -16,7 +17,7 @@ local INK, PAP = R.INK, R.PAP
 local KREM, KROP, PUSTE, PUSK, SYL = c(PAL.krem), c(PAL.kropka), c(PAL.slot), c(PAL.slotc), c(PAL.sylw)
 local cTXT, cSZ, cZIE, cCZE, cNIE, cZOL = INK, c(PAL.szary), c(PAL.zielc), c(PAL.czerc), c(PAL.niebc), c(PAL.zloto)
 local X = nil -- co daje gra: kot, dzwiek, upusc, napisz, dotyk
-local PAN = { ekw = { a = 0, tab = "rz", str = 1, byla = { rz = 1, ["in"] = 1 } }, postac = { a = 0 }, drzewo = { a = 0, ox = 0, oy = 0, zo = 1 }, um = { a = 0, tab = "miecz" }, tom = { a = 0, tab = "miecz" }, skryt = { a = 0 }, targ = { a = 0 }, mapa = { a = 0 }, quest = { a = 0 } }
+local PAN = { ekw = { a = 0, tab = "rz", str = 1, byla = { rz = 1, ["in"] = 1 } }, postac = { a = 0 }, drzewo = { a = 0, ox = 0, oy = 0, zo = 1 }, um = { a = 0, tab = "miecz" }, tom = { a = 0, tab = "miecz" }, skryt = { a = 0 }, targ = { a = 0 }, osci = { a = 0 }, ust = { a = 0 }, mapa = { a = 0 }, teren = { a = 0 }, quest = { a = 0 } }
 local KOL = { "postac", "ekw", "um", "drzewo" }
 local NRI = { ekw = 1, postac = 2, drzewo = 3, um = 4 }
 local kx, ky = -1, -1
@@ -39,6 +40,8 @@ local ZAL = {
 	amulet = { 5, 0 }, rece = { 5, 1 }, pier1 = { 5, 2 }, pier2 = { 5, 3 }, bron1 = { 1, 0, 4 }, bron2 = { 4, 0, 4 },
 }
 local NAZW = { helm = "Helmet", zbroja = "Chestplate", spodnie = "Pants", buty = "Boots", amulet = "Amulet", rece = "Gloves", pier1 = "Ring", pier2 = "Ring", bron1 = "Weapon", bron2 = "Shield or second sword" }
+-- drugie miejsce na broń zależy od pierwszego: do łuku kołczan, do kostura kula albo księga; w = wzór pustego miejsca
+local DRUGA = { luk = { n = "Quiver", w = "kolczan" }, rozdzka = { n = "Focus or shield", w = "fokus" } }
 local WZOR = { bron1 = "miecz", bron2 = "tarczad", pier1 = "pierr", pier2 = "pierr", helm = "helms", amulet = "amur", rece = "reces", zbroja = "zbrojas", spodnie = "spodnies", buty = "butys" }
 local STAT = { "hp", "os", "mp", "atk", "czar", "elem", "tempo", "kryt", "krytm", "armor", "eres", "nakl", "blok", "unik", "szyb", "hpr", "mpr", "luck", "krad", "kolc", "umd", "odn", "podp", "roz", "por", "zl", "prz", "prza" }
 local uklad = ""
@@ -56,7 +59,7 @@ local gora = 0
 local function rozloz(g)
 	local wyb = PAN.ekw.wyb
 	local dod = table.concat(Po.S.ch, " ")
-	local k = `{O.FW} {O.FH} {g} {PAN.ekw.tab} {PAN.ekw.str} {wyb and wyb.nr} {wyb and wyb.str} {dod} {Po.otw.rz}{Po.otw["in"]} {Ks.klucz()} {OKN.skryt.klucz()} {OKN.targ.klucz()} {OKN.mapa.klucz()}`
+	local k = `{O.FW} {O.FH} {g} {PAN.ekw.tab} {PAN.ekw.str} {wyb and wyb.nr} {wyb and wyb.str} {dod} {Po.otw.rz}{Po.otw["in"]} {Ks.klucz()} {OKN.skryt.klucz()} {OKN.targ.klucz()} {OKN.osci.klucz()} {OKN.mapa.klucz()} {OKN.ust.klucz()} {OKN.teren.klucz()}`
 	if k == uklad then return end
 	uklad = k gora = g
 	-- ekwipunek: na wysokim ekranie jedno pod drugim, na telefonie obok siebie
@@ -86,11 +89,11 @@ local function rozloz(g)
 		for i = 1, Po.STR do table.insert(p.st, { typ = zam and "zam" or p.tab == "rz" and "pl" or "in", id = (p.str - 1) * Po.STR + i, x = p.bx + (i - 1) % 6 * KR, y = p.by + (i - 1) // 6 * KR, w = S, h = S }) end
 	end
 	-- pasek stron: strzałki po bokach, w środku numery
-	if not wyb or not wyb.cel and #wyb.lista > Po.STR then
+	if not wyb and Po.STRONY[p.tab] > 1 or wyb and not wyb.cel and #wyb.lista > Po.STR then
 		table.insert(p.st, { typ = "strz", id = -1, x = p.bx, y = p.by - 27, w = S, h = 23 })
 		table.insert(p.st, { typ = "strz", id = 1, x = p.bx + 5 * KR, y = p.by - 27, w = S, h = 23 })
 	end
-	if not wyb then
+	if not wyb and Po.STRONY[p.tab] > 1 then
 		local n = Po.STRONY[p.tab]
 		local w = (4 * KR - 5 - 2 * (n - 1)) // n
 		for i = 1, n do table.insert(p.st, { typ = "nrs", id = i, x = p.bx + KR + 1 + (i - 1) * (w + 2), y = p.by - 27, w = w, h = 23 }) end
@@ -133,8 +136,12 @@ local function skonczNawijanie()
 	local w = { l = l }
 	if q.kr == "wlo" then
 		local b = Rz.ulepsz(it) rz = Rz.JAK[it.jak]
-		w.t = it.jak > byl and rz.n:upper() .. "!" or b[2] >= Rz.ZAK[b[1]][2] and "MAX ROLL!" or nil
+		w.t = it.jak > byl and rz.n:upper() .. "!" or b[2] >= Rz.zakres(it.d, b[1])[2] and "MAX ROLL!" or nil
 		w.k = it.jak > byl and c(rz.c) or cZOL
+		linia(b)
+	elseif q.kr == "styl" then
+		local b = Rz.styl(it, q.wd) rz = Rz.JAK[it.jak]
+		w.t, w.k = it.jak > byl and rz.n:upper() .. "!" or b[2] >= Rz.zakres(it.d, b[1])[2] and "MAX ROLL!" or nil, it.jak > byl and c(rz.c) or cZOL
 		linia(b)
 	elseif q.kr == "tecza" then w.t, w.tecza = "RAINBOW!", true linia(Rz.tecza(it))
 	elseif q.kr == "igla" then
@@ -166,6 +173,7 @@ function Pa.przelacz(n)
 	-- otwarta księga najpierw się zamyka; póki kotek się uczy, okna czekają
 	if Ks.zajety() then Ks.zamknij() if Ks.zajety() then return end end
 	local p = PAN[n]
+	if n == "teren" and not p.otw and not OKN.teren.wolno() then X.dzwiek("nie") return end
 	skonczNawijanie()
 	nawij, wlocz, PAN.ekw.wyb = nil, nil, nil
 	p.otw = not p.otw
@@ -173,10 +181,10 @@ function Pa.przelacz(n)
 	ciag, wybrany = nil, nil
 	if n == "um" and p.otw then p.tab = Um.bron() or p.tab end
 	if p.otw then for m, q in PAN do if m ~= n and q.otw and nachodza(p, q) then q.otw = false end end
-	elseif n == "ekw" then PAN.skryt.otw, PAN.targ.otw = false, false -- skrytka i sklep bez plecaka na nic się nie przydadzą
+	elseif n == "ekw" then PAN.skryt.otw, PAN.targ.otw, PAN.osci.otw = false, false, false -- skrytka i sklep bez plecaka na nic się nie przydadzą
 	elseif p.zEkw then PAN.ekw.otw = false end
 	p.zEkw = nil
-	X.dzwiek(n == "skryt" and (p.otw and "karton" or "kartonz") or n == "mapa" and "mapa" or n == "quest" and p.otw and "kartka" or p.otw and "otworz" or "zamknij")
+	X.dzwiek(n == "skryt" and (p.otw and "karton" or "kartonz") or (n == "mapa" or n == "teren") and "mapa" or n == "quest" and p.otw and "kartka" or p.otw and "otworz" or "zamknij")
 end
 -- okno otwierane w świecie gry (skrytka, sklep, mapa); obok skrytki i sklepu od razu staje plecak, o ile oba się mieszczą
 function Pa.otworz(n)
@@ -185,9 +193,55 @@ function Pa.otworz(n)
 	if PAN[n].otw then return true end
 	local byl = PAN.ekw.otw
 	Pa.przelacz(n)
-	if (n == "skryt" or n == "targ") and not nachodza(PAN[n], PAN.ekw) then PAN.ekw.otw = true PAN[n].zEkw = not byl end
+	if (n == "skryt" or n == "targ" or n == "osci") and not nachodza(PAN[n], PAN.ekw) then PAN.ekw.otw = true PAN[n].zEkw = not byl end
 	return true
 end
+-- strzałka nauki: miejsce, w które trzeba teraz kliknąć; co = "zaloz" (it = rzecz), "wlo", "tom" (it = numer tomu), "klasa" albo "punkt" (it = heks); trzeci wynik: strzałka pokazuje w górę
+local GDZ = { zaloz = { "ekw", 2 }, wlo = { "ekw", 2 }, tom = { "um", 3 }, klasa = { "drzewo", 4 }, punkt = { "drzewo", 4 } }
+function Pa.wskaz(co, it)
+	if nawij then return nil end
+	local function przy(p, s) return p.x + s.x + s.w // 2, p.y + s.y + 4, false end
+	if Ks.zajety() then
+		local p = PAN.tom
+		if not p.otw or p.a < .9 then return nil end
+		local w, lv = Ks.wybrana()
+		for _, s in p.st do
+			if w then if s.typ == "ok" then return przy(p, s) end
+			elseif s.typ == "uk" then local id = Ks.umie(s) local k = Um.co(id, lv) if not Um.L[id].pas and (k == "nowa" or k == "ulepsz") then return przy(p, s) end end
+		end
+		return nil
+	end
+	local n = GDZ[co][1]
+	local p = PAN[n]
+	if not p.otw then local x, y = Pa.przycisk(GDZ[co][2]) return x + O.ikonaW // 2, y + O.ikonaH + 6, true end
+	if p.a < .9 then return nil end
+	local function znajdz(typ, id) for _, s in p.st do if s.typ == typ and (id == nil or s.id == id) then return s end end return nil end
+	local s = nil
+	if co == "zaloz" then
+		local nr = table.find(Po.plecak, it)
+		for i = 1, Po.ILE do if Po.plecak[i] == it then nr = i break end end
+		if not nr then return nil end
+		if p.tab ~= "rz" then s = znajdz("zakl", "rz") elseif p.str ~= (nr - 1) // Po.STR + 1 then s = znajdz("nrs", (nr - 1) // Po.STR + 1) else s = znajdz("pl", nr) end
+	elseif co == "wlo" then
+		local w = p.wyb
+		if w and w.co then
+			for _, m in { "helm", "bron1", "zbroja", "spodnie", "buty", "rece" } do local q = Po.eq[m] if q and Rz.moze(q, w.co) then s = znajdz("eq", m) break end end
+			s = s or znajdz("pl", w.lista[1])
+		elseif p.tab ~= "in" then s = znajdz("zakl", "in")
+		else for i = 1, Po.STR do local q = Po.inne[i] if q and q.d.wlo then s = znajdz("in", i) break end end end
+	elseif co == "tom" then
+		local x, y = Ks.wsk()
+		if x then return x, y, false end
+		s = znajdz("tom", it)
+	elseif it and p.wz[it] then
+		local x, y = naMapie(p, p.wz[it])
+		return math.clamp(x, p.x + 30, p.x + p.w - 30), math.clamp(y - p.wz[it].ro + 2, p.y + 70, p.y + p.h - 30), false
+	end
+	if s then return przy(p, s) end
+	return nil
+end
+-- mapa drzewka staje tak, żeby wskazany heks był na środku
+function Pa.naHeks(i) local p = PAN.drzewo if p.wz and p.wz[i] then p.cx, p.cy = p.wz[i].hx, p.wz[i].hy end end
 function Pa.zamknij(n) if PAN[n].otw then Pa.przelacz(n) end end
 function Pa.zamknijWszystko() Ks.menu(nil) for _, p in PAN do p.otw = false p.zEkw = nil end ciag, wybrany, wlocz, nawij, PAN.ekw.wyb = nil, nil, nil, nil, nil end
 -- zmiana zakładki albo strony; bez numeru wraca strona, na której zakładka była ostatnio
@@ -222,6 +276,7 @@ local function naStronach(f)
 	return t
 end
 local function przycisk(i) return O.FW - (5 - i) * O.ikonaW - 6, gora end
+Pa.przycisk = przycisk
 -- ---------- podniesiony łup ----------
 local skok, wpisy, blyski = {}, {}, {} -- podskakujące przyciski, lista ostatnio podniesionych rzeczy, błyski na miejscach w oknie
 local otwiera = 0 -- jak długo plecak ma jeszcze uchyloną klapę
@@ -264,7 +319,7 @@ end
 
 -- co jest pod punktem (piksele obrazu)
 local function pod(x, y)
-	for _, n in { "tom", "drzewo", "quest", "mapa", "targ", "skryt", "um", "ekw", "postac" } do
+	for _, n in { "tom", "ust", "drzewo", "quest", "teren", "mapa", "osci", "targ", "skryt", "um", "ekw", "postac" } do
 		local p = PAN[n]
 		if p.otw and x >= p.x and x < p.x + p.w and y >= p.y and y < p.y + p.h then
 			local X_, Y_ = x - p.x, y - p.y
@@ -283,8 +338,11 @@ local function pod(x, y)
 		end
 	end
 	for i = 1, 4 do local bx, by = przycisk(i) if x >= bx and x < bx + O.ikonaW and y >= by and y < by + O.ikonaH then return "menu", { typ = "menu", id = KOL[i] } end end
+	local ux, uy = OKN.ust.gdziePrzycisk(gora)
+	if x >= ux - 2 and x < ux + OKN.ust.BOK + 2 and y >= uy - 2 and y < uy + OKN.ust.BOK + 2 then return "menu", { typ = "menu", id = "ust" } end
 	local q = OKN.quest.podGuzikiem(x, y)
 	if q then return "quest", q end
+	if OKN.teren.wolno() and require(script.Parent.Minimapa).pod(x, y) then return "menu", { typ = "menu", id = "teren" } end
 	return nil, nil
 end
 function Pa.nad(x, y) return pod(x, y) ~= nil end
@@ -292,7 +350,7 @@ local function rzecz(s) return s and (s.typ == "eq" and Po.eq[s.id] or s.typ == 
 local function brzmi(d) X.dzwiek(d.dmg and "bron" or "zaloz") end
 -- czas animacji (sekundy): kreci = koniec ruchu, zac = skutek, wroc = powrót do Others, napis i koniec = jak długo widać tabliczkę i kartę
 local NAW = {
-	wlo = { kreci = .85, zac = 1.02, wroc = 1.6, napis = 2.7, koniec = 4.6 }, tecza = { kreci = 1.15, zac = 1.35, wroc = 2.2, napis = 3.3, koniec = 5.2 }, chaos = { kreci = 1.35, zac = 1.6, wroc = 2.7, napis = 4, koniec = 5.8 },
+	wlo = { kreci = .85, zac = 1.02, wroc = 1.6, napis = 2.7, koniec = 4.6 }, styl = { kreci = .95, zac = 1.12, wroc = 1.8, napis = 2.9, koniec = 4.8 }, tecza = { kreci = 1.15, zac = 1.35, wroc = 2.2, napis = 3.3, koniec = 5.2 }, chaos = { kreci = 1.35, zac = 1.6, wroc = 2.7, napis = 4, koniec = 5.8 },
 	kosc = { kreci = 1.2, zac = 1.5, wroc = 2.3, napis = 4, koniec = 5.8 }, igla = { kreci = .28, zac = 1.05, wroc = 1.75, napis = 2.8, koniec = 4.6 },
 }
 local function wynik(ok, powod, it)
@@ -329,7 +387,7 @@ local function nawin(w, it, s, nr)
 	skonczNawijanie()
 	Po.zuzyj(w, 1)
 	if w.d.m == "klebek" then OKN.quest.zdarzenie("wlo") end
-	nawij = { it = it, s = s, kr = kr, T = NAW[kr], jak = kr == "igla" and Rz.KOLEJ[nr] or w.d.jak, nr = nr, w = 0, mx = kx, my = ky, wyb = PAN.ekw.wyb, rzut = kr == "kosc" and Rz.oczka() or nil }
+	nawij = { it = it, s = s, kr = kr, T = NAW[kr], jak = kr == "igla" and Rz.KOLEJ[nr] or w.d.jak, wd = w.d, nr = nr, w = 0, mx = kx, my = ky, wyb = PAN.ekw.wyb, rzut = kr == "kosc" and Rz.oczka() or nil }
 	if kr == "kosc" then X.dzwiek("rzut", .8) elseif kr == "igla" then X.dzwiek("rzut", .7, 1.4) else X.dzwiek("nawija") if kr == "chaos" then X.dzwiek("grom", .5, .6) end end
 end
 -- trzy kłębki zwijają się w jeden lepszy: przycisk na górze stosu, gdy jest ich dość
@@ -527,16 +585,19 @@ local TEC = {} -- farby tęczowej włóczki
 for i, k in Rz.TECZA do TEC[i] = R.farba(k) end
 local function ramka(w, h, t, kol, bezX)
 	local tecza = kol == "tecza"
+	local t1, t2 = t:match("^(.-)\n(.+)$") -- drugi wiersz tytułu: wersja broni
+	local g = t2 and 14 or 0
 	local f = R.farba(tecza and PAL.zloto or kol)
 	O.owal(0, 0, w, h, 7, PAP) O.owal(1, 1, w - 2, h - 2, 7, INK)
 	O.owal(3, 3, w - 6, h - 6, 5, function(q, r)
-		if tecza and r < 24 then f = TEC[(q + r) // 22 % 5 + 1] end
-		if r < 24 then return r < 2 and f[1] or (r > 18 and (q + r) % 4 == 0 or r > 21) and f[4] or f[2] end
-		if r < 26 then return INK end
-		if r < 28 then return PAP end
+		if tecza and r < 24 + g then f = TEC[(q + r) // 22 % 5 + 1] end
+		if r < 24 + g then return r < 2 and f[1] or (r > 18 + g and (q + r) % 4 == 0 or r > 21 + g) and f[4] or f[2] end
+		if r < 26 + g then return INK end
+		if r < 28 + g then return PAP end
 		return (q % 6 == 0 and r % 6 == 0 or (q + 3) % 6 == 0 and (r + 3) % 6 == 0) and KROP or KREM
 	end)
-	O.napisSr(t, 12, 15, PAP, 2, true)
+	O.napisSr(t1 or t, 12, 15, PAP, 2, true)
+	if t2 then O.napisSr(t2, 12, 29, PAP, 2, true) end
 	if not bezX then
 		O.owal(w - 27, 5, 21, 20, 3, INK) O.owal(w - 25, 7, 17, 16, 3, c(PAL.czer))
 		O.napisSr("X", w - 16, 15, PAP, 2)
@@ -599,9 +660,10 @@ end
 -- ile = pokaż tylko tyle pierwszych wierszy (karta od razu ma pełną wysokość), bl = ostatni z nich właśnie wskoczył; trzeci wynik to liczba wszystkich wierszy
 local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek, ile, bl)
 	local w = max(176, O.szer(lewy) + O.szer(prawy_ or "") + 40)
-	w = max(w, #tyt * 13 + 26)
+	for l in tyt:gmatch("[^\n]+") do w = max(w, #l * 13 + 26) end
 	for _, q in w_ do if type(q) ~= "string" then w = max(w, q.oczka and 200 + (q.it.tecz and 16 or 0) + (q.it.chaos and 16 or 0) or O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.byla and O.szer(q.byla) + 22 or 0) + (q.z and 45 or 28)) end end
-	local h = 56
+	local g = tyt:find("\n") and 14 or 0 -- tytuł na dwa wiersze przesuwa resztę niżej
+	local h = 56 + g
 	local wr, nw = 17, 0 -- wysokość wiersza; na niskim ekranie długa karta ściska się tak, żeby zmieścić się cała
 	for _, q in w_ do if q == "-" then h += 9 else h += 17 nw += 1 end end
 	if dopisek then h += 16 end
@@ -614,9 +676,9 @@ local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek, ile, 
 	for _, q in w_ do if type(q) ~= "string" then ost += 1 end end
 	O.zPamieci("karta" .. nr, `{klucz}{w}{h}{ile and min(ile, ost)}{bl}`, w, h, x, y, function()
 		ramka(w, h, tyt, kol, true)
-		O.tekst(lewy, 12, 37, cSZ)
-		if prawy_ then O.tekst(prawy_, w - 12, 37, cSZ, 2) end
-		local Y, nr_ = 54, 0
+		O.tekst(lewy, 12, 37 + g, cSZ)
+		if prawy_ then O.tekst(prawy_, w - 12, 37 + g, cSZ, 2) end
+		local Y, nr_ = 54 + g, 0
 		for _, q in w_ do
 			if type(q) ~= "string" then
 				nr_ += 1
@@ -637,11 +699,13 @@ local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek, ile, 
 			O.napisSr(dopisek, w - 10 - (#dopisek * 7 + 4) // 2, h - 12, PAP, 1)
 		end
 	end)
-	return w, h, ost
+	return w, h, ost, x, y
 end
 -- nazwa włóczki zwykłymi literami: "Blue Yarn"
 local function nWlo(i) return (Rz.W["wl" .. i].n:lower():gsub("%f[%a]%a", string.upper)) end
 local OPW = {
+	wso = { "Fire Damage on weapons,", "Fire Resistance on armor" }, wsz = { "Cold Damage on weapons,", "Cold Resistance on armor" }, wsb = { "Lightning Damage on weapons,", "Lightning Resistance on armor" },
+	wsl = { "Luck on any item:", "better loot from every enemy" }, wsw = { "Attack Speed on weapons, Dodge on", "armor, Movement Speed on boots" }, wst = { "More damage on weapons,", "Armor or Health on armor" },
 	wl2 = { "Turns a Common item into Rare", "with its 1st upgrade" }, wl3 = { "Turns a Rare item into Epic,", "adds the 2nd or 3rd upgrade" }, wl4 = { "Turns an Epic item into Legendary,", "adds the 4th or 5th upgrade" },
 	igla = { "Unpicks one upgrade you choose,", "so yarn can roll a new one" }, kosc = { "Throws away all upgrades and rolls", "new ones: the roll is their number.", "A 6 means 5 strong upgrades!" },
 	wlt = { "Adds one extra upgrade", "over the limit, always a strong one.", "Works once per item" },
@@ -649,69 +713,100 @@ local OPW = {
 }
 local CHO = { moc = "Doubled by chaos", mieszanka = "Reshuffled by chaos", pieczec = "Sealed: no more upgrades" }
 -- wiersze ulepszeń: znak, tekst w kolorze statystyki, z prawej przedział albo skąd się wzięło
-local function wierszB(b, skad)
-	local zk = Rz.ZAK[b[1]]
+local function wierszB(d, b, skad)
+	local zk = b[4] and { b[3], b[4] } or Rz.zakres(d, b[1]) -- unikat ma własne przedziały
 	if skad or not zk then return { Rz.opis(b[1], b[2]), b[2] < 0 and cCZE or kolStat(b[1]), skad or "CHAOS", skad == "RAINBOW" and c(PAL.sczar) or c(PAL.schaos), z = b[1] } end
 	local naj = b[2] >= zk[2]
-	return { Rz.opis(b[1], b[2]), kolStat(b[1]), b.x2 and "x2 CHAOS" or naj and "MAX" or `{zk[1]}-{zk[2]}`, b.x2 and c(PAL.schaos) or naj and c(PAL.zlotoc) or cSZ, z = b[1] }
+	-- przy dodawanych obrażeniach: najsłabszy i najmocniejszy przedział, jaki mógł wypaść
+	local zak = `{zk[1]}-{zk[2]}`
+	if Rz.ROZ[b[1]] and not naj then local a, z = Rz.widly(b[1], zk[1]) local e, f = Rz.widly(b[1], zk[2]) zak = `{a}-{z} to {e}-{f}` end
+	return { Rz.opis(b[1], b[2]), kolStat(b[1]), b.x2 and "x2 CHAOS" or (b.styl and "STYLE " or "") .. (naj and "MAX" or zak), b.x2 and c(PAL.schaos) or naj and c(PAL.zlotoc) or cSZ, z = b[1] }
 end
 local function opisRzeczy(it, zalozone, porown, uwaga)
 	local d, w = it.d, { "-" }
 	if d.kr then
 		for _, t in OPW[it.id] do table.insert(w, { t, cTXT }) end
+		if d.kr == "styl" then for _, t in { "You always know what you get.", "Works on any upgrade step,", "up to 2 per item" } do table.insert(w, { t, cSZ }) end end
 		table.insert(w, "-")
 		if uwaga then table.insert(w, uwaga) return w end
 		if PAN.skryt.otw then table.insert(w, { X.dotyk and "Tap again to stash" or "Click to stash", cZIE }) else table.insert(w, { X.dotyk and "Tap again, then tap an item" or "Right click, then click an item", cNIE }) end
 		if d.wlo and d.wlo < 4 then table.insert(w, { `With 3 balls: wind into 1 {nWlo(d.wlo + 1)}`, cSZ }) end
 		return w
 	end
-	if d.cdmg then table.insert(w, { `Spell Damage  {d.cdmg[1]}-{d.cdmg[2]}`, cTXT, z = "czar" }) end
-	if d.dmg then table.insert(w, { `Damage  {d.dmg[1]}-{d.dmg[2]}`, cTXT, z = "atk" }) end
+	if d.typ then
+		-- ile broń naprawdę zadaje: główne obrażenia i każdy żywioł osobno, już z jej ulepszeniami. Gdy coś je zmieniło, widać też liczbę samej bazy
+		local s, b, k = Rz.cios(it), d.cdmg or d.dmg, d.zywk or (d.cdmg and "czar" or "atk")
+		local n = d.zywk and Rz.NAZ[k]:sub(3) or d.cdmg and "Spell Damage" or "Damage"
+		if s.gl[1] == b[1] and s.gl[2] == b[2] then table.insert(w, { `{n}  {b[1]}-{b[2]}`, d.zywk and kolStat(k) or cTXT, z = k })
+		else table.insert(w, { n, d.zywk and kolStat(k) or cTXT, `{s.gl[1]}-{s.gl[2]}`, kolStat(k), byla = `{b[1]}-{b[2]}`, z = k }) end
+		for _, q in s.zy do table.insert(w, { Rz.NAZ[q[1]]:sub(3), kolStat(q[1]), "+" .. (q[2] == q[3] and q[2] or `{q[2]}-{q[3]}`), q[1] == "el" and cTXT or kolStat(q[1]), z = q[1] }) end
+		table.insert(w, { ("Attack Speed  %.1f / sec"):format(s.as), s.as > d.as and kolStat("tempo") or cTXT, z = "tempo" })
+		table.insert(w, { `Damage / sec  {floor(s.ns + .5)}`, cTXT, z = "nakl" })
+	end
+	if not d.typ then for _, q in Rz.plusy(it) do table.insert(w, { Rz.NAZ[q[1]]:sub(2), kolStat(q[1]), `+{q[2]}-{q[3]}`, kolStat(q[1]), z = q[1] }) end end -- pierścień, kołczan: ile dokładają do ciosu
 	if d.armor then table.insert(w, { `Armor  {d.armor}`, cTXT, z = "armor" }) end
 	if d.blok then table.insert(w, { `Blocks  {d.blok}% of damage`, cTXT, z = "blok" }) end
 	for _, b in d.st or {} do table.insert(w, { b[2] > 0 and Rz.podst(b[1], b[2]) or Rz.opis(b[1], b[2]), b[2] > 0 and cTXT or cCZE, z = b[1] }) end
-	-- broń z żywiołem: ile samego żywiołu dokłada do ciosu
-	local zy, z1, z2 = Rz.zywiol(it)
-	if zy then table.insert(w, 3, { `{Rz.NAZ[zy]:sub(3)}  {z1 == z2 and z1 or `{z1}-{z2}`}`, kolStat(zy), z = zy }) end
 	-- prefiks: baza tej odmiany; na wzorze w kartonach zamiast wartości jest przedział
 	if #w == 1 then w[1] = nil end -- biżuteria nie ma nic ponad prefiksem
 	table.insert(w, "-PREFIX")
-	local p = it.pre
-	if p then table.insert(w, { Rz.opis(p[1], p[2]), kolStat(p[1]), p[2] >= p[4] and "MAX" or `{p[3]}-{p[4]}`, p[2] >= p[4] and c(PAL.zlotoc) or cSZ, z = p[1] })
+	local p = it.pre2
+	if p then table.insert(w, { `{Rz.udzial(p[2])}% of damage is {Rz.NAZ[p[1]]:match("%a+")}`, kolStat(p[1]), `{Rz.udzial(p[3])}-{Rz.udzial(p[4])}%`, cSZ, z = p[1] }) end
+	p = it.pre
+	if p then table.insert(w, #w + (it.pre2 and 0 or 1), { Rz.opis(p[1], p[2]), kolStat(p[1]), p[2] >= p[4] and "MAX" or `{p[3]}-{p[4]}`, p[2] >= p[4] and c(PAL.zlotoc) or cSZ, z = p[1] })
 	else table.insert(w, { (Rz.opis(d.pre[1], d.pre[2]):gsub("^%+%d+", `{d.pre[2]}-{d.pre[3]}`)), kolStat(d.pre[1]), z = d.pre[1] }) end
 	table.insert(w, "-SUFFIXES")
 	-- sufiksy: każdy ze swoją ikonką i kolorem, z prawej przedział, z którego losowano wartość
-	for _, b in it.bon do table.insert(w, wierszB(b)) end
-	if it.tecz then table.insert(w, wierszB(it.tecz, "RAINBOW")) end
+	for _, b in it.bon do table.insert(w, wierszB(d, b)) end
+	if it.tecz then table.insert(w, wierszB(d, it.tecz, "RAINBOW")) end
 	if it.chaos then
 		local b = it.chaos.b
-		table.insert(w, b and wierszB(b, it.chaos.t == "klatwa" and "CURSE" or "CHAOS") or { CHO[it.chaos.t], c(PAL.schaos), z = it.chaos.t == "pieczec" and "zamek" or "chaos" })
+		table.insert(w, b and wierszB(d, b, it.chaos.t == "klatwa" and "CURSE" or "CHAOS") or { CHO[it.chaos.t], c(PAL.schaos), z = it.chaos.t == "pieczec" and "zamek" or "chaos" })
 	end
-	table.insert(w, { oczka = #it.bon, it = it })
+	if d.unik then
+		-- moc unikatu: co robi, jego wada i zdanie od autora
+		table.insert(w, "-UNIQUE POWER")
+		for _, t in d.moc do table.insert(w, { t, c(PAL.unikc) }) end
+		for _, t in d.wada or {} do table.insert(w, { t, cCZE }) end
+		if not porown then table.insert(w, { `"{d.smak}"`, cSZ }) end
+	else table.insert(w, { oczka = #it.bon, it = it }) end
+	local za = it.lv ~= nil and it.lv > Po.lvl -- kotek ma za niski poziom
+	if it.lv and it.lv > 1 then table.insert(w, { "REQUIRES LEVEL " .. it.lv, za and cCZE or cSZ, z = za and "zamek" or nil }) end
 	if porown then return w end
 	if uwaga then table.insert(w, "-") table.insert(w, uwaga) return w end
 	local trz = Rz.potrzeba(it)
-	if trz then table.insert(w, { `Next: {nWlo(trz)}`, c(Rz.JAK[trz].pas) }) end
+	if trz then table.insert(w, { `Next: {nWlo(trz)}`, c(Rz.JAK[trz].pas) }) elseif d.unik then table.insert(w, { "Cannot be upgraded", cSZ }) end
+	-- bardzo długa karta na niskim ekranie: najpierw odpadają podpowiedzi, potem całe zakończenie
+	local ciasno = O.FH < 400 and #w or 0
+	if ciasno > 21 then return w end
 	table.insert(w, "-")
-	if d.typ then table.insert(w, { `Uses {d.typ == "miecz" and "sword" or d.typ == "luk" and "bow" or "wand"} skills`, cSZ }) end
-	if d.dwu then table.insert(w, { "Uses both weapon slots", cSZ }) end
-	if d.tarcza then table.insert(w, { X.dotyk and "Hold the shield button to block" or "Hold right mouse to block", cSZ }) end
+	if ciasno < 19 then
+		if d.typ then table.insert(w, { `Uses {d.typ == "miecz" and "sword" or d.typ == "luk" and "bow" or "magic"} skills`, cSZ }) end
+		if d.typ == "luk" then table.insert(w, { "Room for a quiver", cSZ }) elseif d.dwu then table.insert(w, { "Uses both weapon slots", cSZ }) end
+		if d.typ == "rozdzka" then table.insert(w, { "Room for a focus or a shield", cSZ }) end
+		if d.para then table.insert(w, { d.para == "luk" and "Goes with any bow, crossbow or cannon" or "Goes with any staff or wand", cSZ }) end
+		if d.op then table.insert(w, { d.op, cSZ }) end
+		if d.tarcza then table.insert(w, { X.dotyk and "Hold the shield button to block" or "Hold right mouse to block", cSZ }) end
+	end
 	if PAN.skryt.otw and not zalozone then table.insert(w, { X.dotyk and "Tap again to stash" or PAN.skryt.waski and "Click to stash" or "Click to stash, right click to equip", cZIE }) return w end
+	if za and not zalozone then return w end
 	table.insert(w, { zalozone and (X.dotyk and "Tap again to take off" or "Click to take off") or (X.dotyk and "Tap again to equip" or "Click to equip"), cSZ })
+	if ciasno < 19 then table.insert(w, { "Drag it out of the bag to drop it", cSZ }) end
 	return w
 end
 local function kartaRzeczy(nr, it, zal, x, y, porown, uwaga, ile, bl)
-	return karta(nr, `r{it.nr}{zal}{porown}{it.wer}{it.ile}{uwaga and uwaga[1]}{PAN.skryt.otw}`, x, y, Rz.nazwa(it), Rz.JAK[it.jak].pas, it.d.rodz, it.ile and "x" .. it.ile or Rz.JAK[it.jak].n, opisRzeczy(it, zal, porown, uwaga), porown and "EQUIPPED" or nil, ile, bl)
+	return karta(nr, `r{it.nr}{zal}{porown}{it.wer}{it.ile}{uwaga and uwaga[1]}{PAN.skryt.otw}{Po.lvl}`, x, y, Rz.nazwa(it, true), Rz.JAK[it.jak].pas, it.d.rodz, it.ile and "x" .. it.ile or Rz.JAK[it.jak].n, opisRzeczy(it, zal, porown, uwaga), porown and "EQUIPPED" or nil, ile, bl)
 end
 local function szerRzeczy(it, uwaga)
-	local w = max(176, O.szer(it.d.rodz) + O.szer(it.ile and "x99" or Rz.JAK[it.jak].n) + 40, #Rz.nazwa(it) * 13 + 26)
+	local w = max(176, O.szer(it.d.rodz) + O.szer(it.ile and "x99" or Rz.JAK[it.jak].n) + 40)
+	for l in Rz.nazwa(it, true):gmatch("[^\n]+") do w = max(w, #l * 13 + 26) end
 	for _, q in opisRzeczy(it, false, false, uwaga) do if type(q) ~= "string" and not q.oczka then w = max(w, O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.z and 45 or 28)) end end
 	return w
 end
 local function kartaMik(id, x, y)
 	local m = X.mik[id]
 	local hp = id == "hp"
-	local w = { "-", { `Restores {floor(m.moc * (hp and Po.S.spec.mikst and 2 or 1) * 100)}% of your {hp and "health" or "mana"}`, cTXT }, { `Charges  {m.n} / {m.maks}`, cNIE }, { `A charge returns every {m.cd} s`, cSZ }, "-",
+	local w = { "-", { `Restores {floor(m.moc * (hp and Po.S.spec.mikst and 2 or 1) * ((Po.S.moc.glod or Po.S.moc.kiel) and .5 or 1) * 100)}% of your {hp and "health" or "mana"}`, cTXT }, { `Charges  {m.n} / {m.maks}`, cNIE }, { `A charge returns every {m.cd} s`, cSZ }, "-",
 		{ X.dotyk and "Tap again to drink" or `Press {m.kl} or click to drink`, cSZ } }
 	return karta(1, `m{id}{m.n}{m.lv}{Po.wersja}`, x, y, `{hp and "HEALTH" or "MANA"} POTION {OKN.targ.RZYM[m.lv]}`, hp and PAL.czer or PAL.nieb, "Potion", nil, w)
 end
@@ -724,6 +819,7 @@ local function miejsce(s, it)
 	-- tęczowe ulepszenie, chaos albo pieczęć
 	if it.tecz then O.znak("tecza", s.x + 3, s.y + 3) end
 	if it.chaos then O.znak(Rz.pieczec(it) and "zamek" or "chaos", s.x + s.w - 16, s.y + 3) end
+	if (it.lv or 1) > Po.lvl then O.napisSr("LV " .. it.lv, s.x + 4, s.y + s.h - 9, c(PAL.czerj), 1, true) end -- jeszcze nie do założenia
 	if it.ile then O.napisSr(tostring(it.ile), s.x + s.w - (it.ile > 99 and 20 or it.ile > 9 and 15 or 10), s.y + s.h - 11, PAP, 2) end
 end
 -- karta z ceną następnej strony; s = miejsce przycisku "kup"
@@ -755,9 +851,15 @@ local function rysEkw(p)
 		local x, y = p.bx + (6 * KR - 3 - w) // 2, p.by - 27
 		local jas = d.wlo == 4 or d.jak == 6
 		O.owal(x, y, w, 23, 5, INK) O.owal(x + 2, y + 2, w - 4, 19, 3, d.kr == "tecza" and function(q, r) return TEC[(q + r) // 24 % 5 + 1][2] end or jas and f[1] or f[2])
-		local t = wyb.cel and "Pick an upgrade to remove" or d.kr == "wlo" and ({ [2] = "Pick a Common item", [3] = "Pick a Rare or Epic item", [4] = "Pick an Epic or Legendary item" })[d.wlo] or ({ igla = "Pick an item with upgrades", kosc = "Pick an item to roll", tecza = "Pick an item for one more upgrade", chaos = "Pick an item for chaos" })[d.kr]
+		local t = wyb.cel and "Pick an upgrade to remove" or d.kr == "wlo" and ({ [2] = "Pick a Common item", [3] = "Pick a Rare or Epic item", [4] = "Pick an Epic or Legendary item" })[d.wlo] or ({ igla = "Pick an item with upgrades", kosc = "Pick an item to roll", styl = "Pick an item to upgrade", tecza = "Pick an item for one more upgrade", chaos = "Pick an item for chaos" })[d.kr]
 		if d.kr == "tecza" then local s_ = O.szer(t) O.owal(x + (w - s_) // 2 - 6, y + 3, s_ + 12, 17, 3, INK) end
 		O.tekst(t, x + w // 2, y + 7, jas and INK or PAP, 1)
+	end
+	if not wyb and Po.STRONY[p.tab] == 1 then
+		-- jedna strona: zamiast numerów widać, ile miejsc jest zajętych
+		local ile = 0 for i = 1, Po.STR do if Po.plecak[i] then ile += 1 end end
+		local pel = ile >= Po.STR
+		O.napisSr(pel and "BAG FULL" or `{ile} / {Po.STR}`, p.bx + 3 * KR - 1, p.by - 15, c(pel and PAL.czer or PAL.skoraj), 2)
 	end
 	local cs = ciag and ciag.ruch and ciag.s
 	local sa = naStronach(function() return true end)
@@ -779,7 +881,7 @@ local function rysEkw(p)
 			else for i = 0, 6 do O.pkt(sx + s.id * (3 - i), sy - i, 2, 2 * i + 1, INK) end end
 		elseif s.typ == "cel" then okienko(s.x, s.y, s.w, s.h, c(Rz.JAK[wyb.cel.jak].tlo), false, wyb.cel.jak) O.ikonaSr(Rz.ikona(wyb.cel), s.x + S // 2, s.y + S // 2)
 		elseif s.typ == "ul" then
-			local e = wierszB(wyb.bon[s.id])
+			local e = wierszB(wyb.cel.d, wyb.bon[s.id])
 			local f = R.farba(Rz.JAK[Rz.KOLEJ[s.id]].ram)
 			O.owal(s.x, s.y, s.w, 28, 5, INK) O.owal(s.x + 2, s.y + 2, s.w - 4, 24, 3, function(q) return q < 5 and f[2] or PAP end)
 			O.znak(e.z, s.x + 12, s.y + 7) tekstK(e[1], s.x + 31, s.y + 9, e[2]) O.tekst(e[3], s.x + s.w - 10, s.y + 9, e[4], 2)
@@ -790,8 +892,8 @@ local function rysEkw(p)
 			if it then miejsce(s, it) else okienko(s.x, s.y, s.w, s.h, nil, true) end
 			if not it and s.typ == "eq" then
 				local b1 = Po.eq.bron1
-				if s.id == "bron2" and b1 and b1.d.dwu then O.ikonaDuch(Rz.ikona(b1, true), sx, sy) -- dwuręczny miecz zajmuje też to miejsce
-				else O.ikonaDuch(Rz.ikona({ id = WZOR[s.id] }, s.h > S), sx, sy) end
+				if s.id == "bron2" and b1 and b1.d.dwu and b1.d.typ == "miecz" then O.ikonaDuch(Rz.ikona(b1, true), sx, sy) -- dwuręczny miecz zajmuje też to miejsce
+				else O.ikonaDuch(Rz.ikona({ id = s.id == "bron2" and b1 and DRUGA[b1.d.typ] and DRUGA[b1.d.typ].w or WZOR[s.id] }, s.h > S), sx, sy) end
 			end
 			if it and zwija(s) then
 				-- przycisk "3 w 1" w kolorze lepszej włóczki
@@ -817,8 +919,8 @@ end
 local st2 = K.nowy()
 local kotS, kotW, kotK, kotD = nil, -1, 0, nil
 local function zao(v) return tostring(floor(v + .5)) end
-local CIOSY = { miecz = 3.3, luk = 2.3, rozdzka = 2.6 } -- ciosy na sekundę przy 100% szybkości
-local NOWE = { umd = "Skill Damage", odn = "Cooldown Speed", podp = "Burning Damage", roz = "Shatter Damage", por = "Shock Damage", zl = "Gold Found", prz = "Elem. Penetration", prza = "Armor Penetration" }
+local CIOSY = Rz.CIOSY
+local NOWE = { umd = "Skill Damage", odn = "Cooldown Speed", podp = "Burning Damage", roz = "Shatter Damage", por = "Shock Damage", zl = "Gold Found", prz = "Elem. Penetration", prza = "Armor Penetration", krwaw = "Bleed Chance", kryc = "Spell Crit Chance", slam = "Ground Slam", wybt = "Shot Explosion" }
 local function wartosc(k)
 	local s = Po.S
 	if k == "hp" then return `{ceil(X.kot.hp)} / {zao(s.mhp)}`, "Health"
@@ -847,9 +949,9 @@ local function wartosc(k)
 	else return s.mpr .. " / sec", "Mana Regen" end
 end
 local ZYWK = { { "ogien", PAL.sogien }, { "zimno", PAL.szimno }, { "blysk", PAL.sblysk } }
-local KOLS = { umd = PAL.sumd, odn = PAL.sodn, podp = PAL.ogien, roz = PAL.zimnoc, por = PAL.blyskc, zl = PAL.zlotoc, prz = PAL.sprz, prza = PAL.sprza, nakl = PAL.snakl, chaos = PAL.chaosc, wyb = PAL.chaosc, krad = PAL.chaosc, kolc = PAL.chaosc, cud = PAL.chaosc, os = PAL.oslona, elem = PAL.ogien, eres = PAL.zimno, unik = PAL.ziel, luck = PAL.zlotoc, hp = PAL.czer, atk = PAL.czer, hpr = PAL.czer, kryt = PAL.ziel, krytm = PAL.ziel, tempo = PAL.ziel, szyb = PAL.ziel, mp = PAL.nieb, czar = PAL.nieb, armor = PAL.nieb, blok = PAL.nieb, mpr = PAL.nieb }
+local KOLS = { krwaw = PAL.czer, kryc = PAL.skryc, slam = PAL.sslam, wybt = PAL.swybt, umd = PAL.sumd, odn = PAL.sodn, podp = PAL.ogien, roz = PAL.zimnoc, por = PAL.blyskc, zl = PAL.zlotoc, prz = PAL.sprz, prza = PAL.sprza, nakl = PAL.snakl, chaos = PAL.chaosc, wyb = PAL.chaosc, krad = PAL.chaosc, kolc = PAL.chaosc, cud = PAL.chaosc, os = PAL.oslona, elem = PAL.ogien, eres = PAL.zimno, unik = PAL.ziel, luck = PAL.zlotoc, hp = PAL.czer, atk = PAL.czer, hpr = PAL.czer, kryt = PAL.ziel, krytm = PAL.ziel, tempo = PAL.ziel, szyb = PAL.ziel, mp = PAL.nieb, czar = PAL.nieb, armor = PAL.nieb, blok = PAL.nieb, mpr = PAL.nieb }
 local KROT = { elem = { "Elem. Damage", "Elem. Dmg" }, eres = { "Elem. Resistance", "Elem. Res." }, nakl = { "Buildup" }, atk = { "Attack Dmg" }, tempo = { "Atk. Speed" }, szyb = { "Move Speed" }, odn = { "Cooldowns" }, podp = { "Burning Dmg" }, roz = { "Shatter Dmg" }, prz = { "Elem. Pen." }, prza = { "Armor Pen." }, os = { "Shield" } }
-local function zyw3(k, i) local z = ZYWK[i][1] return tostring(k == "nakl" and 100 + Po.S.nak[z] or (k == "elem" and Po.S.el or Po.S.res)[z]) end
+local function zyw3(k, i) local z = ZYWK[i][1] return tostring(k == "nakl" and 100 + Po.S.nak[z] or k == "elem" and floor(Po.S.el[z] + Po.S.wz[z] + .5) or Po.S.res[z]) end
 local function rysPostac(p)
 	ramka(p.w, p.h, "CHARACTER", PAL.oknop)
 	okienko(10, 36, 84, 78, c(PAL.trawa), false)
@@ -859,6 +961,7 @@ local function rysPostac(p)
 	O.tekst(`EXP {floor(kt.exp)} / {X.potrzeba()}`, 106, 61, cTXT)
 	O.tekst(`Gold {kt.zl}`, 106, 78, cTXT)
 	O.tekst(`Skill points {Po.punkty}`, 106, 95, Po.punkty > 0 and cZIE or cTXT)
+	O.tekst(X.dotyk and "Tap a stat to see what it does" or "Point at a stat to see what it does", p.w - 14, 95, cSZ, 2)
 	for _, s in p.st do
 		if s.typ == "stat" then
 			local k, y = s.id, s.y
@@ -885,12 +988,12 @@ local function rysPostac(p)
 	end
 end
 local OPIS = {
-	hp = "Damage you can take", os = "Takes hits before your health", mp = "Used by skills and rolling", atk = "Damage of swords and bows", czar = "Damage of wands",
+	hp = "Damage you can take", os = "Takes hits before your health", mp = "Used by skills and rolling", atk = "Damage of swords and bows", czar = "Damage of staffs and wands", krwaw = "Hits open wounds that bleed for 4 s", kryc = "Added to crits when you hold a staff", slam = "Damage around the place you hit", wybt = "Damage around the enemy you hit",
 	nakl = "How fast hits stack effects",
 	prz = "Ignores this much of enemy resistance", prza = "Ignores this much of enemy armor",
 	umd = "Damage of all skills", odn = "Skills are ready sooner", podp = "Damage of burning enemies", roz = "Damage of breaking frozen enemies", por = "Damage of electric shock", zl = "More gold from enemies",
 	chaos = "Extra damage of every hit", wyb = "Slain enemies explode", krad = "Damage that heals you", kolc = "Damage to those who hit you", cud = "Chance to survive a deadly hit",
-	elem = "Extra damage of every hit", eres = "Lowers elemental damage taken", unik = "Chance to avoid a hit", luck = "Better items drop more often", kryt = "Chance for a strong hit", krytm = "Damage of a strong hit",
+	elem = "Extra damage of every hit", eres = "Lowers elemental damage taken", unik = "Chance that a hit misses you", luck = "Better items drop more often", kryt = "Chance for a strong hit", krytm = "Damage of a strong hit",
 	tempo = "How fast you attack", armor = "Lowers damage taken", blok = "Damage stopped by the shield", szyb = "How fast you run", hpr = "Health healed over time", mpr = "Mana gained over time",
 }
 local BAZA = { hp = { 100, 10 }, mp = { 60, 4 }, kryt = { 10 }, krytm = { 200 }, tempo = { 100 }, szyb = { 100 }, mpr = { 4 }, atk = { nil, 8 }, czar = { nil, 8 }, unik = { 5 } }
@@ -901,14 +1004,14 @@ local function kartaStat(k, x, y)
 		local w, b = { "-" }, St.BAZA
 		for i, q in { "Ignite", "Freeze", "Shock" } do local e = ZYWK[i] table.insert(w, { `{q}  {100 + Po.S.nak[e[1]]}%`, c(e[2]), z = "n" .. e[1] }) end
 		local m = Po.S.spec.zywiolak and .8 or 1
-		for _, t in { "-", "Base 100%: a hit adds 1 stack,", "a skill adds 2 stacks", "-", `Burning holds up to {b.stosy()} stacks`, "Stacks needed to freeze or shock:", `Bunny {ceil(b.prog.krolik * m)}   Golem {b.prog.golem * m}   Big golem {b.prog.duzy * m}` } do table.insert(w, t == "-" and t or { t, cTXT }) end
+		for _, t in { "-", "Base 100%: a hit adds 1 stack,", "a skill adds 2 stacks", "-", `Burning holds up to {b.stosy()} stacks`, "Stacks needed to freeze or shock:", `Small {ceil(6 * m)}   Brute {ceil(10 * m)}   Boss {ceil(20 * m)}+` } do table.insert(w, t == "-" and t or { t, cTXT }) end
 		return karta(1, `s{k}{Po.wersja}`, x, y, n:upper(), KOLS[k], OPIS[k], nil, w)
 	end
 	if k == "elem" or k == "eres" then
 		local w = { "-" }
 		for _, q in ZYWK do
 			local z = Um.ZYW[q[1]]
-			local v = (k == "elem" and Po.S.ez or Po.S.res)[q[1]]
+			local v = k == "elem" and floor(Po.S.ez[q[1]] + Po.S.wz[q[1]] + .5) or Po.S.res[q[1]]
 			table.insert(w, { `{z.n} {k == "elem" and "Damage" or "Resistance"}  {k == "elem" and "+" or ""}{v}%`, c(q[2]), z = (k == "elem" and "" or "r") .. q[1] })
 		end
 		if k == "elem" and Po.S.ell > 0 then table.insert(w, { `Random element  +{Po.S.ell}%`, kolStat("el"), z = "el" }) end
@@ -920,12 +1023,18 @@ local function kartaStat(k, x, y)
 	local w, b, z = { "-" }, BAZA[k] or {}, Po.zr[k]
 	local pr = Rz.NAZ[k]:sub(1, 1) == "%" and "%" or ""
 	if b[1] then table.insert(w, { `Base  {b[1]}{pr}`, cTXT }) end
-	if k == "czar" then local q = Po.eq.bron1 q = q and q.d.cdmg table.insert(w, { q and `Wand  {q[1]}-{q[2]}` or "No wand  6-9", cTXT }) end
+	if k == "czar" then local q = Po.eq.bron1 q = q and Rz.sila(q, "cdmg") table.insert(w, { q and `Staff  {q[1]}-{q[2]}` or "No staff  6-9", cTXT }) end
 	if k == "os" then table.insert(w, { "Comes from armor and the skill tree", cSZ }) table.insert(w, { "Returns after 3 s without a hit", cSZ }) end
-	if k == "atk" then table.insert(w, { Po.eq.bron1 and `Weapon  {Po.eq.bron1.d.dmg[1]}-{Po.eq.bron1.d.dmg[2]}` or "Bare paws  4-6", cTXT }) end
+	if k == "atk" then local q = Po.eq.bron1 and Rz.sila(Po.eq.bron1, "dmg") table.insert(w, { q and `Weapon  {q[1]}-{q[2]}` or "Bare paws  4-6", cTXT }) end
 	if b[2] and Po.lvl > 1 then table.insert(w, { `Level  +{b[2] * (Po.lvl - 1)}{pr}`, cTXT }) end
+	if k == "kryt" and Po.S.kryc ~= 0 and Po.S.typ == "rozdzka" then table.insert(w, { `Spells  +{Po.S.kryc}{pr}`, kolStat("kryc") }) end
+	local plus = Po.zr[k .. "p"] -- pierścienie i kołczany z "+3 Attack Damage"
+	if plus and plus.rzeczy ~= 0 then table.insert(w, { `Items  +{plus.od}-{plus.do_} damage`, cZIE }) end
 	if z.rzeczy ~= 0 then table.insert(w, { `Items  {z.rzeczy > 0 and "+" or ""}{z.rzeczy}{pr}`, z.rzeczy > 0 and cZIE or cCZE }) end
 	if z.drzewo ~= 0 then table.insert(w, { `Skills  +{z.drzewo}{pr}`, cNIE }) end
+	-- przykład na liczbach: sama nazwa nic nie mówi komuś, kto gra pierwszy raz
+	local prz = k == "unik" and `Now: about {floor(Po.S.unik / 10 + .5)} of 10 hits miss you` or k == "kryt" and `Now: about {floor(Po.S.kryt / 10 + .5)} of 10 hits are strong` or nil
+	if prz then table.insert(w, { prz, cSZ }) end
 	if #w == 1 then table.insert(w, { (NOWE[k] or k == "krad" or k == "kolc") and "Get it in the skill tree" or "Nothing here yet", cSZ }) end
 	karta(1, `s{k}{Po.wersja}{Po.lvl}`, x, y, n:upper(), KOLS[k], OPIS[k], nil, w)
 end
@@ -1300,6 +1409,17 @@ local function rysDrzewo(p, px, py, czas, dt)
 				if x < x1 and y < y1 and x + s.w > x0 and y + s.h > y0 then O.platW(s, x, y, x0, y0, x1, y1) end
 			end
 		end
+		-- podpowiedź dla tych, którzy nie wiedzą, dokąd iść: następny heks w stronę najbliższej dużej zdolności
+		local pol = Po.polec()
+		local w = pol and p.wz[pol]
+		if w and not (droga and pol == cel) then
+			local x, y = sx + w.hx, sy + w.hy - w.ro - 8 - floor(abs(sin(czas * 4)) * 6)
+			if wOknie(x, y - 24, 26) then
+				for q = 0, 1 do local kk, o = q == 0 and INK or cZOL, 2 - 2 * q for i = 0, 6 do O.pkt(x - 6 + i - o, y - 7 + i, 13 - 2 * i + 2 * o, 1 + o, kk) end end
+				local sz = O.dlN("GOOD PICK", 1) + 10
+				O.owal(x - sz // 2, y - 24, sz, 15, 3, INK) O.napisSr("GOOD PICK", x, y - 17, cZOL, 1)
+			end
+		end
 	end
 	-- górny pasek: punkty, klasa, reset; na dole przybliżenie i podpowiedź
 	O.zPamieci("dgora", `{Po.punkty} {p.w} {Po.klasa} {X.dotyk}`, p.vw, 40, x0, y0, function()
@@ -1380,7 +1500,7 @@ function Pa.glowa(k)
 	return GL[k]
 end
 local cSPE = c(PAL.szl)
-local ZBR = { miecz = "With a sword:", luk = "With a bow:", rozdzka = "With a wand:" }
+local ZBR = { miecz = "With a sword:", luk = "With a bow:", rozdzka = "With a staff:" }
 local function kartaWezla(i, x, y, tylko)
 	local e = Po.WEZ[i]
 	local w = { "-" }
@@ -1440,7 +1560,7 @@ local function swiec(e, it, czas)
 		return
 	end
 	for _, q in e.st do
-		if q.typ == "eq" and Po.pasuje(it.d, q.id) and not (it.d.tarcza and q.id == "bron1") then
+		if q.typ == "eq" and Po.pasuje(it.d, q.id) and not ((it.d.tarcza or it.d.para) and q.id == "bron1") then
 			local x, y = e.x + q.x, e.y + q.y
 			O.obrys(x - 4, y - 4, q.w + 8, q.h + 8, 1, INK) O.obrys(x - 3, y - 3, q.w + 6, q.h + 6, 4, k) O.obrys(x + 1, y + 1, q.w - 2, q.h - 2, 2, INK)
 			O.wz(x + 3, y + 3, q.w - 6, q.h - 6, function(a, b) return (a + b) % 4 == 0 and cZOL or nil end)
@@ -1507,11 +1627,12 @@ local function iskry(x, y, w, h, t, f, n)
 end
 local function mieciutko(e) e = math.clamp(e, 0, 1) return e * e * (3 - 2 * e) end
 local ANI = {}
-function ANI.wlo(q, x, y, w, h, t, f)
+function ANI.wlo(q, x, y, w, h, t, f) -- tak samo zwija się włóczka stylu, tylko w swoim kolorze
 	local T = q.T
 	if t < 0 then zwoje(q, x, y, w, h, mieciutko(q.w / T.kreci), max(0, (q.w - T.kreci) / (T.zac - T.kreci)), f, 0, 10)
 	elseif not q.po then iskry(x, y, w, h, t, f, 16) end
 end
+ANI.styl = ANI.wlo
 -- tęcza: barwy płyną po nitce, a po zaciśnięciu rozchodzi się pięć kolorowych fal i sypią się gwiazdki
 function ANI.tecza(q, x, y, w, h, t, f)
 	local T = q.T
@@ -1715,7 +1836,7 @@ local function rysNapis(p)
 	end
 end
 
-local UZY = { wlo = "Click to add a random upgrade", igla = "Click to choose an upgrade", kosc = "Click to roll the dice", tecza = "Click to add an extra upgrade", chaos = "Click to unleash chaos" }
+local UZY = { wlo = "Click to add a random upgrade", styl = "Click to add this upgrade", igla = "Click to choose an upgrade", kosc = "Click to roll the dice", tecza = "Click to add an extra upgrade", chaos = "Click to unleash chaos" }
 -- ---------- całość ----------
 local KLA = { "C", "TAB", "B", "K" }
 -- krótki komunikat: odmowa przy kursorze, dobra wiadomość nad oknem
@@ -1745,6 +1866,7 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 	end
 	-- przyciski w prawym górnym rogu
 	otwiera = max(0, otwiera - dt)
+	do local ux, uy = OKN.ust.gdziePrzycisk(gora) OKN.ust.przycisk(gora, PAN.ust.otw, jestMysz and kx >= ux and kx < ux + OKN.ust.BOK and ky >= uy and ky < uy + OKN.ust.BOK) end
 	for i, n in KOL do
 		local bx, by = przycisk(i)
 		local otw = PAN[n].otw
@@ -1788,14 +1910,14 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 	end
 	-- kotek na podglądzie jest żywy i nosi to samo co w grze
 	if PAN.postac.a > 0 or PAN.ekw.a > 0 or Pa.cokolwiek() then
-		K.krok(st2, dt, { v = 0, skret = 0, przysp = 0, glowa = math.sin(czas * .7) * 20, dlugi = Po.S.dlugi, mruga = czas % 3.4 < .13 })
+		K.krok(st2, dt, { v = 0, skret = 0, przysp = 0, glowa = math.sin(czas * .7) * 20, dlugi = Po.S.dlugi, trz = Po.S.trz, mruga = czas % 3.4 < .13 })
 		kotK += 1
 		if not kotS or kotW ~= Po.wersja or kotK > 5 then
 			kotK, kotW = 0, Po.wersja
 			kotS, kotD = K.rysuj(st2, 30, Po.wyglad, 1.12), K.rysuj(st2, 38, Po.wyglad, 1.62)
 		end
 	end
-	for _, n in { "postac", "ekw", "um", "drzewo", "skryt", "targ", "mapa", "quest", "tom" } do
+	for _, n in { "postac", "ekw", "um", "drzewo", "skryt", "targ", "osci", "mapa", "teren", "quest", "ust", "tom" } do
 		local p = PAN[n]
 		p.a = math.clamp(p.a + (p.otw and dt or -dt) / (n == "tom" and .32 or .16), 0, 1)
 		if not p.otw and OKN[n] and OKN[n].zamk then OKN[n].zamk() end
@@ -1914,8 +2036,10 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 			if s.typ == "pl" and it and not ciag then swiec(p, it, czas) end
 			if s.typ == "eq" and not it and not ciag then
 				-- puste miejsce: nazwa i podświetlone rzeczy z plecaka, które tu pasują
-				O.tabliczka(NAZW[s.id], PAP, min(p.x + s.x + s.w // 2, O.FW - O.szer(NAZW[s.id]) // 2 - 10), p.y + s.y - 22)
-				local function pas(w) return Po.pasuje(w.d, s.id) and not (w.d.dwu and s.id == "bron2") end
+				local b1 = s.id == "bron2" and Po.eq.bron1
+				local n = b1 and DRUGA[b1.d.typ] and DRUGA[b1.d.typ].n or NAZW[s.id]
+				O.tabliczka(n, PAP, min(p.x + s.x + s.w // 2, O.FW - O.szer(n) // 2 - 10), p.y + s.y - 22)
+				local function pas(w) return Po.pasuje(w.d, s.id) and (s.id ~= "bron2" or not w.d.dwu and (not b1 or Rz.razem(b1.d, w.d))) and not (s.id == "bron1" and not w.d.typ) end
 				swiecStrony(pas, czas, cZOL, c(PAL.zlotoc))
 				for _, q in p.st do local w = q.typ == "pl" and Po.plecak[q.id] if w and pas(w) then O.obrys(p.x + q.x, p.y + q.y, q.w, q.h, 3, czas % .5 < .25 and cZOL or c(PAL.zlotoc)) end end
 			end
@@ -1966,7 +2090,14 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 			O.zPamieci("obwodka", tostring(r), 2 * r + 4, 2 * r + 4, hx - r - 2, hy - r - 2, function() heks(r + 2, r + 2, r, { { 2, PAP } }, function() return nil end) end, oknoMapy(p, p.x, p.y))
 			-- karta stoi obok heksu, po stronie, gdzie jest więcej miejsca
 			local w = kartaWezla(s.id, 0, 0, true)
-			kartaWezla(s.id, hx > O.FW / 2 and hx - r - w - 8 or hx + r + 8, hy - 40)
+			-- nad kartą filmik, który pokazuje, co heks robi
+			local e = Po.WEZ[s.id]
+			local film = Pk.ma(e)
+			local kw, _, _, kX, kY = kartaWezla(s.id, hx > O.FW / 2 and hx - r - w - 8 or hx + r + 8, film and max(Pk.H + 4, hy - 40) or hy - 40)
+			if film then
+				if kY >= Pk.H + 3 then Pk.rysuj(e, kX, kY - Pk.H - 2, kw, dt)
+				else Pk.rysuj(e, kX > kw + 6 and kX - kw - 3 or min(O.FW - kw - 2, kX + kw + 3), 2, kw, dt) end
+			end
 		end
 	end
 	if wlocz then
@@ -2006,8 +2137,9 @@ function Pa.start(x)
 	Ks.miejscePaska = function(i) return Pa.bx + (i - 1) * Pa.od + 27, Pa.by + 27 end
 	local ulozone = function() uklad = "" rozloz(gora) end
 	for _, m in OKN do
-		m.start({ X = x, PAN = PAN, ramka = ramka, okienko = okienko, karta = karta, kartaRzeczy = kartaRzeczy, szerRzeczy = szerRzeczy, nie = nie, dobrze = function(t, p) dobrze(t, p or PAN.targ) end, wpadlo = Pa.wpadlo, odznacz = function() wybrany = nil end, zaznacz = function(s) wybrany = s end, ulozone = ulozone,
-			mignij = function(p, s) table.insert(blyski, { p = p, s = s, w = 0, k = cZOL }) end, miejsce = miejsce, rzecz = rzecz, strona = strona, kartaKupna = kartaKupna, glowa = Pa.glowa })
+		Pa.H = { X = x, PAN = PAN, ramka = ramka, okienko = okienko, karta = karta, kartaRzeczy = kartaRzeczy, szerRzeczy = szerRzeczy, nie = nie, dobrze = function(t, p) dobrze(t, p or PAN.targ) end, wpadlo = Pa.wpadlo, odznacz = function() wybrany = nil end, zaznacz = function(s) wybrany = s end, ulozone = ulozone,
+			mignij = function(p, s) table.insert(blyski, { p = p, s = s, w = 0, k = cZOL }) end, miejsce = miejsce, rzecz = rzecz, strona = strona, kartaKupna = kartaKupna, glowa = Pa.glowa, kolStat = kolStat }
+		m.start(Pa.H)
 	end
 	Ks.start({ X = x, PAN = PAN, ramka = ramka, okienko = okienko, karta = karta, kreska = kreska, blad = function(t) blad = { t = t, w = 0 } end, ulozone = ulozone })
 end

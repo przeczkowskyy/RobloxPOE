@@ -128,10 +128,11 @@ function M.kulka(kie, f, q)
 	return R.duszek(o, { prog = .5, hatch = true, sq = q == 2 and .84 or q == 3 and 1.1 or 1 })
 end
 -- ---------- pociski i skutki czarów ----------
-function M.strzala(rot, el, pion)
+-- co = "belt" (kusza) albo "kulad" (armatka) zamiast strzały
+function M.strzala(rot, el, pion, co)
 	local MO = require(script.Parent.Rzeczy).model
 	local o = R.model(rot, 1)
-	MO.strzala(pion and o:at(0, 0, 1, 0, 1, 84) or o:at(0, 0, 1.15), el and PAL[el])
+	MO[co == "igla" and "iglas" or co or "strzala"](pion and o:at(0, 0, 1, 0, 1, 84) or o:at(0, 0, 1.15), el and PAL[el])
 	return R.duszek(o, { prog = .4, cien = not pion })
 end
 -- kula żywiołu: jądro i wirujące płomienie
@@ -217,6 +218,152 @@ local function zKonturem(cialo, w, h, ox, oy, z)
 	end end
 	return s
 end
+-- ---------- pociski kosturów ----------
+-- f = ile klatek, s = klatek na sekundę, kier = patrzy w stronę lotu (inne tylko się kręcą)
+M.CZAR = { lisc = { f = 8, s = 18 }, klejnot = { f = 2, s = 14, kier = true }, iskra = { f = 4, s = 22, kier = true }, plomien = { f = 3, s = 16, kier = true }, sniezka = { f = 4, s = 14 }, lapa = { f = 1, s = 1, kier = true },
+	-- unikaty: patrzące oko, spadająca gwiazda i ryba-duch
+	oko = { f = 4, s = 10, kier = true }, spadajaca = { f = 4, s = 16, kier = true }, rybka = { f = 4, s = 14, kier = true } }
+-- płaski pocisk przodem do kamery, jak gwiazda: f(x, y) daje barwę piksela, x w prawo i y w górę od środka
+local function plaski(r, f)
+	local w, c = 2 * r + 5, {}
+	for y = 0, w - 1 do for x = 0, w - 1 do local k = f(x - r - 2, r + 2 - y) c[y * w + x + 1] = k and R.u32(R.hx(k)) or false end end
+	return zKonturem(c, w, w, r + 2, r + 24, function() return 21 end)
+end
+-- to samo, ale skierowane w stronę lotu: f(u, v), u w bok, v do przodu (kamera spłaszcza ziemię)
+local function skier(rot, r, f)
+	local k = math.rad(rot - 45)
+	local dx, dy = sin(k), -.6 * cos(k)
+	local n = math.sqrt(dx * dx + dy * dy)
+	dx /= n dy /= n
+	return plaski(r, function(x, y) return f(x * dy - y * dx, x * dx + y * dy) end)
+end
+local RYSC = {}
+-- liść z drewnianego kostura: leci płasko i wiruje; a i b = barwy żywiołu z broni
+function RYSC.lisc(f, _, a, b)
+	local o = R.model(f * 45, 1)
+	local w = o:at(0, 0, 1.15, 0, 1, 14, 10)
+	a, b = a or PAL.ziel, b or PAL.zielj
+	w:m(0, 0, 0, 6.4, 6, 1.1, a) w:m(0, -3.6, 0, 4.4, 3, 1.1, a) w:m(0, -5.8, 0, 2.2, 2.4, 1.1, b) w:m(0, 3.6, 0, 4, 2.4, 1.1, a)
+	w:m(0, -.4, .9, 1, 10, .6, b) for q = -1, 1, 2 do w:m(q * 1.7, -1, .9, 2.4, .9, .5, b) w:m(q * 1.5, 2, .9, 2, .9, .5, b) end w:m(0, 6.2, 0, 1.2, 3.4, 1.2, PAL.skora)
+	return R.duszek(o, { prog = .4 })
+end
+-- odłamek kryształu: leci czubkiem do przodu, a po ściankach biegnie błysk
+function RYSC.klejnot(f, rot, a, b)
+	local c = a or PAL.zielc
+	a, b = a or PAL.ziel, b or PAL.zielj
+	return skier(rot, 13, function(u, v)
+		local s = v > -3 and 6 * (1 - (v + 3) / 16) or 6 * (1 + (v + 3) / 9)
+		if v > 13 or v < -9 or abs(u) > s then return nil end
+		local bl = v + u * .8
+		if bl > 1 + f * 5 and bl < 3.2 + f * 5 then return PAL.papier end
+		return u < -s * .3 and b or u > s * .35 and c or v > 7 and b or a
+	end)
+end
+-- piorun: gruby zygzak lecący czubkiem do przodu; co klatkę wygina się w drugą stronę i sypie iskrami
+function RYSC.iskra(f, rot)
+	local s, r = f % 2 * 2 - 1, f < 2 and 4.2 or 3
+	local P = { { s * 1.5, -14, .8 }, { -s * r, -3.5, 2.6 }, { s * r, 1, 3.1 }, { -s * .5, 14.5, .7 } }
+	return skier(rot, 16, function(u, v)
+		local naj = 9
+		for i = 1, 3 do
+			local a, b = P[i], P[i + 1]
+			local x, y = b[1] - a[1], b[2] - a[2]
+			local e = math.clamp(((u - a[1]) * x + (v - a[2]) * y) / (x * x + y * y), 0, 1)
+			local d = math.sqrt((u - a[1] - x * e) ^ 2 + (v - a[2] - y * e) ^ 2) / (a[3] + (b[3] - a[3]) * e)
+			naj = math.min(naj, d)
+		end
+		if naj < 1 then return naj < .34 and PAL.papier or naj < .66 and PAL.blyskj or PAL.blysk end
+		for i = -1, 1, 2 do if abs(u - i * (7 + f % 2)) + abs(v + i * (3 + f) - 2) < 1.6 then return PAL.blyskj end end
+		return nil
+	end)
+end
+-- kula ognia: okrągła głowa i falujący ogon płomieni
+function RYSC.plomien(f, rot)
+	return skier(rot, 16, function(u, v)
+		local g = v - 6
+		local d = u * u + g * g
+		if d < 6 then return PAL.papier elseif d < 21 then return PAL.ogienj end
+		local e = -g / 21 -- 0 = głowa, 1 = koniec ogona
+		if e > 0 and e < 1 then
+			local x = abs(u - sin(v * .55 + f * 2.09) * 2.6 * e)
+			local s = 7 * (1 - e) ^ .8
+			if x < s * .45 and e < .8 then return e < .3 and PAL.blyskj or PAL.ogienj elseif x < s then return PAL.ogien end
+		end
+		return d < 49 and PAL.ogien or nil
+	end)
+end
+-- śnieżynka: sześć ramion z gałązkami
+function RYSC.sniezka(f)
+	return plaski(12, function(x, y)
+		local d = math.sqrt(x * x + y * y)
+		if d < 2.4 then return PAL.papier end
+		local a = (math.atan2(x, y) + f * .2618 + .5236) % 1.0472 - .5236
+		local l, s = d * cos(a), abs(d * sin(a))
+		if l < 12 and s < 1.25 then return l > 9.6 and PAL.papier or PAL.zimnoj end
+		return l < 12 and s < 4.4 and abs(l - s * .8 - 5) < 1.2 and PAL.zimno or nil
+	end)
+end
+-- odcisk kociej łapki: poduszka i cztery palce, palcami do przodu
+function RYSC.lapa(_, rot, a, b)
+	local PO = { { 0, -4, 6, 4.6 }, { -7.4, 2, 2.6, 3.1 }, { -2.9, 6.4, 2.6, 3.2 }, { 2.9, 6.4, 2.6, 3.2 }, { 7.4, 2, 2.6, 3.1 } }
+	return skier(rot, 14, function(u, v)
+		local w = nil
+		for _, q in PO do
+			local e, g = u - q[1], v - q[2]
+			if (e / q[3]) ^ 2 + (g / q[4]) ^ 2 < 1 then return (e / q[3]) ^ 2 + ((g - .8) / q[4]) ^ 2 < .28 and (b or PAL.krem) or a or PAL.czerj end
+			if (e / (q[3] + 1.7)) ^ 2 + (g / (q[4] + 1.7)) ^ 2 < 1 then w = PAL.papier end
+		end
+		return w
+	end)
+end
+-- oko z różdżki THE THIRD EYE: źrenica patrzy tam, gdzie leci, co chwilę mruga, a z tyłu faluje ogonek
+function RYSC.oko(f, rot, a)
+	a = a or PAL.ziel
+	return skier(rot, 17, function(u, v)
+		local g = v - 4
+		local d = u * u + g * g
+		if d < 90 then
+			if f == 3 and (g < -1 or d > 74) then return PAL.fioletc end -- opuszczona powieka
+			local e = u * u + (g - 3.4) ^ 2
+			if e < 5.5 or abs(u) < 1.3 and e < 16 then return PAL.tusz elseif e < 24 then return a end
+			return d > 62 and g < -2 and abs(u) < 5 and PAL.roz or PAL.papier
+		end
+		local x = sin(v * .5 + f * 1.57) * 2.2
+		return v < -4 and v > -17 and abs(u - x) < 1.9 + (v + 17) * .12 and PAL.czer or nil
+	end)
+end
+-- spadająca gwiazda: pięć ramion wiruje na przodzie, za nią trzy smugi
+function RYSC.spadajaca(f, rot, a, b)
+	return skier(rot, 19, function(u, v)
+		local g = v - 8
+		local d = math.sqrt(u * u + g * g)
+		local k = (math.atan2(u, g) + f * .314) % 1.2566 - .6283
+		if d < 10.5 - 6.4 * abs(k) / .6283 then return d < 3 and PAL.papier or a or PAL.zloto end
+		if v < 5 then
+			local e = (5 - v) / 24
+			if abs(u) < 3.4 * (1 - e) then return e < .4 and PAL.blyskj or b or PAL.blysk end
+			if abs(abs(u) - 5.4) < 1.5 * (1 - e * 1.6) and v < 2 - f % 2 * 2 then return PAL.papier end
+		end
+		return nil
+	end)
+end
+-- ryba-duch z akwarium: blada, macha ogonem
+function RYSC.rybka(f, rot, a, b)
+	a, b = a or PAL.oslona, b or PAL.oslonaj
+	return skier(rot, 17, function(u, v)
+		local og = sin(f * 1.571) * 3
+		local x = u - (v < -2 and og * (-2 - v) / 14 or 0) -- tył wygina się na boki
+		local s = v > -7 and 6.6 * math.sqrt(math.max(0, 1 - ((v - 3) / 11.6) ^ 2)) or 0
+		if abs(x) < s then
+			if (abs(x) - 3) ^ 2 + (v - 9) ^ 2 < 2.6 then return PAL.tusz end
+			return (abs(x) > s - 2 or v < 1 and (v // 1) % 4 == 0) and a or v > 6 and PAL.papier or b
+		end
+		if v > -3 and v < 4 and abs(x) < 11 - (4 - v) * .2 and abs(x) > s - 1 and abs(x) < 6 + (4 - v) * .9 then return a end -- płetwy
+		if v <= -6 and v > -17 and abs(x) < 1.6 + (-6 - v) * .62 and not (v < -13 and abs(x) < 2) then return v < -14 and b or a end
+		return nil
+	end)
+end
+function M.czar(co, f, rot, el) return RYSC[co](f, rot, el and PAL[el], el and PAL[el .. "j"]) end
 local TRA
 function M.traba(f)
 	TRA = TRA or { a = R.farba(PAL.piasek), b = R.farba(PAL.skalaj), c = R.u32(R.hx(PAL.cien)) }

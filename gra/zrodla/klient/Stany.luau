@@ -22,9 +22,12 @@ local LOD = { trwa = 3, duzy = 2, ciosy = 3, zycie = .18, zyciedu = .07, odporny
 -- porażenie: jaka część zebranych obrażeń od błyskawic wyładowuje się naraz, ile trwa ogłuszenie, jak daleko skacze iskra
 local PRAD = { czesc = .6, trwa = 1.5, duzy = 1, skok = 5, odporny = 3 }
 
+-- krwawienie (Bleed Chance): cios otwiera ranę, która przez parę sekund oddaje część jego obrażeń; naraz najwyżej tyle ran
+local KREW = { czesc = .7, trwa = 4, ran = 3 }
+
 local c = O.c
-local KOL = { ogien = c(PAL.ogien), zimno = c(PAL.zimno), blysk = c(PAL.blysk), chaos = c(PAL.chaosj), kolc = c(PAL.stalj) }
-local JAS = { ogien = c(PAL.ogienj), zimno = c(PAL.zimnoj), blysk = c(PAL.blyskj) }
+local KOL = { ogien = c(PAL.ogien), zimno = c(PAL.zimno), blysk = c(PAL.blysk), chaos = c(PAL.chaosj), kolc = c(PAL.stalj), krwaw = c(PAL.czerj) }
+local JAS = { ogien = c(PAL.ogienj), zimno = c(PAL.zimnoj), blysk = c(PAL.blyskj), krwaw = c(PAL.czer) }
 local PAP, ZL, CZE = R.PAP, c(PAL.zloto), c(PAL.pasekc)
 local odl, poz = {}, {} -- lecące odłamki i rzeczy odłożone w czasie
 St.KOL = KOL
@@ -35,16 +38,16 @@ St.BAZA = { prog = PROG, stosy = stosy }
 function St.sprzataj() table.clear(odl) table.clear(poz) end
 function St.pozniej(t, f) table.insert(poz, { t = t, f = f }) end
 local function duzy(w) return w.k > 1 end
-function St.prog(w) return (duzy(w) and PROG.duzy or PROG[w.typ]) * (Po.S.spec.zywiolak and .8 or 1) end
-local function wys(w) return w.typ == "golem" and 5.6 * w.k or w.typ == "kulka" and 2.7 or 2.2 end
+function St.prog(w) return (w.bt and w.bt.prog or duzy(w) and PROG.duzy or PROG[w.typ]) * (Po.S.spec.zywiolak and .8 or 1) end
+local function wys(w) return w.bt and w.bt.wys or w.typ == "golem" and 5.6 * w.k or w.typ == "kulka" and 2.7 or 2.2 end
 St.wys = wys
-function St.pasek(w) return w.typ == "golem" and 6.6 * w.k or w.typ == "kulka" and 3.5 or 2.6 end -- wysokość paska życia
+function St.pasek(w) return w.bt and w.bt.pas or w.typ == "golem" and 6.6 * w.k or w.typ == "kulka" and 3.5 or 2.6 end -- wysokość paska życia
 -- wysokość tuż nad paskiem życia i wierszami stanów: tam wyskakują liczby obrażeń
 function St.nad(w)
-	local n = (w.og and 1 or 0) + ((w.zi or w.lod) and 1 or 0) + ((w.bk or w.stun) and 1 or 0)
-	return St.pasek(w) + .5 + n * 14 / R.KZ
+	local n = (w.og and 1 or 0) + ((w.zi or w.lod) and 1 or 0) + ((w.bk or w.stun) and 1 or 0) + (w.kr and 1 or 0)
+	return St.pasek(w) + (w.el and 1.5 or .5) + n * 14 / R.KZ -- u elity jeszcze ponad imieniem
 end
-function St.czysc(w) w.og, w.zi, w.bk, w.bks, w.lod, w.rz, w.stun, w.nieL, w.nieB, w.zn = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil end
+function St.czysc(w) w.og, w.zi, w.bk, w.bks, w.lod, w.rz, w.stun, w.nieL, w.nieB, w.zn, w.kr = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil end
 local function sprawdz(w) if w.hp <= 0 then G.smierc(w) end end
 
 -- ---------- lód ----------
@@ -65,6 +68,7 @@ local function rozbij(w)
 	local ile = (w.lodS + w.mhp * (duzy(w) and LOD.zyciedu or LOD.zycie)) * (1 + Po.S.roz / 100)
 	rozrzuc(w, 1)
 	w.lod, w.rz, w.nieL = nil, nil, LOD.odporny
+	if G.zglos then G.zglos("roz", w) end
 	G.napis("SHATTER!", w, JAS.zimno, 3)
 	local zas = Po.S.spec.lawina and 6 or 3
 	G.krag(w.x, w.y, zas, .35, KOL.zimno) G.wstrzas(duzy(w) and 9 or 5) G.stop(.08)
@@ -87,9 +91,21 @@ local function zamroz(w)
 	w.lod = (duzy(w) and LOD.duzy or LOD.trwa) * (Po.S.spec.mroz and 2 or 1)
 	w.lodD, w.lodS, w.pek, w.rz, w.zi, w.ziarno = w.lod, 0, 0, nil, nil, g:NextInteger(1, 9999)
 	w.kx, w.ky = 0, 0
+	if G.zglos then G.zglos("lod", w, w.lod) end
 	G.napis("FROZEN!", w, JAS.zimno, 2)
 	G.krag(w.x, w.y, w.r + 1.2, .4, KOL.zimno) G.dzwiek("lod", 1.1, 1.1)
 	for _ = 1, 10 do Cz.pyl(w.x, w.y, g:NextNumber(.2, wys(w)), "zimno", 4) end
+end
+
+-- stan, który nałożył inny gracz (wspólna gra)
+function St.zewn(w, co, t)
+	if co == "lod" then
+		if w.lod then w.lod = max(w.lod, t) return end
+		w.lod, w.lodD, w.lodS, w.pek, w.rz, w.zi, w.ziarno, w.kx, w.ky = t, t, 0, 0, nil, nil, g:NextInteger(1, 9999), 0, 0
+	else
+		w.stun, w.stunD, w.bk, w.bks = max(w.stun or 0, t), t, nil, nil
+		if w.stan == "bije" then w.stan, w.t = "stoi", .6 end
+	end
 end
 
 -- ---------- błyskawice ----------
@@ -97,6 +113,7 @@ local function poraz(w)
 	local ile = w.bks * PRAD.czesc * (Po.S.spec.burza and 2 or 1) * (1 + Po.S.por / 100)
 	w.bk, w.bks, w.stun = nil, nil, duzy(w) and PRAD.duzy or PRAD.trwa
 	w.stunD = w.stun
+	if G.zglos then G.zglos("stun", w, w.stun) end
 	if w.stan == "bije" then w.stan, w.t = "stoi", .6 end
 	-- prąd wybucha na samym przeciwniku: krąg pod nogami i iskry dookoła, a łuki rysuje St.gora
 	G.napis("SHOCKED!", w, KOL.blysk, 2)
@@ -136,6 +153,17 @@ function St.doloz(w, el, ile, n)
 		if w.bk >= St.prog(w) - .01 then poraz(w) end
 	end
 end
+-- rana: ile = obrażenia ciosu, który ją otworzył; przy komplecie ran nowa zastępuje najsłabszą
+function St.krwaw(w, ile)
+	if w.hp <= 0 then return end
+	local q = w.kr
+	if not q then q = { l = {}, r = 0, t = .5 } w.kr = q end
+	local i = #q.l + 1
+	if i > KREW.ran then i = 1 for j, v in q.l do if v[1] * v[2] < q.l[i][1] * q.l[i][2] then i = j end end end
+	q.l[i] = { ile * KREW.czesc / KREW.trwa, KREW.trwa } -- obrażenia na sekundę i ile sekund zostało
+	G.dzwiek("cialo", .5, 1.4, .05)
+	for _ = 1, 5 do G.kostka(w.x, w.y, g:NextNumber(.4, wys(w) * .8), g:NextInteger(0, 1) == 1 and PAL.czer or PAL.czerc, 4, .3) end
+end
 -- upływ czasu; zwraca, z jaką szybkością przeciwnik się rusza (0 = stoi)
 function St.krok(w, dt)
 	if w.zn then w.znT -= dt if w.znT <= 0 then w.zn = nil end end
@@ -156,6 +184,22 @@ function St.krok(w, dt)
 			end
 		end
 		if q.dl <= 0 then w.og = nil end
+	end
+	local k = w.kr
+	if k then
+		for i = #k.l, 1, -1 do local v = k.l[i] v[2] -= dt if v[2] <= 0 then table.remove(k.l, i) end end
+		k.t -= dt
+		if k.t <= 0 then
+			k.t += .5
+			for _, v in k.l do k.r += v[1] * .5 end
+			if k.r >= 1 then
+				local ile = floor(k.r)
+				k.r -= ile G.ubytek(w, { { "krwaw", ile } }, false, true)
+				for _ = 1, 2 do G.kostka(w.x, w.y, g:NextNumber(.3, wys(w) * .7), g:NextInteger(0, 1) == 1 and PAL.czer or PAL.czerc, 2, .3) end
+				if w.hp <= 0 then G.smierc(w) return 0 end
+			end
+		end
+		if #k.l == 0 then w.kr = nil end
 	end
 	for _, n in { "zi", "bk" } do
 		if w[n] then
@@ -316,15 +360,15 @@ function St.gora(w, ekran, czas)
 	end
 end
 -- wiersze nad paskiem życia: znak żywiołu i oczka stosów; zamrożony i porażony mają zamiast oczek uciekający czas
-local ZNAK = { og = "ogien", zi = "zimno", bk = "blysk" }
-function St.ma(w) return w.og or w.zi or w.bk or w.lod or w.stun or w.zn end
+local ZNAK = { og = "ogien", zi = "zimno", bk = "blysk", kr = "krwaw" }
+function St.ma(w) return w.kr or w.og or w.zi or w.bk or w.lod or w.stun or w.zn end
 function St.paski(w, X, Y)
-	for _, n in { "og", "zi", "bk" } do
+	for _, n in { "og", "zi", "bk", "kr" } do
 		local el = ZNAK[n]
 		local zeg = n == "zi" and w.lod and w.lod / w.lodD or n == "bk" and w.stun and w.stun / w.stunD
-		local ile = n == "og" and w.og and #w.og.l + math.clamp(w.og.u, 0, .99) or w[n]
+		local ile = n == "og" and w.og and #w.og.l + math.clamp(w.og.u, 0, .99) or n == "kr" and w.kr and #w.kr.l or n ~= "kr" and w[n]
 		if zeg or ile then
-			local maks = n == "og" and stosy() or St.prog(w)
+			local maks = n == "og" and stosy() or n == "kr" and KREW.ran or St.prog(w)
 			local s = maks > 8 and 3 or maks > 4 and 4 or 6
 			local pas = maks > 12 or maks % 1 > 0 -- dużo stosów: jeden ciągły pasek zamiast oczek
 			local W = zeg and 28 or pas and 44 or maks * (s + 1) - 1
