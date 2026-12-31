@@ -4,6 +4,7 @@
 -- Rozmowa to węzły w W: t = strony tekstu (napis albo funkcja), op = przyciski { napis, dokąd albo funkcja, barwa }, teraz = wiersz z aktualną wartością gracza.
 local PAL = require(script.Parent.Paleta)
 local R, O, K = require(script.Parent.Rysik), require(script.Parent.Obraz), require(script.Parent.Kotek)
+local J = O.J -- tłumaczenie napisów
 local Po, Ms = require(script.Parent.Postac), require(script.Parent.Miasto)
 local Kx = require(script.Parent.Opowiesci) -- komiksy: gdy taki jest otwarty, bierze wszystkie kliknięcia i klawisze tak samo jak rozmowa
 local floor, max, min, abs, sin = math.floor, math.max, math.min, math.abs, math.sin
@@ -43,9 +44,11 @@ W.walka = {
 	op = { { "TRAINING ROOF", function() Dz.trening() end, PAL.zlotoc }, WROC, PA },
 }
 W.staty = { t = { "Every number on your card does something.\nPick one and I will tell you what." }, op = {
-	{ "HEALTH", "s_hp" }, { "SHIELD", "s_os" }, { "MANA", "s_mp" }, { "DAMAGE", "s_atk" }, { "SPELL DAMAGE", "s_czar" }, { "ATTACK SPEED", "s_as" }, { "CRITS", "s_kryt" }, { "ARMOR", "s_arm" }, { "DODGE, BLOCK", "s_unik" },
+	{ "ATTRIBUTES", "s_cech", PAL.ziel }, { "ACCURACY", "s_cel" }, { "HEALTH", "s_hp" }, { "SHIELD", "s_os" }, { "MANA", "s_mp" }, { "DAMAGE", "s_atk" }, { "SPELL DAMAGE", "s_czar" }, { "ATTACK SPEED", "s_as" }, { "CRITS", "s_kryt" }, { "ARMOR", "s_arm" }, { "DODGE, BLOCK", "s_unik" },
 	{ "ELEMENTS", "s_el" }, { "RESISTANCE", "s_res" }, { "LUCK", "s_luck" }, { "COOLDOWNS", "s_odn" }, { "PENETRATION", "s_prz" }, WROC } }
-st("s_hp", "staty", { "HEALTH is how much you can take before you nap on the floor.\nEach level gives 10 more. Armor pieces and the tree add the rest." }, function() return `You have {cal(Po.S.mhp)} health` end)
+st("s_cech", "staty", { "STRENGTH gives you health, DEXTERITY helps you hit,\nINTELLIGENCE gives you mana. One point, one more.", "Better gear asks for them too: a big hammer wants strength,\na bow wants dexterity, a staff wants intelligence.", "You find them on items and in the skill tree, where small hexes\nlet you choose: strength, dexterity or intelligence.\nIf you lose too much, the gear stays on but stops working!" }, function() return `Strength {cal(Po.S.str)}, Dexterity {cal(Po.S.dex)}, Intelligence {cal(Po.S.int)}` end)
+st("s_cel", "staty", { "ACCURACY is how often your sword or arrow hits.\nBelow 100% some attacks miss. Dexterity fixes that.", "Everything above 100% turns into crit chance.\nSkills and staffs never miss, lucky them." }, function() return Po.S.pudlo and `You hit {cal(Po.S.cel)} times out of 100` or "You never miss" end)
+st("s_hp", "staty", { "HEALTH is how much you can take before you nap on the floor.\nEach level gives 10 more and each point of strength gives 1.\nArmor pieces and the tree add the rest." }, function() return `You have {cal(Po.S.mhp)} health` end)
 st("s_os", "staty", { "SHIELD is a second bar on top of health. It gets hit first.\nStay safe for 3 seconds and it grows back for free!" }, function() return Po.S.mos > 0 and `Your shield: {cal(Po.S.mos)}` or "You have no shield yet" end)
 st("s_mp", "staty", { "MANA pays for skills and rolls. It comes back with time,\nand every normal hit gives you 2 right away." }, function() return `You have {cal(Po.S.mmp)} mana, +{sek(Po.S.mpr)} every second` end)
 st("s_atk", "staty", { "DAMAGE comes from the weapon in your paw. Percent bonuses\nand levels make it bigger. Swords and bows live from it." }, function() return `Your hit: {cal(Po.S.amin)}-{cal(Po.S.amax)}` end)
@@ -80,6 +83,7 @@ function Dz.otwarte() return okno ~= nil or Kx.jest() end
 local LAM = {}
 -- łamie tekst na wiersze tak, żeby zmieścił się w szerokości w; \n z treści znika na wąskim ekranie
 local function lam(t, w)
+	t = J.t(t)
 	local k = t .. w
 	if LAM[k] then return LAM[k] end
 	local l, mies = t:split("\n"), true
@@ -94,10 +98,11 @@ local function lam(t, w)
 		table.insert(l, a)
 	end
 	LAM[k] = l
+	for _, q in l do J.got(q) end
 	return l
 end
 local function tekst(q) return type(q) == "function" and q() or q end
-local function strona() return tekst(W[okno.id].t[okno.str]) end
+local function strona() return J.t(tekst(W[okno.id].t[okno.str])) end
 function Dz.otworz(id)
 	if not W[id] then return end
 	local nowe = okno == nil
@@ -206,7 +211,7 @@ function Dz.rysuj(czas, mx, my)
 	local l = lam(t, w - px - 36)
 	local z = ile
 	for i, s in l do
-		if z > 0 then O.tekst(z >= #s and s or s:sub(1, z), x + px + 24, y + 42 + (i - 1) * 18, INK) end
+		if z > 0 then O.tekst(z >= #s and s or s:sub(1, z), x + px + 24, y + 42 + (i - 1) * 18, INK, nil, true) end
 		z -= #s + 1
 	end
 	if n.teraz and not mowi then

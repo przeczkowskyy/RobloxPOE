@@ -13,7 +13,7 @@ D.SK = 2.45
 local KAM = { a = PAL.pskala, j = PAL.p5tynk, c = PAL.pskalac, p1 = PAL.p5murj, p2 = PAL.szary, gr = PAL.pskalac, ok = PAL.czerj, nos = false }
 local ZLO = { a = ZL, j = PAL.blyskj, c = ZC, p1 = IND, p2 = ZL, gr = TUR, ok = PAL.oslonaj, nos = true, skrz = true }
 
--- głowa: chusta w pasy, kocie uszy, rybka na czole zamiast kobry; oczy: 0 zamknięte, 1 zwykłe, 2 świecą, 3 kłamie (zielone, patrzą w bok), 4 kręci mu się; usta: 0 zamknięte, 1 mówi, 2 szeroko
+-- głowa: chusta w pasy, kocie uszy, rybka na czole zamiast kobry; oczy: 0 zamknięte, 1 zwykłe, 2 świecą, 3 kłamie (zielone, patrzą w bok), 4 kręci mu się, 5 wielkie źrenice (poluje), 6 znudzone, w pół zamknięte; usta: 0 zamknięte, 1 mówi, 2 szeroko
 local function glowa(h, B, oczy, usta, f)
 	h:m(0, 0, 0, 8.6, 7, 8.2, B.a) h:m(0, -.4, -.6, 6.6, 6.6, 1, B.a) h:m(0, -3.4, .2, 6.4, 1.2, 3.6, B.j)
 	-- chusta
@@ -27,8 +27,10 @@ local function glowa(h, B, oczy, usta, f)
 		-- oczy w czarnej oprawie
 		if oczy == 0 then h:m(q * 2.2, -3.6, 4, 2.6, .5, .6, INK)
 		elseif oczy == 4 then h:m(q * 2.2, -3.6, 3.2, 2.8, .5, 2.4, PAP) h:m(q * 2.2 + (f % 2 == 0 and .5 or -.5), -3.9, 3.8 + (q > 0 and .5 or 0), 1.1, .4, 1.1, INK)
+		elseif oczy == 5 then h:m(q * 2.2, -3.6, 2.7, 3.2, .5, 3.1, INK) h:m(q * 2.2, -3.9, 3, 2.8, .5, 2.5, B.nos and PAP or B.j) h:m(q * 2.2, -4.2, 3.2, 2, .4, 2.1, INK) h:m(q * 2.2 + .4, -4.5, 4.4, .7, .4, .7, PAP)
+		elseif oczy == 6 then h:m(q * 2.2, -3.6, 3, 3, .5, 2.5, INK) h:m(q * 2.2, -3.9, 3.2, 2.4, .5, 1, B.nos and PAP or B.j) h:m(q * 2.2 - .5, -4.2, 3.2, .9, .4, 1, INK) h:m(q * 2.2, -4, 4.3, 3.1, .6, 1.2, B.a)
 		else h:m(q * 2.2, -3.6, 3, 3, .5, 2.5, INK) h:m(q * 2.2, -3.9, 3.4, 2.2, .5, 1.7, oczy == 2 and B.ok or oczy == 3 and PAL.pgrimb or B.nos and PAP or B.c) if oczy ~= 2 then h:m(q * 2.2 + (oczy == 3 and .6 or 0), -4.2, 3.4, .9, .4, 1.7, INK) else h:m(q * 2.2, -4.2, 3.8, 1, .4, .9, PAP) end end
-		h:m(q * 4.1, -3.3, 3.6, 1.2, .8, .7, INK) h:at(q * .22, -.36, .6, 0, 1, 0, q * (oczy == 3 and -14 or 14)):m(0, 0, 0, 3.2, .7, .9, B.c)
+		h:m(q * 4.1, -3.3, 3.6, 1.2, .8, .7, INK) h:at(q * .22, -.36, .6, 0, 1, 0, q * (oczy == 3 and -14 or oczy == 6 and 0 or 14)):m(0, 0, 0, 3.2, .7, .9, B.c)
 		h:m(q * 1.7, -4.2, 1.2, 1.9, .8, 1.5, B.j)
 		for i = 0, 1 do h:at(q * .28, -.42, .14 + i * .06, q * -14, 1, 0, q * (8 - i * 14)):m(q * 1.6, 0, 0, 3.4, .3, .35, B.nos and PAP or B.c) end
 	end
@@ -66,8 +68,8 @@ local function peka(s, zl, ile)
 	end end
 	return s
 end
--- an: lezy 3 (0 śpi, 1 otwiera oczy, 2 oczy świecą), stoi 4, idzie 8, siedzi 4, pac 3 (0-1 łapa w górze, 2 na ziemi), pyta 2, klamie 4 (macha ogonem), laser 2, lapy 2 (jak do zabawy: przód nisko, zad w górze), dmie 3 (0 wciąga, 1-2 dmucha),
---     lomot 3 (0-1 staje dęba, 2 wali), oglusz 2, leci 4, pika 1, klep 3 (klepsydra: 0 prosto, 1 w obrocie, 2 odwrócona), ryczy 2; pek = popękany (0..2)
+-- an: lezy 3 (0 śpi, 1 otwiera oczy, 2 oczy świecą), stoi 4, idzie 8, siedzi 4, pac 3 (0-1 łapa w górze, 2 na ziemi), pyta 2, klamie 4 (macha ogonem), laser 2, lapy 2 (jak do zabawy: przód nisko, zad w górze), czai 2 (tak samo, ale kręci zadem i wytrzeszcza oczy), strac 3 (znudzony zmiata łapą coś ze stołu),
+--     lomot 3 (0-1 staje dęba, 2 wali), oglusz 2, leci 4, pika 1, klep 3 (klepsydra: 0 prosto, 1 w obrocie, 2 odwrócona), rysuje 2 (siedzi w powietrzu, na pazurze gwiazda), ryczy 2; pek = popękany (0..2)
 function D.sfinks(rot, an, f, zloty, pek)
 	local B = zloty and ZLO or KAM
 	local o = R.model(rot, D.SK)
@@ -75,7 +77,7 @@ function D.sfinks(rot, an, f, zloty, pek)
 	local bz, ty, hx, hy, hz, htilt, hrot = 0, 0, 0, 0, 0, 0, 0
 	local kat, tyl = 14, 12
 	local krok = nil
-	local lap = nil -- uniesiona łapa: wysokość
+	local lap, zam = nil, 0 -- uniesiona łapa: wysokość i odchylenie w bok
 	if an == "lezy" then uklad, oczy = "lezy", f elseif an == "stoi" then hz = ({ 0, .3, .5, .3 })[f + 1] ogon = ({ -8, 0, 8, 0 })[f + 1]
 	elseif an == "idzie" then krok = f / 8 * 2 * pi hz = abs(sin(krok)) * .8 ogon = sin(krok) * 16
 	elseif an == "siedzi" then uklad = "siedzi" hz = ({ 0, .2, .4, .2 })[f + 1] ogon = ({ -8, 0, 8, 0 })[f + 1]
@@ -84,12 +86,14 @@ function D.sfinks(rot, an, f, zloty, pek)
 	elseif an == "klamie" then uklad, oczy, usta, htilt, ogon = "siedzi", 3, 1, -6, ({ -52, 0, 52, 0 })[f + 1] hrot = 10
 	elseif an == "laser" then uklad, oczy, htilt = "lezy", 2, 12 hz = -1
 	elseif an == "lapy" then uklad = "klon" oczy, usta = 2, 0 htilt = 4 ogon = f == 0 and -24 or 24
-	elseif an == "dmie" then usta, oczy = 2, f == 0 and 0 or 2 htilt = f == 0 and -26 or 10 hy = f == 0 and 1.4 or -2.4 usta = f == 0 and 1 or 2
+	elseif an == "czai" then uklad, oczy, htilt = "klon", 5, 2 ogon = f == 0 and -34 or 34
+	elseif an == "strac" then uklad, lap, oczy, htilt, hrot = "siedzi", 7, 6, -8, -14 zam = ({ 52, 8, -44 })[f + 1] ogon = ({ -10, 0, 10 })[f + 1]
 	elseif an == "lomot" then uklad = f < 2 and "deba" or "klon" usta, oczy = 2, 2 htilt = f < 2 and 8 or 0 kat = 60
 	elseif an == "oglusz" then uklad, oczy, htilt = "lezy", 4, 18 hrot = f == 0 and -8 or 8 usta = 1
 	elseif an == "leci" then uklad = "leci" kat = ({ 78, 44, 6, 40 })[f + 1] bz = ({ 0, 1, 1.8, .8 })[f + 1] ogon = 8 oczy = 1
 	elseif an == "pika" then uklad, kat, tyl, oczy, usta, htilt = "leci", 26, 58, 2, 2, -10
 	elseif an == "klep" then uklad, oczy, usta, kat = "deba", 2, 0, 70
+	elseif an == "rysuje" then uklad, lap, oczy, htilt, kat, tyl = "siedzi", 9, 2, -12, 74 + f * 14, 20 zam = f == 0 and 26 or -22 ogon = f == 0 and -14 or 14
 	elseif an == "ryczy" then usta, oczy, htilt, kat, hy = 2, 2, -20, 84, .6 ogon = f == 0 and 14 or -14 end
 	if zloty and (an == "pyta" or an == "klamie" or an == "siedzi") then kat = 40 + ({ 0, 4, 8, 4 })[f % 4 + 1] end
 	-- tułów, tył, pierś
@@ -105,13 +109,13 @@ function D.sfinks(rot, an, f, zloty, pek)
 		o:m(0, 7, 0, 12.6, 10, 7, B.a) for q = -1, 1, 2 do o:m(q * 6, 4, 0, 4, 10, 5.6, B.a) o:m(q * 6.2, -2, 0, 4.4, 5, 2.6, B.j) for i = -1, 1 do o:m(q * 6.2 + i * 1.4, -4.7, 0, .9, .8, 1.5, B.nos and PAP or B.c) end end
 		b = o:at(0, .5, .3, 0, 1, 20) b:m(0, 0, 0, 10.4, 9, 9, B.a) b:m(0, -.6, 8, 11.4, 8.4, 7.6, B.a) b:m(0, -5, 6, 8.4, 1.4, 8.6, B.j)
 		for q = -1, 1, 2 do local z = lap and q > 0 and lap or nil
-			if z and z > 0 then local l = o:at(q * .38, -.4, 1.2, 0, 1, -58 - z * 3) l:m(0, 0, -8, 4, 4, 9, B.a) l:m(0, -.6, -11, 5, 5.4, 3.4, B.j) for i = -1, 1 do l:m(i * 1.5, -2.2, -11.8, .9, 1, 1.8, B.nos and PAP or B.c) end
+			if z and z > 0 then local l = o:at(q * .38, -.4, 1.2, zam, 1, -58 - z * 3) if an == "rysuje" then l:m(0, -.6, -17, 1.6, 1.6, 6, PAP) l:m(0, -.6, -14.8, 6, 1.6, 1.6, PAP) l:m(0, -.6, -15.4, 3, 2, 2.8, BL) end l:m(0, 0, -8, 4, 4, 9, B.a) l:m(0, -.6, -11, 5, 5.4, 3.4, B.j) for i = -1, 1 do l:m(i * 1.5, -2.2, -11.8, .9, 1, 1.8, B.nos and PAP or B.c) end
 			elseif z then o:at(q * .38, -.4, 1.1, 0, 1, -34):m(0, 0, -9, 4, 4, 10, B.a) o:m(q * 3.8, -12, 0, 5.4, 6.4, 3, B.j)
 			else noga(q * 3.6, -5, 12, -4, 12, true) end
 		end
 		h = o:at(hx * .1, -.62 + hy * .1, 1.86 + hz * .1, hrot, 1, htilt)
 	elseif uklad == "klon" then -- przód przy ziemi
-		b = o:at(0, 0, .3, 0, 1, 24) b:m(0, -5, -1.6, 11.4, 9, 8.4, B.a) b:m(0, 2, 0, 10, 8, 8, B.a) b:m(0, 8, .6, 11.4, 8, 8.6, B.a)
+		b = o:at(0, 0, .3, an == "czai" and (f == 0 and -9 or 9) or 0, 1, 24) b:m(0, -5, -1.6, 11.4, 9, 8.4, B.a) b:m(0, 2, 0, 10, 8, 8, B.a) b:m(0, 8, .6, 11.4, 8, 8.6, B.a)
 		for q = -1, 1, 2 do o:m(q * 4.4, -11, 0, 4.2, 9, 3.4, B.a) o:m(q * 4.4, -15.6, 0, 5.2, 4, 2, B.j) noga(q * 4.4, 9, 9, 4, 9) end
 		if an == "lapy" then for i = 0, 7 do local a = i * pi / 4 + .3 o:m(cos(a) * 7.4, -16 + sin(a) * 3.4, 0, 2.6, 2.2, 1.6 + i % 3, i % 2 == 0 and PAL.p5mur or PAL.p5murc) end end
 		h = o:at(hx * .1, -.98 + hy * .1, .78 + hz * .1, hrot, 1, htilt)
@@ -213,6 +217,65 @@ D.POC.p5lapaG = function(f)
 	for i = 0, 6 do local a = i * .9 o:m(cos(a) * 6.4, sin(a) * 6.4, 0, 3.6, 3.2, 1.4 + i % 3, i % 2 == 0 and MU or MUC) end
 	o:m(0, 0, 0, 6.6, 6.6, h, PAL.pskala) if f > 0 then o:m(0, 0, h - 5, 7.2, 7.2, 1.4, ZL) end o:m(0, -.6, h, 8.6, 9, 4.4, PAL.p5tynk) for i = -1, 1 do o:m(i * 2.8, -5, h + 1.4, 2.4, 2.4, 4.4, PAL.p5tynk) o:m(i * 2.8, -5.4, h + 5.6, 1, 1, 2, PAL.pskalac) end
 	return R.duszek(o, { prog = .4, hatch = true })
+end
+-- ---------- KNOCK IT OFF: obelisk jak kubek na brzegu stołu ----------
+-- od dołu: podstawa, trzon coraz węższy, złoty czubek; ile = jaka część wyszła już z posadzki (0..1)
+local OBEL = { { 0, 3, 15, MUC }, { 3, 10, 11.4, MUJ }, { 13, 1.6, 11.8, ZL }, { 14.6, 9, 10.2, MUJ }, { 23.6, 1.6, 10.4, PAL.pindygo }, { 25.2, 9, 9, MUJ }, { 34.2, 2, 8.2, ZL }, { 36.2, 2.4, 5.4, ZL }, { 38.6, 2.4, 2.6, BL } }
+local function obel(o, ile)
+	local w = (1 - ile) * 41
+	for _, q in OBEL do local z, h = q[1] - w, q[2] if z < 0 then h += z z = 0 end if h > .3 then o:m(0, 0, z, q[3], q[3], h, q[4]) end end
+	if ile == 1 then for _, s in { 0, 90 } do local n = o:at(0, 0, 0, s) n:m(-1.6, -5.8, 8.6, 2.4, .6, 1.2, PAL.pindygo) n:m(1.8, -5.8, 6, 1.4, .6, 3.8, PAL.pindygo) n:m(0, -5.2, 19.4, 4.4, .6, 1.2, PAL.pindygo) n:m(-1.4, -5.2, 16.4, 1.2, .6, 2.4, PAL.pindygo) n:m(1.2, -4.6, 28, 1.4, .6, 3.6, PAL.pindygo) n:m(-1.4, -4.6, 29.6, 1.8, .6, 1.2, PAL.pindygo) end end
+end
+-- f: 0-2 wyrasta, 3 stoi, 4-11 trącony chwieje się w jednym z ośmiu kierunków
+D.POC.p5kubek = function(f)
+	local o = R.model(f > 3 and (f - 4) * 45 or 45, 1.5) obel(f > 3 and o:at(0, 0, 0, 0, 1, 9):at(0, 0, 0, f % 2 == 0 and 45 or 0) or o, f < 3 and ({ .2, .5, .82 })[f + 1] or 1)
+	if f < 3 then for i = 0, 7 do local a = i * pi / 4 + .3 o:m(cos(a) * 9.4, sin(a) * 9.4, 0, 3.4, 3, 1.4 + i % 3, i % 2 == 0 and MU or MUC) end end
+	return R.duszek(o, { prog = .4, hatch = true })
+end
+-- sunie po posadzce, odchylony do tyłu; f = kierunek * 2 + drganie
+D.POC.p5kubekL = function(f)
+	local d = f // 2 local o = R.model(d * 45, 1.5) obel(o:at(0, 0, .04, 0, 1, f % 2 == 0 and -8 or -13):at(0, 0, 0, d % 2 == 0 and 45 or 0), 1)
+	for i = -1, 1 do o:m(i * 6, 9 + (i + f) % 2 * 2, 0, 4, 3.4, 2 + (i + f) % 2 * 1.4, PAL.ppiasekj) end
+	return R.duszek(o, { prog = .4, hatch = true })
+end
+-- kamienna łapa z posadzki, która go spycha; f = kierunek * 3 + (0 wychodzi, 1 cofa się, 2 pcha)
+D.POC.p5trac = function(f)
+	local d, g = f // 3, f % 3 local o = R.model(d * 45, 1.9)
+	for i = 0, 6 do local a = i * .9 o:m(cos(a) * 6.6, sin(a) * 6.6, 0, 3.6, 3.2, 1.4 + i % 3, i % 2 == 0 and MU or MUC) end
+	local b = o:at(0, 0, 0, 0, 1, ({ 0, -16, 30 })[g + 1]) local h = g == 0 and 6 or 13
+	b:m(0, 0, 0, 6.4, 6.4, h, PAL.pskala) b:m(0, 0, h - 4.6, 7, 7, 1.4, ZL) local l = b:at(0, 0, h * .1, 0, 1, g == 0 and 0 or 34) l:m(0, 0, 0, 8.6, 7.4, 6, PAL.p5tynk) for i = -1, 1 do l:m(i * 2.8, -2, 5, 2.5, 3.4, 3, PAL.p5tynk) l:m(i * 2.8, -2.6, 7.6, 1, 1, 1.6, PAL.pskalac) end l:m(0, -4, 1.6, 4, .6, 3, TER)
+	return R.duszek(o, { prog = .4, hatch = true })
+end
+-- to, co z niego zostaje: przewrócony czubek i kawały trzonu
+D.POC.p5gruz = function()
+	local o = R.model(20, 1.5)
+	o:at(-.7, -.3, .5, 30, 1, 88):m(0, 0, -8, 9, 9, 14, MUJ) o:at(-.7, -.3, .5, 30, 1, 88):m(0, 0, 6, 8.2, 8.2, 2, ZL) o:at(-.7, -.3, .5, 30, 1, 88):m(0, 0, 8, 5, 5, 3, BL) o:at(.8, .5, 0, 50, 1, 8, 12):m(0, 0, 0, 11, 11, 8, MUJ) o:at(.8, .5, 0, 50, 1, 8, 12):m(0, 0, 5, 11.4, 11.4, 1.6, ZL)
+	for i = 0, 8 do local a = i * .7 o:m(cos(a) * 14, sin(a) * 12, 0, 4 - i % 2, 3.4, 1.6 + i % 3 * 1.2, i % 3 == 0 and MUC or i % 3 == 1 and MU or PAL.pindygo) end
+	return R.duszek(o, { prog = .4, hatch = true })
+end
+-- ---------- światło bez konturu, malowane wprost pikselami ----------
+-- czerwona kropka na posadzce; f 0 cała, 1-2 smuga za nią
+D.POC.p5kropka = function(f)
+	local ro = ({ 1.35, .62, .42 })[f + 1] local X, Y = ceil(ro * 21), ceil(ro * 12.7) local w, h = X * 2 + 1, Y * 2 + 1
+	local s = { w = w, h = h, col = buffer.create(w * h * 4), z = buffer.create(w * h), ox = -X, oy = -Y } buffer.fill(s.z, 0, 3)
+	local cC, cJ, cP = R.u32(R.hx(PAL.czer)), R.u32(R.hx(PAL.czerj)), R.u32(R.hx(PAP))
+	for y = 0, h - 1 do for x = 0, w - 1 do
+		local d = math.sqrt(((x - X) / 21) ^ 2 + ((y - Y) / 12.7) ^ 2)
+		local c = f > 0 and d < ro and ((f == 1 or (x + y) % 2 == 0) and cC) or f == 0 and (d < .2 and cP or d < .36 and cJ or d < .8 and cC or d < 1.05 and (x + y) % 2 == 0 and cC or d < ro and x % 2 == 0 and y % 2 == 0 and cC)
+		if c then buffer.writeu32(s.col, (y * w + x) * 4, c) end
+	end end
+	return s
+end
+-- gwiazda nieba na posadzce, od niej zaczyna się linia; f 0..3 mruga
+D.POC.p5linia = function(f)
+	local n = ({ 19, 16, 13, 16 })[f % 4 + 1] local w = n * 2 + 1 local s = { w = w, h = w, col = buffer.create(w * w * 4), z = buffer.create(w * w), ox = -n, oy = -n } buffer.fill(s.z, 0, 8)
+	local cP, cB, cZ = R.u32(R.hx(PAP)), R.u32(R.hx(BL)), R.u32(R.hx(ZL))
+	for y = -n, n do for x = -n, n do
+		local a, b = abs(x), abs(y) local e = a * b * 1.6 + (a + b) * .9
+		local c = e < n * .42 and cP or e < n * .72 and cB or e < n * .98 and cZ
+		if c then buffer.writeu32(s.col, ((y + n) * w + x + n) * 4, c) end
+	end end
+	return s
 end
 -- odłamki krążące wokół złotego sfinksa: lecą i składają się w ściany
 D.POC.p5odl = function(f) f = f % 8 local o = R.model(f * 45, 1.5) local b = o:at(0, 0, .5, 0, 1, f * 45, f * 20) b:m(0, 0, -4, 8, 5, 8, PAL.pskala) b:m(0, 0, -2.4, 9.4, 4.4, 5, PAL.pskala) b:m(0, -2.6, -1.6, 5, .6, 3, PAL.p5murj) b:m(0, 2.6, -.8, 8, .6, 1.4, ZL) return R.duszek(o, { prog = .4, hatch = true }) end

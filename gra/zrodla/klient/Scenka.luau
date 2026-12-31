@@ -62,6 +62,41 @@ local WEJ = {
 		if e >= 1 and raz("lad") then G.dzwiek("uderzenie", 1, .6) G.wstrzas(8) pyl(w.x, w.y, 2.2, 26, ZIEM, 7) end
 		if t > 1.25 then ryk(w, "ryk", 1.25) end
 	end },
+	-- Don Racco: kubeł się trzęsie, ktoś z niego zerka, a potem Don wyskakuje na środek
+	racco = { dl = 3.6, im = 2.05, f = function(w, t)
+		local ox, oy = w.dx - 1.7, w.dy + 1.7
+		w.rot = 45
+		if t < 1.5 then
+			w.pod, w.stan, w.x, w.y = true, "stoi", ox, oy
+			if raz("ku") then table.insert(G.poc(), { wy = true, typ = "kubelS", x = ox, y = oy, z = 0, t = 0, dl = 3.5 / s.v, stoi = true, fr = function() return s and s.t < 1.5 and (s.t > .55 and s.t < 1.15 and 1 or 2 + floor(s.t * 16) % 2) or 4 end }) end
+			if (t < .5 or t > 1.15) and raz(floor(t / .16)) then G.dzwiek("puszka", 1, .7) G.wstrzas(3) pyl(ox, oy, 1.2, 5, ZIEM, 4) end
+		else
+			local e = min(1, (t - 1.5) / .45)
+			w.pod, w.x, w.y, w.z = nil, ox + (w.dx - ox) * e, oy + (w.dy - oy) * e, sin(e * pi) * 2.6 + (1 - e) * 1.4
+			w.stan = e < 1 and "skok" or "stoi"
+			if raz("hop") then G.dzwiek("zryw", 1, .8) pyl(ox, oy, 1, 16, ISK, 8, 1.6) end
+			if e >= 1 and raz("lad") then G.dzwiek("uderzenie", 1, .7) G.wstrzas(7) pyl(w.x, w.y, 1.8, 20, ZIEM, 7) end
+			if t > 2.15 then ryk(w, "ryk", 1.4) end
+		end
+	end },
+	-- Magnus stoi zgaszony jak zwykły dźwig; zapala jeden reflektor, drugi, podnosi magnes i trąbi
+	magnus = { dl = 4.3, im = 2.5, f = function(w, t)
+		w.rot = 90 -- lekko bokiem, bo na wprost magnes zasłania reflektory
+		if t < 2.45 then
+			w.stan, w.an, w.fr = "scena", t < 1.55 and "oglusz" or "gora", t < 1.55 and 0 or floor(t * 10) % 2
+			w.skl = t < .7 and 0 or t < 1.2 and 1 or 2
+			if t < 1.55 then w.an = "stoi" end
+			if t > .7 and raz("ok1") then G.dzwiek("rzmetal", 1, 1.5) G.dzwiek("klik", 1, .6) end
+			if t > 1.2 and raz("ok2") then G.dzwiek("rzmetal", 1, 1.2) G.dzwiek("klik", 1, .7) end
+			if t > 1.55 then
+				if raz("mag") then G.dzwiek("chaos", 1, .6) end
+				if raz(floor(t / .14)) then
+					G.wstrzas(3 + (t - 1.5) * 4) local a = t * 9
+					table.insert(G.poc(), { wy = true, typ = "zlomek", x = w.x, y = w.y, z = 1, X0 = w.x + cos(a) * 10, Y0 = w.y + sin(a) * 10, X = w.x + 2, Y = w.y - 2, t = 0, dl = .5 / s.v })
+				end
+			end
+		else w.skl = nil ryk(w, "ryk", .5) if raz("dr") then G.dzwiek("rozpad", 1, .6) G.wstrzas(12) pyl(w.x, w.y, 2.8, 40, ISK, 9) end end
+	end },
 	-- Sir Clanks: stoją same buty, a reszta zbroi wskakuje na miejsce
 	clanks = { dl = 3.6, im = 2.2, f = function(w, t)
 		w.rot = 45

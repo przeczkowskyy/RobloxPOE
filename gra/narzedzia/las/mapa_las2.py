@@ -233,6 +233,79 @@ def drobne(g):
     g.rozrzuc(230,lambda g,x,y:turzyca(g,x,y),.4,.5,lambda x,y:g.odSzlaku(x,y)>1.6 and not pokladka(x,y))
     g.rozrzuc(46,lambda g,x,y:g.paproc(x,y,.9,'l2liscc'),.7,1.2,nieb)
     g.rozrzuc(40,lambda g,x,y:g.kwiat(x,y,g.los(['fioletj','papier','niebj'])),.4,1.5,lambda x,y:not pokladka(x,y))
+# ---------- rzeczy poziomów las2p1 (zatopiony dwór) i las2p2 (bagno latarń) ----------
+ZIE=('l2woda l2wodaj l2skor l2skorj krem skala mrokj','l2woda l2wodaj l2skorj krem skala')
+def kr_(g,x,y,z,r,h,k,**q): g.b(x,y,z,r,r*.5,h,k); g.b(x,y,z,r*.5,r,h,k); g.b(x,y,z,r*.8,r*.8,h,k)
+def dwor(g,x,y):                              # front zatopionego dworu: kolumny, fronton z żabą, schody w wodzie
+    g.obj()
+    g.b(x,y+1.6,0,10.5,3.,6.4,'krem'); g.b(x,y+.05,0,10.9,.3,.7,'l2liscc'); g.b(x,y+1.6,6.4,11.4,3.8,.7,'papier'); g.b(x,y+1.6,7.1,12.,4.2,.35,'skala')
+    for i in range(5): g.b(x,y+1.4,7.45+i*.62,10.4-i*2.,3.4-i*.3,.64,('fioletc','fiolet')[i%2])
+    g.b(x,y-.5,7.5,2.6,.5,1.7,'zloto'); g.b(x,y-.8,7.7,1.7,.3,.9,'l2sluz'); [g.b(x+q*.5,y-.85,8.5,.6,.3,.5,'l2sluz') for q in(-1,1)]; [g.b(x+q*.5,y-1.02,8.6,.26,.1,.26,'tusz') for q in(-1,1)]
+    for q in(-4.6,-2.6,2.6,4.6):
+        g.b(x+q,y-1.,0,1.3,1.3,.5,'skala'); kr_(g,x+q,y-1.,.5,1.05,5.5,'papier'); g.b(x+q,y-1.,6.,1.4,1.4,.45,'skala'); g.b(x+q-.2,y-1.5,.5+abs(q)*.3,.35,.3,1.3,'mechj')
+    g.b(x,y+.05,.5,2.5,.3,4.4,'skora'); g.b(x,y-.08,.7,2.,.2,3.9,'pien'); g.b(x+.6,y-.2,2.4,.25,.2,.25,'zloto')
+    for q in(-3.6,3.6): g.b(x+q,y+.03,2.,1.5,.25,2.6,'pien'); g.b(x+q,y-.06,2.2,1.1,.2,2.2,'swiatlo','glow'); g.b(x+q,y-.14,2.2,.14,.12,2.2,'pien'); g.b(x+q,y-.14,3.2,1.1,.12,.14,'pien')
+    for i in range(3): g.b(x,y-1.9-i*.7,0,4.6+i*.5,.8,.6-i*.2,'skala')
+    g.swiatlo(x,y-2.4,5.)
+def fontannaZ(g,x,y):                         # fontanna: kamienna żaba pluje wodą
+    g.obj(); kr_(g,x,y,0,4.6,.8,'skala'); kr_(g,x,y,.8,4.,.12,'l2wodaj'); kr_(g,x,y,.6,1.7,1.4,'skalaj'); kr_(g,x,y,1.9,3.,.4,'skala'); kr_(g,x,y,2.3,2.4,.1,'oslonaj')
+    g.b(x,y,2.3,1.5,1.4,1.1,'skalaj'); g.b(x,y-.1,3.3,1.7,1.3,.7,'skalaj'); [g.b(x+q*.5,y-.2,4.,.55,.55,.45,'skalaj') for q in(-1,1)]; [g.b(x+q*.5,y-.5,4.1,.25,.1,.25,'tusz') for q in(-1,1)]; [g.b(x+q*.8,y-.3,2.3,.5,1.2,.6,'skala') for q in(-1,1)]
+    g.b(x,y-1.2,3.5,.3,1.1,.3,'oslonaj'); g.b(x,y-1.75,1.2,.35,.35,2.4,'oslonaj'); g.b(x,y-1.75,.9,.9,.9,.3,'papier'); g.b(x+1.5,y+.6,.8,.9,.5,.3,'mechj')
+def swiecznik(g,x,y):                         # srebrny świecznik wysoki jak drzewo
+    g.obj(); kr_(g,x,y,0,1.5,.4,'stal'); g.b(x,y,.4,.4,.4,3.4,'stalj'); kr_(g,x,y,1.6,.8,.4,'stal'); g.b(x,y,3.3,2.8,.3,.3,'stalj')
+    for q in(-1.3,0,1.3): g.b(x+q,y,3.6,.6,.6,.25,'stal'); g.b(x+q,y,3.85,.34,.34,.9+.3*(q==0),'papier'); g.b(x+q,y,4.75+.3*(q==0),.26,.26,.4,'swiatlo','glow')
+    g.swiatlo(x,y,4.6)
+def portret(g,x,y,r=0):                       # portret przodka w złotej ramie, oparty o sztalugi
+    g.obj()
+    with g.at(x,y,0,r):
+        for q in(-.8,.8): g.b(q,.5,0,.25,.25,3.6,'pien')
+        g.b(0,.2,1.1,2.7,.3,3.2,'zloto'); g.b(0,.02,1.35,2.1,.16,2.7,'fioletc'); g.b(0,-.08,1.4,1.5,.1,1.,'l2pfrak'); g.b(0,-.12,2.2,1.3,.1,.9,'l2pzab'); g.b(0,-.17,2.35,1.1,.06,.12,'tusz')
+        for q in(-.4,.4): g.b(q,-.14,3.,.45,.1,.4,'l2pzab'); g.b(q,-.2,3.05,.2,.06,.2,'tusz')
+        g.b(0,-.14,3.3,.8,.1,.12,'tusz'); g.b(0,-.14,3.4,.5,.1,.45,'tusz')
+def fotel(g,x,y,r=0):
+    g.obj()
+    with g.at(x,y,0,r):
+        g.b(0,0,.35,2.2,1.9,.9,'l2pfrak'); g.b(0,.8,.5,2.2,.55,2.6,'l2pfrak'); g.b(0,.8,3.,1.7,.6,.35,'l2pfrak'); [g.b(q,-.05,.4,.5,1.9,1.5,'l2pfrakc') for q in(-1.1,1.1)]; g.b(0,-.15,1.2,1.6,1.4,.3,'czerj'); [g.b(a,b,0,.3,.3,.4,'zloto') for a in(-.9,.9) for b in(-.7,.8)]; [g.b(q,.48,1.9+w,.16,.1,.16,'zloto') for q in(-.5,0,.5) for w in(0,.6)]
+def kolumnaP(g,x,y):                          # przewrócona kolumna
+    g.obj(); g.b(x-1.4,y,0,1.5,1.5,.5,'skala'); kr_(g,x-1.4,y,.5,1.15,1.6+g.R(),'papier'); g.b(x-1.5,y-.5,1.,.5,.4,.6,'mechj')
+    for i in range(3): g.b(x+.5+i*.95,y-.7+i*.2,0,.9,1.1,1.05,('papier','krem')[i%2])
+def filizanka(g,x,y,k=1.):                    # filiżanka wielka jak balia
+    g.obj()
+    with g.at(x,y,0,20,k): kr_(g,0,0,0,3.2,.25,'papier'); kr_(g,0,0,.25,1.3,.3,'papier'); kr_(g,0,0,.55,2.1,1.1,'papier'); kr_(g,0,0,1.,2.2,.25,'niebj'); kr_(g,0,0,1.65,1.75,.06,'skora'); g.b(1.3,0,.7,.7,.25,.2,'papier'); g.b(1.55,0,.7,.2,.25,.8,'papier'); g.b(1.3,0,1.35,.7,.25,.2,'papier')
+# p2
+def latarnik(g,x,y):                          # krzywa latarnia morska na błocie: w górze świeci
+    g.obj(); kr_(g,x,y,0,5.4,.7,'l2skorj'); kr_(g,x,y,.5,4.2,.6,'skala')
+    for i in range(6): r=3.6-i*.28; kr_(g,x+i*.12,y+i*.05,1.1+i*1.35,r,1.4,('papier','czer')[i%2])
+    a,b=x+.75,y+.3; g.b(x+.05,y-1.75,1.1,1.1,.3,1.9,'pien'); g.b(x+.4,y-1.45,4.6,.7,.3,.9,'swiatlo','glow')
+    kr_(g,a,b,9.2,3.,.35,'latarnia'); kr_(g,a,b,9.55,1.7,1.7,'swiatlo',); g.b(a,b,9.55,1.3,1.75,1.7,'blyskj','glow'); [g.b(a+q*.8,b+w*.8,9.55,.2,.2,1.7,'latarnia') for q in(-1,1) for w in(-1,1)]; kr_(g,a,b,11.25,2.3,.4,'czer'); kr_(g,a,b,11.65,1.3,.5,'czer'); g.b(a,b,12.1,.2,.2,.8,'latarnia')
+    for i in range(7): an=i*.9; g.b(a+cos(an)*1.4,b+sin(an)*1.4,9.55,.12,.12,.6,'stal')
+    g.b(x-1.9,y-1.2,.6,1.2,.9,.8,'skrzynia'); g.b(x+2.,y-1.1,.6,.5,.5,1.4,'l2kora'); g.swiatlo(x,y-1.5,7.)
+def slupL(g,x,y):                             # krzywy słup ze sznurem kolorowych latarenek
+    g.obj(); g.b(x-1.7,y,0,.4,.4,4.2,'l2kora'); g.b(x+1.7,y+.1,0,.4,.4,3.6,'l2kora'); g.b(x-1.7,y,4.2,.7,.7,.2,'pien')
+    for i in range(7): a=i/6; z=4.-.6*a-1.1*math.sin(a*pi); g.b(x-1.7+3.4*a,y,z,.6,.08,.08,'tusz')
+    for i,k in((1,'swiatlo'),(3,'oslonaj'),(5,'l2sluz')): a=i/6; z=4.-.6*a-1.1*math.sin(a*pi)-.9; g.b(x-1.7+3.4*a,y,z,.55,.55,.65,k,'glow'); g.b(x-1.7+3.4*a,y,z+.65,.7,.7,.16,'latarnia'); g.b(x-1.7+3.4*a,y,z-.12,.65,.65,.12,'latarnia')
+    g.swiatlo(x,y-.4,4.6)
+def wrak(g,x,y):                              # wrak kutra: żebra, dziób w błocie, sterówka ze światłem
+    g.obj()
+    with g.at(x,y,-.3,0):
+        for i in range(11): u=-4.6+i*.92; w=(2.2,2.8,3.2,3.4,3.4,3.3,3.,2.6,2.,1.4,.8)[i]; g.b(u,0,0,.94,w,.7,'l2kora'); [g.b(u,q*w/2,.6,.94 if i<5 or i>8 else .3,.3,(1.8,1.9,1.9,1.8,1.7,1.9,2.1,2.3,2.6,2.9,3.2)[i],('skrzynia','l2kora')[i%2]) for q in(-1,1)]
+        g.b(-2.8,0,.7,2.6,2.2,2.6,'krem'); g.b(-2.8,0,3.3,3.,2.6,.35,'czer'); g.b(-2.9,-1.12,1.7,1.3,.14,1.,'swiatlo','glow'); g.b(-1.48,-.2,1.7,.14,1.1,1.,'swiatlo','glow'); g.b(-3.4,.4,3.6,.7,.7,1.5,'latarnia'); g.b(1.2,0,.6,.35,.35,5.6,'pien'); g.b(1.2,0,5.,2.6,.2,.2,'pien'); g.b(2.2,0,3.9,.5,.5,.7,'swiatlo','glow'); g.b(2.2,0,4.6,.65,.65,.2,'latarnia'); g.b(5.1,0,3.4,1.1,.3,.35,'l2kora')
+    g.swiatlo(x,y-1.6,5.)
+def rybosc(g,x,y,r=0,k=1.):                   # szkielet wielkiej ryby
+    g.obj()
+    with g.at(x,y,0,r,k):
+        g.b(-2.6,0,0,1.8,1.3,1.4,'papier'); g.b(-3.4,0,.1,.7,1.,.5,'papier'); g.b(-2.7,-.62,.7,.5,.12,.5,'tusz'); g.b(-3.5,-.3,.6,.3,.3,.3,'krem')
+        g.b(.3,0,.7,4.6,.3,.35,'krem')
+        for i in range(6): h=1.5-i*.18; g.b(-1.3+i*.75,0,.2,.22,.3,h*1.5,'papier')
+        g.b(2.9,0,.4,.35,.25,1.3,'papier'); g.b(3.2,0,1.3,.6,.25,.4,'papier'); g.b(3.2,0,.2,.6,.25,.4,'papier')
+def siecR(g,x,y):                             # sieć rozwieszona na palach, w sieci wieczko i ryba
+    g.obj(); [g.b(x+q*1.9,y,0,.35,.35,3.4,'pien') for q in(-1,1)]; g.b(x,y,3.1,3.8,.14,.14,'skoraj')
+    for i in range(7): g.b(x-1.6+i*.53,y,.6+.2*(i%3),.09,.09,2.5-.2*(i%3),'skoraj')
+    for z in(1.,1.6,2.2,2.7): g.b(x,y,z,3.5,.08,.09,'skoraj')
+    g.b(x-.6,y-.1,1.3,.9,.2,.45,'niebj'); g.b(x-1.2,y-.1,1.35,.35,.2,.35,'niebj'); g.b(x+1.,y-.1,1.8,.6,.2,.6,'l2sluz'); [g.b(x+q,y-.15,.4,.35,.35,.35,'czerj') for q in(-1.4,0,1.4)]
+def atlas(rz):
+    rz('dwor',dwor); rz('fontannaZ',fontannaZ); rz('swiecznik',swiecznik); rz('portret',*[(lambda r:lambda g,x,y:portret(g,x,y,r))(r) for r in(0,-14,90)]); rz('fotel',*[(lambda r:lambda g,x,y:fotel(g,x,y,r))(r) for r in(12,-20,75)]); rz('kolumnaP',kolumnaP,kolumnaP); rz('filizanka',filizanka)
+    rz('latarnik',latarnik); rz('slupL',slupL); rz('wrak',wrak); rz('rybosc',*[(lambda r:lambda g,x,y:rybosc(g,x,y,r))(r) for r in(0,80,-25)]); rz('siecR',siecR)
 BIOM=dict(ziemia=ziemia,spod=spod,woda=['l2woda','l2woda','l2woda','l2wodaj'],brzegwody=brzeg,wejscie=wejscie,drobne=drobne,fuga='l2blotoc',kreska='l2liscc',rozstaw=4.,
  drzewa=[(4,wierzba),(1.6,suche),(1.6,cypr)],niskie=[(4,krzak),(1.4,omszaly),(1.2,korzen),(1.6,lambda g,x,y,h:palki(g,x,y,min(h,2.),6))])
 WIDOK=(18,14)

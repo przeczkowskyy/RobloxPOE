@@ -245,6 +245,24 @@ end
 -- cięcie: trzy płaskie wstęgi ciągnące się za ostrzem, od kąta a0 do a1 (stopnie, w świecie); zan = zanikanie 0..1
 local function pasy(a, b, c) return { { u32(hx(a)), 2.95, .3 }, { u32(hx(b)), 2.5, .25 }, { u32(hx(c)), 2.1, .2 } } end
 local PASY = { zwykle = pasy(PAL.papier, PAL.zloto, PAL.rudy), ogien = pasy(PAL.papier, PAL.ogienj, PAL.ogien), zimno = pasy(PAL.papier, PAL.zimnoj, PAL.zimno), blysk = pasy(PAL.papier, PAL.blyskj, PAL.blysk) }
+-- miejsca pierścienia, po którym biegnie ostrze: { przesunięcie w brudnopisie, x, y, promień, kąt }; liczone raz na zasięg broni
+local PIERSC = {}
+local function pierscien(sk)
+	local p = PIERSC[sk]
+	if not p then
+		p = {}
+		local a, b = floor(70 * sk), floor(44 * sk)
+		for y = -b, b do for x = -a, a do
+			local d, s = -(y + .5) / KY, (x + .5) / KX
+			local wx, wy = (s - d) / 2, (s + d) / 2
+			local ra = math.sqrt(wx * wx + wy * wy) / sk
+			-- dalej niż najszersza wstęga nic się nie rysuje
+			if ra > 1.9 and ra < 3.25 then table.insert(p, y * SW + x) table.insert(p, x) table.insert(p, y) table.insert(p, ra) table.insert(p, math.deg(math.atan2(wx, -wy))) end
+		end end
+		PIERSC[sk] = p
+	end
+	return p
+end
 function R.luk(a0, a1, z, zan, sk, el)
 	sk = sk or 1
 	local PAS = PASY[el or "zwykle"]
@@ -253,36 +271,33 @@ function R.luk(a0, a1, z, zan, sk, el)
 	if dl < 6 then return nil end
 	local zn = a1 > a0 and 1 or -1
 	local ogon = min(dl, 250)
-	local a, b = floor(70 * sk), floor(44 * sk)
-	x0, y0, x1, y1 = OX - a, OY - b - floor(z * KZ), OX + a, OY + b - floor(z * KZ)
-	for r = y0, y1 do
-		local d = -(r + .5 - OY + z * KZ) / KY
-		for x = x0, x1 do
-			local s = (x + .5 - OX) / KX
-			local wx, wy = (s - d) / 2, (s + d) / 2
-			local ra = math.sqrt(wx * wx + wy * wy) / sk
-			if ra > 1.6 and ra < 3.4 then
-				-- 0 przy ostrzu, 1 na końcu ogona
-				local za = ((a1 - math.deg(math.atan2(wx, -wy))) * zn) % 360
-				if za < ogon then
-					local u = 1 - za / ogon
-					for i = 1, 3 do
-						local p = PAS[i]
-						local uu = u - (i - 1) * .07
-						if uu > zan then
-							local w = p[3] * min(1, (uu - zan) * 1.5) ^ .8 * (1 - zan * .6) * min(1, za / 7 + .25)
-							if abs(ra - p[2]) < w then
-								local j = r * SW + x
-								wu16(si, j * 2, i * 4 + 1)
-								wu32(oc, j * 4, p[1])
-								wu8(oz, j, floor(z * 15.5))
-							end
-						end
+	z = math.clamp(z, 0, 7) -- wyżej łuk nie mieści się w brudnopisie
+	local sy = OY - floor(z * KZ)
+	local sr, wz = sy * SW + OX, floor(z * 15.5)
+	local p1, p2, p3 = PAS[1], PAS[2], PAS[3]
+	local P = pierscien(sk)
+	for q = 1, #P, 5 do
+		-- 0 przy ostrzu, 1 na końcu ogona
+		local za = ((a1 - P[q + 4]) * zn) % 360
+		if za < ogon then
+			local u, ra, zg = 1 - za / ogon, P[q + 3], (1 - zan * .6) * min(1, za / 7 + .25)
+			for i = 1, 3 do
+				local uu = u - (i - 1) * .07 - zan
+				if uu > 0 then
+					local p = i == 1 and p1 or i == 2 and p2 or p3
+					if abs(ra - p[2]) < p[3] * min(1, uu * 1.5) ^ .8 * zg then
+						local j = sr + P[q]
+						wu16(si, j * 2, i * 4 + 1)
+						wu32(oc, j * 4, p[1])
+						wu8(oz, j, wz)
+						local x, y = OX + P[q + 1], sy + P[q + 2]
+						if x < x0 then x0 = x end if x > x1 then x1 = x end if y < y0 then y0 = y end if y > y1 then y1 = y end
 					end
 				end
 			end
 		end
 	end
+	if x1 < x0 then return nil end
 	kontur()
 	local s = {}
 	s.col, s.w, s.h = utnij(oc, 4)
@@ -329,9 +344,11 @@ function R.fala(rot, f, el)
 end
 
 -- lodowa rzeźba: ten sam duszek w odcieniach lodu z ukośnym połyskiem; pek = ile razy pękła, ziarno = kształt pęknięć
-local LOD
-function R.rzezba(s, pek, ziarno)
-	LOD = LOD or { u32(mix(hx(PAL.zimnoc), cINK, .3)), u32(mix(hx(PAL.zimnoc), hx(PAL.zimno), .4)), u32(hx(PAL.zimno)), u32(mix(hx(PAL.zimno), hx(PAL.zimnoj), .7)), PAP }
+-- bar = { ciemna, średnia, jasna }: inny materiał niż lód, np. bursztyn
+local LOD0
+function R.rzezba(s, pek, ziarno, bar)
+	LOD0 = LOD0 or { u32(mix(hx(PAL.zimnoc), cINK, .3)), u32(mix(hx(PAL.zimnoc), hx(PAL.zimno), .4)), u32(hx(PAL.zimno)), u32(mix(hx(PAL.zimno), hx(PAL.zimnoj), .7)), PAP }
+	local LOD = bar and { u32(mix(hx(bar[1]), cINK, .3)), u32(mix(hx(bar[1]), hx(bar[2]), .4)), u32(hx(bar[2])), u32(mix(hx(bar[2]), hx(bar[3]), .7)), PAP } or LOD0
 	local w, h, col = s.w, s.h, s.col
 	local b = buffer.create(w * h * 4)
 	local function jest(x, y) return x >= 0 and y >= 0 and x < w and y < h and ru32(col, (y * w + x) * 4) ~= 0 end

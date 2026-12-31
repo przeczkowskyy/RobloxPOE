@@ -5,6 +5,7 @@
 -- Kadr: tlo(P) = nieruchome tło, rys(P) = to, co się rusza (rysowane co klatkę, dopóki kadr jest ostatni), pod = ramki z opowieścią, dym = dymki, zz = napisy dźwiękowe, dz = dźwięki.
 local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
+local J = O.J -- tłumaczenie napisów
 local floor, max, min, sin, cos, pi, abs, sqrt = math.floor, math.max, math.min, math.sin, math.cos, math.pi, math.abs, math.sqrt
 local c = O.c
 local INK, PAP = R.INK, R.PAP
@@ -96,6 +97,7 @@ end
 
 -- ---------- dymki i napisy ----------
 local function lam(t, w)
+	t = J.t(t)
 	local l = {}
 	for _, cz in t:split("\n") do
 		local a = ""
@@ -105,6 +107,7 @@ local function lam(t, w)
 		end
 		table.insert(l, a)
 	end
+	for _, q in l do J.got(q) end
 	return l
 end
 local function obraz(w, h, f) local s = { col = buffer.create(w * h * 4), w = w, h = h } O.naBuforze(s.col, w, h, f) return s end
@@ -112,7 +115,7 @@ Kx.obraz = obraz
 -- dymek: sam obrazek i miejsce jego środka; (tx, ty) = dokąd sięga ogonek, licząc od środka
 -- rodz: "mowa", "krzyk" (kolczasty), "zly" (ciemny, dla czarnoksiężnika), "cicho" (przerywany brzeg), "mysl" (kółka zamiast ogonka)
 local function dymek(t, rodz, tx, ty, mw)
-	local l = lam(t:upper(), mw or 190)
+	local l = lam(J.gora(J.t(t)), mw or 190)
 	local sw = 0
 	for _, q in l do sw = max(sw, O.szer(q)) end
 	local krz, zly = rodz == "krzyk", rodz == "zly"
@@ -163,7 +166,7 @@ local function ramka(t, mw)
 end
 -- napis dźwiękowy: litery skaczą, każda trochę inaczej
 local function huk(t, k, kol)
-	t = t:upper()
+	t = J.gora(J.t(t))
 	local w = 14
 	for i = 1, #t do w += O.dlN(t:sub(i, i), k) - 2 end
 	local h = k * 8 + 34

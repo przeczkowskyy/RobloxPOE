@@ -431,6 +431,15 @@ end
 -- unikaty: opisy i liczby w Unikaty.luau, wygląd w UniModele.luau, a co robią ich moce, w Moce.luau
 require(script.Parent.Unikaty)(Rz, B)
 require(script.Parent.UniModele)(MO, zk, B)
+-- do którego mistrzostwa z drzewka należy broń: dwuręczna z młotem albo toporem, inna dwuręczna, sztylet, inna jednoręczna; łuki, kusza, armatka; różdżki, kostury żywiołów i zwykłe
+local MZ = { ogien = "zar", zimno = "lod", blysk = "burza" }
+function Rz.mistrz(d)
+	local r = d.rodz or ""
+	if d.typ == "miecz" then return d.dwu and ((r:find("Hammer") or r:find("Axe")) and "ciezka" or "dluga") or r == "Dagger" and "sztylet" or "krotka"
+	elseif d.typ == "luk" then return r == "Crossbow" and "kusza" or r == "Cannon" and "armata" or "luki"
+	elseif d.typ == "rozdzka" then return MZ[d.zywk] or r == "Wand" and "rozdzki" or "kostury" end
+	return nil
+end
 -- czy dwie rzeczy mogą być razem w łapach: tarcza z jednoręczną bronią albo kosturem, kołczan z łukiem, kula czy księga z kosturem, a miecz z mieczem
 function Rz.razem(a, b)
 	if b.para then return a.typ == b.para end
@@ -454,6 +463,27 @@ Rz.POZ = { rzad = { 1, 4, 8, 12, [15] = 14 }, rodz = { dlugi = 2, tarczaz = 2, h
 function Rz.zapas(lv) return math.clamp((lv - 2) // 2, 0, 3) end
 Rz.poz = 1 -- poziom kotka, wpisuje go Postac.licz
 function Rz.poziom(it) return Rz.POZ.rzad[it.jak] + (Rz.POZ.rodz[it.d.r] or 0) + (it.wers and Rz.POZ.wersja or 0) end
+-- wymagane cechy: jaka część pełnego wymagania (8 + 2 na poziom przedmiotu) przypada na którą cechę. Najpierw rodzaj rzeczy, niżej wyjątki dla pojedynczych odmian
+-- rzecz na 1. poziom i biżuteria nie wymagają niczego. Liczby to nasza propozycja
+local OBA = .65
+local WY = {
+	miecz = { str = 1 }, dlugi = { str = 1 }, luk = { dex = 1 }, rozdzka = { int = 1 }, tarczad = { str = OBA, int = OBA }, tarczaz = { str = 1 }, kolczan = { dex = 1 }, fokus = { int = 1 },
+	helms = { int = .8 }, zbrojas = { int = .8 }, spodnies = { int = .8 }, reces = { int = .8 }, butys = { dex = .8 }, helmz = { str = 1 }, zbrojaz = { str = 1 }, spodniez = { str = 1 }, recez = { str = 1 }, butyz = { str = 1 },
+}
+local WYO = {
+	mieczl = { dex = 1 }, mieczs = { dex = 1 }, mieczk = { str = OBA, dex = OBA }, dlugip = { str = OBA, dex = OBA }, dlugik = { str = OBA, dex = OBA }, luks = { str = OBA, dex = OBA }, luka = { str = OBA, dex = OBA },
+	tarczadm = { dex = 1 }, tarczads = { int = 1 }, xmiecz1 = { dex = 1 },
+}
+for _, r in { "helm", "zbroja", "spodnie", "rece", "buty" } do WYO[r .. "sl"] = { dex = 1 } WYO[r .. "zr"] = { str = OBA, int = OBA } end -- strój myśliwego i rycerza
+Rz.CECHY = { "str", "dex", "int" }
+Rz.CNAZ = { str = "STRENGTH", dex = "DEXTERITY", int = "INTELLIGENCE" }
+-- lista { cecha, ile }; it.wym mają rzeczy zrobione, odkąd są cechy: starsze z zapisów gracz nosi bez wymagań
+function Rz.wymaga(it)
+	local w = {}
+	local q = it.wym and (it.lv or 1) > 1 and (WYO[it.id] or WY[it.d.r])
+	if q then for _, k in Rz.CECHY do if q[k] then table.insert(w, { k, math.floor((8 + 2 * it.lv) * q[k] + .5) }) end end end
+	return w
+end
 for _, l in Rz.ODM do table.sort(l) end -- stała kolejność, żeby towar z ziarna był u każdego ten sam
 Rz.B = B
 Rz.NAZ = {
@@ -467,6 +497,8 @@ Rz.NAZ = {
 	umd = "% Skill Damage", odn = "% Cooldown Speed", podp = "% Burning Damage", roz = "% Shatter Damage", por = "% Shock Damage", zl = "% Gold Found", prz = "% Elemental Penetration", prza = "% Armor Penetration", nogien = "% Ignite Buildup", nzimno = "% Freeze Buildup", nblysk = "% Shock Buildup",
 	-- z włóczki chaosu
 	-- prefiksy broni: krwawienie, krytyki czarów, wstrząs młota i wybuch kuli z armatki
+	-- cechy (każda daje coś sama i wymagają ich przedmioty) oraz celność zwykłych ciosów
+	str = " Strength", dex = " Dexterity", int = " Intelligence", cel = "% Accuracy",
 	krwaw = "% Bleed Chance", kryc = "% Spell Crit Chance", slam = "% Ground Slam Damage", wybt = "% Explosion Damage",
 	chaos = "% Chaos Damage", wyb = "% Death Explosion", krad = "% Life Steal", kolc = " Thorns", cud = "% to Cheat Death",
 }
@@ -506,6 +538,7 @@ Rz.ZAK = {
 	atk = { 3, 20 }, czar = { 3, 20 }, kryt = { 1, 8 }, krytm = { 5, 35 }, tempo = { 2, 20 }, el = { 3, 12 }, ogien = { 4, 25 }, zimno = { 4, 25 }, blysk = { 4, 25 },
 	hp = { 5, 40 }, armor = { 3, 20 }, os = { 5, 30 }, unik = { 1, 6 }, blok = { 2, 10 }, hpr = { 1, 3 }, res = { 2, 10 }, rogien = { 4, 20 }, rzimno = { 4, 20 }, rblysk = { 4, 20 },
 	mp = { 5, 30 }, mpr = { 1, 3 }, szyb = { 3, 15 }, luck = { 3, 20 },
+	str = { 3, 15 }, dex = { 3, 15 }, int = { 3, 15 },
 	atkp = { 1, 3 }, czarp = { 1, 3 }, ogienp = { 1, 3 }, zimnop = { 1, 3 }, blyskp = { 1, 3 },
 }
 -- ulepszenia, które dodają liczbę: klucz = to samo w procentach (wspólna barwa napisu, ikonka ma plusik)
@@ -524,9 +557,9 @@ function Rz.zakres(d, n)
 	local s = (b[1] + b[2]) / 2
 	return { math.max(1, math.floor(.05 * s + .5)), math.max(3, math.ceil(.24 * s)) }
 end
--- broń dostaje tylko obrażenia, zbroja i tarcza tylko obronę, buty także szybkość ruchu, pierścienie i amulety wszystko
-local BRON = { "kryt", "krytm", "tempo", "el", "ogien", "zimno", "blysk", "ogienp", "zimnop", "blyskp" }
-local PANC = { "hp", "armor", "os", "unik", "hpr", "res", "rogien", "rzimno", "rblysk" }
+-- cechy (str, dex, int) mogą wypaść na wszystkim; poza nimi broń dostaje tylko obrażenia, zbroja i tarcza tylko obronę, buty także szybkość ruchu, pierścienie i amulety wszystko
+local BRON = { "kryt", "krytm", "tempo", "el", "ogien", "zimno", "blysk", "ogienp", "zimnop", "blyskp", "str", "dex", "int" }
+local PANC = { "hp", "armor", "os", "unik", "hpr", "res", "rogien", "rzimno", "rblysk", "str", "dex", "int" }
 -- broń i to, co się do niej dokłada (kołczan, kula...): dostają te same ulepszenia
 function Rz.zBroni(d) return d.typ ~= nil or d.para ~= nil end
 function Rz.pula(d)
@@ -718,7 +751,7 @@ local nr = 0
 function Rz.nowy(id, jak)
 	nr += 1
 	if W[id] then return { nr = nr, id = id, d = W[id], jak = W[id].jak, bon = {}, ile = jak or 1 } end
-	local it = { nr = nr, id = id, d = B[id], jak = 1, bon = {}, pre = losPre(B[id].pre) }
+	local it = { nr = nr, id = id, d = B[id], jak = 1, wym = true, bon = {}, pre = losPre(B[id].pre) }
 	if it.d.unik then
 		-- unikat: stały zestaw statystyk, losuje się tylko ich siła
 		for i = 2, #it.d.sta do it.bon[i - 1] = losPre(it.d.sta[i]) end

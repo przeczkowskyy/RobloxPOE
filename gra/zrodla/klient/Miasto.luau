@@ -90,6 +90,13 @@ Ms.KOTY = {
 	sparky = { fut = fut("czarny"), stroj = { t = PAL.nieb, n = PAL.nieb, b = PAL.skora, szal = PAL.zloto },
 		tulow = function(b) b:m(0, -2.95, -.2, 6.8, .5, 5, PAL.niebc) for q = -1, 1, 2 do b:m(q * 2.4, -3, 4, 1.4, .6, 3, PAL.niebc) b:m(q * 2.4, -3.4, 4.2, 1, .4, 1, PAL.zloto) end b:m(1.8, -3.4, .8, 2.2, .5, 2, PAL.olej) b:m(-4.6, -.4, 0, 1.6, 2, 5, PAL.stal) end,
 		glowa = function(h) h:m(0, .2, 9.2, 15, 13, 1.6, PAL.buryp) for q = -1, 1, 2 do h:m(q * 3.4, -6.4, 8.6, 5.2, 1.2, 3.4, PAL.stal) h:m(q * 3.4, -7.1, 9.2, 3.8, .4, 2.2, PAL.guzik) h:m(q * 3.4 - .8, -7.3, 10.2, 1, .3, .8, PAL.oslonaj) end h:m(4.6, -6.1, 1.6, 2.4, .3, 1.6, PAL.olej) end },
+	-- hala pras: majster w za dużym kasku; plac magnesu: operator dźwigu w odblaskach
+	bolt = { fut = fut("bialy"), stroj = { t = PAL.zlotoc, n = PAL.olej, b = PAL.latarnia, szal = PAL.czer },
+		tulow = function(b) b:m(0, -2.95, -.2, 6.6, .5, 5.4, PAL.skora) b:m(0, -3.3, .6, 4, .4, 2, PAL.wieko) b:m(1.2, -3.6, 1.6, .8, .5, 3, PAL.stal) b:m(-1, -3.6, 1.6, .7, .5, 2.4, PAL.czer) b:m(4.6, -.4, -.4, 1.6, 2, 4, PAL.stal) end,
+		glowa = function(h) h:m(0, .3, 9.6, 16, 14.2, 1.2, PAL.zlotoc) h:m(0, .4, 10.8, 13.6, 12.2, 3, PAL.zloto) h:m(0, .4, 13.8, 10, 9, 1.2, PAL.zloto) h:m(0, .4, 10.8, 2.4, 12.8, 4.6, PAL.papier) h:m(0, -7.4, 9.6, 9, 2.6, 1, PAL.zlotoc) end },
+	otis = { fut = fut("popiel"), stroj = { t = PAL.kamizelka, n = PAL.niebc, b = PAL.skora, szal = PAL.zloto },
+		tulow = function(b) b:m(0, 0, 1.2, 7, 5.8, 1.1, PAL.blyskj) b:m(0, 0, 4, 7, 5.8, 1.1, PAL.blyskj) for q = -1, 1, 2 do b:m(q * 2.2, -3, .2, 1, .5, 5.6, PAL.blyskj) end b:m(-4.6, -.4, 0, 1.4, 2, 2.6, PAL.latarnia) b:m(-4.6, -.4, 2.6, .5, .5, 2.4, PAL.stal) end,
+		glowa = function(h) h:m(0, .3, 9.6, 15.6, 13.8, 1.1, PAL.czer) h:m(0, .4, 10.7, 13.2, 11.8, 3.4, PAL.czer) h:m(0, -6.2, 11.4, 4, .5, 2, PAL.papier) for q = -1, 1, 2 do h:m(q * 7.8, .4, 4.4, 1.6, 4, 4.6, PAL.latarnia) h:m(q * 7, .4, 9, 1, 1.4, 3, PAL.latarnia) h:m(q * 2.8, -7.6, 2.4, 3.6, .9, 1.4, PAL.popielp) end end },
 	-- muzeum: zaspany strażnik w za dużej czapce, archeolożka w kapeluszu i profesor od dinozaurów
 	straznik = { fut = fut("popiel"), stroj = { t = PAL.guzik, n = PAL.latarnia, b = PAL.latarnia, szal = PAL.latarnia },
 		tulow = function(b) b:m(0, -2.9, 0, 1.4, .5, 6.6, PAL.latarnia) b:m(-2.6, -3.1, 3.2, 2.2, .5, 2.2, PAL.zloto) b:m(0, -.2, -2, 9.6, 6.8, 1.4, PAL.latarnia) b:m(4.8, -.4, -3.4, 1.6, 2.4, 2.6, PAL.zloto) end,

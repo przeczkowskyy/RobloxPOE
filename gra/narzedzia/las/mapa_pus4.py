@@ -319,9 +319,10 @@ def spod(g,x,y):
     if pod(x,y): return 'p4ton' if q else 'mrokc'
     return 'p4wydc' if g.szum(x,y)>.45 else 'p4spod' if q else 'p4spodc'
 def wejscie(g,x,y):                       # brama miasta: dwa minarety i łuk ze szkła
-    luk(g,x,y+3.4,9.4,7.6,0,'p4gra'); g.obj()
-    for q in(-1,1): czasza(g,x+q*4.7,y+3.4,8.1,2.6,KOP[0 if q>0 else 1],.8,False)
-    czasza(g,x,y+3.4,8.3,3.4,('p4fio','p4fioj'),1.,False)
+    d=2. if x==y==0 else 3.4            # w atlasie słupy stoją między kratkami, żeby losowa mapa miała przejście z boku
+    luk(g,x,y+d,9.4,7.6,0,'p4gra'); g.obj()
+    for q in(-1,1): czasza(g,x+q*4.7,y+d,8.1,2.6,KOP[0 if q>0 else 1],.8,False)
+    czasza(g,x,y+d,8.3,3.4,('p4fio','p4fioj'),1.,False)
     for q in(-1,1): latarnia(g,x+q*6.2,y-1.4,"p4blask"); g.zajmij(x+q*6.2,y-1.4,1.2)
 def drobne(g):
     K=g.kratka
@@ -394,5 +395,118 @@ def z_blask(f): return lambda g,x,y,h:(f(g,x,y,h),g.swiatlo(x+1.4,y-1.6,3.4,g.lo
 BIOM=dict(ziemia=ziemia,spod=spod,wejscie=wejscie,drobne=drobne,fuga='p4fuga',kreska='p4nocj',rozstaw=4.1,prog=4.6,
     drzewa=[(w,sciana(z_blask(f),d)) for w,f,d in((2.6,lambda g,x,y,h:dom(g,x,y,min(h,g.los([4.6,5.4,6.4]))),sciana_zegarow),(2.2,lambda g,x,y,h:dom(g,x,y,min(h,g.los([6.4,7.4,8.4])),3.2,h>6.2),skala_zeb),(1.3,lambda g,x,y,h:minaret(g,x,y,min(h,g.los([8.,10.,12.]))) if h>7.6 else palma(g,x,y,min(h,6.)),sciana_zegarow),(1.3,lambda g,x,y,h:kopula(g,x,y,min(4.6,h*.72),None,.8),skala_zeb),(1.5,lambda g,x,y,h:drzewo_szklane(g,x,y,min(h,g.los([5.4,6.4,7.4]))),sciana_zegarow),(1.,lambda g,x,y,h:palma(g,x,y,min(h,g.los([5.4,6.4,7.4]))),skala))],
     niskie=[(w,sciana(f,lambda g,x,y,h:kamien(g,x,y,min(h/1.3,g.los([.8,1.,1.2]))))) for w,f in((1.8,lambda g,x,y,h:gruz(g,x,y,min(h/1.2,g.los([.8,1.,1.2])))),(1.6,lambda g,x,y,h:iglice(g,x,y,min(2.6,h*1.3))),(1.8,lambda g,x,y,h:wydma(g,x,y,min(1.2,.5+h*.4))),(1.,lambda g,x,y,h:dzban(g,x,y,min(1.1,h*.7),None,g.R()<.3)),(.8,lambda g,x,y,h:banki(g,x,y,min(1.,h*.6))),(.8,lambda g,x,y,h:mur(g,x,y,min(2.4,h*1.2))))])
+# ---------- atlas: rzeczy na losowe mapy poziomów 1 (dzielnica szklarzy) i 2 (nocny bazar) ----------
+def butla(g,x,y,k=1.,co='statek',c=0):    # olbrzymia butla, a w niej ktoś zamknął kawałek świata
+    a,b=SZKLO[c%4]; g.obj()
+    for z,w,h_ in((0,2.6,.3),(.3,3.,1.9),(2.2,2.7,.35),(2.55,2.1,.3),(2.85,1.4,.3)): dysk(g,x,y,z*k,w*k,h_*k,a if z<.3 else b)
+    dysk(g,x,y,3.15*k,.95*k,1.1*k,b); dysk(g,x,y,3.75*k,1.12*k,.2*k,'p4mosj'); dysk(g,x,y,4.25*k,.8*k,.5*k,'p4mosc')
+    f=lambda u,z,w,h_,q:(g.b(x+u*k,y-1.52*k,z*k,w*k,.12,h_*k,q),g.b(x+1.52*k,y+u*k,z*k,.12,w*k,h_*k,q))
+    if co=='statek': f(0,.55,1.3,.28,'p4mosc'); f(0,.4,.9,.2,'p4mosc'); f(0,.8,.1,1.05,'p4mosc'); f(.3,.95,.5,.75,'papier'); f(-.28,.95,.4,.5,'czer'); f(0,.32,1.4,.12,'p4szkc')
+    elif co=='ksiezyc': f(0,.8,.9,.9,'p4ksi'); f(.18,1.,.6,.6,b); f(-.5,1.5,.14,.14,'papier'); f(.5,.6,.14,.14,'papier'); f(.45,1.7,.12,.12,'papier')
+    elif co=='palma': f(0,.35,1.4,.3,'p4wyd'); f(0,.6,.14,.9,'p4mosc'); f(0,1.45,1.1,.18,'p4kop'); f(-.45,1.25,.2,.24,'p4kop'); f(.45,1.25,.2,.24,'p4kop'); f(0,1.6,.6,.16,'p4kopj')
+    else: f(0,.35,1.5,.3,'p4wyd'); f(0,.65,.9,.7,'p4mur'); f(0,1.35,.7,.2,'p4kop'); f(0,1.55,.4,.2,'p4kop'); f(0,.65,.26,.4,'tusz'); f(-.55,.65,.24,1.1,'p4mur'); f(-.55,1.75,.16,.2,'zloto')
+    g.b(x-.9*k,y-1.53*k,1.3*k,.22*k,.1,.7*k,'papier')
+def szyby(g,x,y,rot=0):                   # stojak z taflami kolorowego szkła
+    g.obj()
+    with g.at(x,y,0,rot):
+        for q in(-1.5,1.5): g.b(q,0,0,.3,2.2,.3,'p4mosc'); g.b(q,.7,.3,.28,.28,2.7,'p4mos')
+        g.b(0,.7,2.7,3.3,.3,.26,'p4mosj'); g.b(0,0,.3,3.2,1.6,.14,'p4mosc')
+        for i,(c,h,u) in enumerate((('p4szkj',2.,-.3),('p4fioj',2.3,.25),('p4kopj',1.7,-.1),('p4zlb',1.3,.5))): g.b(u,.5-i*.4,.44,2.1-.2*i,.14,h,c); g.b(u-.5,.42-i*.4,.44+h*.5,.2,.06,h*.35,'papier')
+def witraz(g,x,y,h=4.2,wz=0,rot=0):       # stojące okno z witrażem w mosiężnej ramie
+    g.obj(); K=[('p4szk','p4fioj','p4zlb'),('czerj','p4zlb','p4szkj'),('p4kopj','p4ksi','p4fio')][wz%3]
+    with g.at(x,y,0,rot):
+        g.b(0,0,0,3.4,1.2,.4,'p4murc'); g.b(0,0,.4,3.,.5,h-1.3,'p4mosc'); g.b(0,0,h-.9,2.2,.5,.6,'p4mosc'); g.b(0,0,h-.3,1.2,.5,.4,'p4mosc'); g.b(0,0,h+.1,.4,.4,.5,'zloto')
+        n=int((h-1.5)/.62)
+        for j in range(n):
+            for i in range(4): g.b(-1.02+i*.68,-.22,.6+j*.62,.58,.14,.52,K[(i*(wz+1)+j*2+(i*j)%2)%3],'glow' if (i+j)%3==0 else 'plain')
+        g.b(0,-.22,.6+n*.62,1.5,.14,.5,K[1],'glow'); g.b(0,-.3,.6+n*.31-.3,.9,.1,.9,K[2]); g.b(0,-.34,.6+n*.31-.05,.45,.1,.4,'papier')
+    g.swiatlo(x,y-1.2,3.4,'p4blask')
+def hutaw(g,x,y,k=1.):                    # wielka huta: kopuła pieca z trzema paszczami i kominem
+    g.obj(); dysk(g,x,y,0,8.6*k,.7*k,'p4murc'); dysk(g,x,y,.7*k,7.8*k,2.6*k,'pterakc'); dysk(g,x,y,2.2*k,8.*k,.3*k,'p4mosj'); dysk(g,x,y,3.3*k,7.*k,1.*k,'pterakc'); dysk(g,x,y,4.3*k,5.6*k,.9*k,'pterak'); dysk(g,x,y,5.2*k,4.*k,.7*k,'pterakc')
+    g.b(x+.5*k,y+.6*k,5.6*k,2.2*k,2.2*k,5.2*k,'p4murc'); g.b(x+.5*k,y+.6*k,8.*k,2.36*k,2.36*k,.3*k,'p4mos'); g.b(x+.5*k,y+.6*k,10.6*k,2.8*k,2.8*k,.5*k,'p4mur'); g.b(x+.5*k,y+.6*k,11.1*k,1.5*k,1.5*k,.2*k,'czerj','glow')
+    for f in(0,1):
+        w=(lambda u,d,z,a,h_,c,t='plain':g.b(x+u*k,y-(3.86+d)*k,z*k,a*k,.2*k,h_*k,c,t)) if f==0 else (lambda u,d,z,a,h_,c,t='plain':g.b(x+(3.86+d)*k,y+u*k,z*k,.2*k,a*k,h_*k,c,t))
+        w(0,.05,.7,2.6,2.2,'p4mos'); w(0,.12,.8,2.1,1.8,'tusz'); w(0,.18,.8,1.8,1.2,'czer','glow'); w(0,.24,.8,1.3,.8,'czerj','glow'); w(0,.3,.8,.7,.5,'p4zlb','glow')
+    for q in(-1,1): g.b(x+q*2.9*k,y-3.*k,.7*k,.5*k,.5*k,3.6*k,'p4mos'); g.b(x+q*2.9*k,y-3.*k,4.3*k,.9*k,.9*k,.3*k,'p4mosj')
+    g.swiatlo(x+.4,y-5.4*k,5.4,'swiatlo'); g.swiatlo(x+5.4*k,y-.4,5.)
+def stolszkl(g,x,y,rot=0):                # stół szklarza: kot ze szkła, lampka, piszczel
+    g.obj()
+    with g.at(x,y,0,rot):
+        for p in(-1.7,1.7): g.b(p,0,0,.4,1.5,1.2,'p4mosc')
+        g.b(0,0,1.2,4.2,1.9,.24,'p4mos'); g.b(-1.1,0,1.44,.8,.6,.7,'p4szkj'); g.b(-1.1,-.15,2.14,.75,.65,.55,'p4szk'); g.b(-1.35,-.15,2.69,.2,.3,.25,'p4szkj'); g.b(-.85,-.15,2.69,.2,.3,.25,'p4szkj'); g.b(.9,.4,1.44,.5,.5,1.1,'p4fioj'); g.b(.9,.4,2.54,.22,.22,.4,'p4szkj'); g.b(1.5,-.3,1.44,.4,.4,.5,'p4kopj'); g.b(.1,-.6,1.44,2.6,.14,.14,'stalj'); g.b(1.5,-.6,1.4,.4,.3,.3,'p4zlb','glow')
+def namiot(g,x,y,k=1.,c=0):               # pasiasty namiot bazaru, wejście rozchylone na -y
+    a,b=PASY[c%4]; g.obj()
+    for i in range(6): z=a if i%2==0 else b; g.b(x+(-2.5+i)*k,y,0,1.*k,5.6*k,3.1*k,z)
+    for i in range(6): z=b if i%2==0 else a; g.b(x+2.95*k,y+(-2.3+i*.92)*k,0,.2*k,.92*k,3.08*k,z)
+    for j,(s,z,h_) in enumerate(((6.6,3.1,.5),(5.4,3.6,.7),(4.,4.3,.7),(2.6,5.,.7),(1.3,5.7,.7))):
+        n=6 if j<3 else 4 if j<4 else 2
+        for i in range(n): g.b(x+(-s/2+s/n*(i+.5))*k,y,z*k,s/n*k,s*.94*k,h_*k,a if (i+j)%2==0 else b)
+    for i in range(11): g.b(x+(-3.3+i*.66)*k,y-3.12*k,2.75*k,.6*k,.16*k,.55*k,b if i%2 else a); g.b(x+3.32*k,y+(-3.05+i*.61)*k,2.75*k,.16*k,.56*k,.55*k,b if i%2 else a)
+    g.b(x,y,6.4*k,.24*k,.24*k,.9*k,'p4mos'); g.b(x+.45*k,y,6.9*k,.9*k,.12*k,.45*k,'zloto')
+    g.b(x-.4*k,y-2.86*k,0,1.9*k,.16*k,2.5*k,'tusz'); g.b(x-.4*k,y-2.9*k,0,1.2*k,.16*k,1.6*k,'p4zlb','glow'); g.b(x-1.5*k,y-3.*k,0,.5*k,.4*k,2.7*k,b); g.b(x+.7*k,y-3.*k,0,.5*k,.4*k,2.7*k,b)
+    g.swiatlo(x-.4*k,y-4.4*k,3.8)
+def kosz(g,x,y,k=1.,c=None,co=None):      # wiklinowy kosz: zamknięty, z wężem albo z szablami
+    c=c or g.los(['czer','p4kop','p4fio']); g.obj()
+    for z,w,q in((0,1.7,'p4mosc'),(.25,2.,'p4mos'),(.55,2.2,'p4mosj'),(.85,2.3,'p4mos'),(1.15,2.2,'p4mosj'),(1.45,2.,'p4mos')): dysk(g,x,y,z*k,w*k,.3*k,q)
+    dysk(g,x,y,.78*k,2.36*k,.16*k,c)
+    if co=='waz':
+        dysk(g,x,y,1.75*k,1.7*k,.08*k,'tusz'); g.b(x,y,1.5*k,.5*k,.5*k,1.7*k,'zielj'); g.b(x,y-.2*k,3.2*k,.5*k,.7*k,.5*k,'zielj'); g.b(x,y-.1*k,2.4*k,1.1*k,.34*k,1.,'ziel'); g.b(x,y-.3*k,2.6*k,.5*k,.2*k,.7*k,'p4zlb')
+        for q in(-1,1): g.b(x+q*.18*k,y-.58*k,3.42*k,.14*k,.08,.18*k,'tusz')
+        g.b(x,y-.66*k,3.22*k,.1*k,.3*k,.08*k,'czer')
+    else:
+        dysk(g,x,y,1.75*k,2.2*k,.22*k,'p4mosc'); dysk(g,x,y,1.97*k,1.7*k,.24*k,'p4mos'); dysk(g,x,y,2.2*k,.6*k,.3*k,c)
+        if co=='szable':
+            for r in(20,140,250):
+                with g.at(x,y,.7*k,r): g.b(1.5*k,0,.1*k,1.1*k,.14*k,.3*k,'stalj'); g.b(2.1*k,0,-.1*k,.18*k,.6*k,.7*k,'zloto'); g.b(2.4*k,0,.1*k,.5*k,.24*k,.26*k,'czerc')
+def loze(g,x,y,rot=0):                    # łoże z gwoździ z poduszką
+    g.obj()
+    with g.at(x,y,0,rot):
+        g.b(0,0,0,4.4,2.4,.5,'p4mosc'); g.b(0,0,.5,4.6,2.6,.22,'p4mos')
+        for a in range(8):
+            for b in range(4): g.b(-1.9+a*.55,-.9+b*.6,.72,.16,.16,.5,'stalj')
+        g.b(1.8,0,.9,1.,1.7,.5,'czerc'); g.b(1.8,0,1.4,.7,1.3,.16,'czer'); g.b(-2.3,0,.72,.24,2.6,1.1,'p4mosc')
+def sznur(g,x,y,rot=0,c=0):               # dywany suszą się na sznurze
+    g.obj()
+    with g.at(x,y,0,rot):
+        for q in(-1,1): g.b(q*3.1,0,0,.6,.6,.3,'p4mosc'); g.b(q*3.1,0,.3,.26,.26,3.6,'p4mos'); g.b(q*3.1,0,3.9,.44,.44,.2,'p4mosj')
+        g.b(0,0,3.6,6.2,.1,.1,'tusz')
+        for i,(u,w,h_) in enumerate(((-1.75,2.4,2.5),(1.1,2.7,2.9))):
+            a,b,d=(('czerc','zloto','p4gra'),('p4fio','p4zlb','p4kop'),('p4gra','p4mosj','czerc'),('p4kop','papier','p4fio'))[(c+i)%4]
+            g.b(u,0,3.7-h_,w,.2,h_,a); g.b(u,-.1,3.9-h_,w-.5,.08,h_-.45,b); g.b(u,-.14,4.05-h_,w-.8,.08,h_-.75,d); g.b(u,-.18,3.55-h_/2,.7,.08,.7,b); g.b(u,-.22,3.7-h_/2,.35,.08,.35,a)
+            for e in range(int(w/.4)): g.b(u-w/2+.2+e*.4,0,3.5-h_,.2,.14,.24,b)
+def herbata(g,x,y,rot=0,c=0):             # niski stolik z czajnikiem, dookoła poduszki
+    g.obj(); dysk(g,x,y,0,1.2,.5,'p4mosc'); dysk(g,x,y,.5,2.4,.2,'p4mos'); dysk(g,x,y,.7,2.,.04,'p4mosj'); g.b(x-.2,y+.1,.74,.7,.7,.55,'zloto'); g.b(x-.2,y+.1,1.29,.35,.35,.25,'p4mosj'); g.b(x+.3,y+.1,.95,.4,.16,.16,'zloto'); g.b(x+.55,y-.5,.74,.28,.28,.3,'p4szkj'); g.b(x-.5,y-.6,.74,.28,.28,.3,'p4szkj')
+    for i in range(3):
+        a=math.radians(rot+i*120); u,v=x+math.cos(a)*2.3,y+math.sin(a)*2.3; q=('czer','p4fio','p4kop','p4gra')[(c+i)%4]; g.b(u,v,0,1.5,1.5,.45,q); g.b(u,v,.45,1.1,1.1,.12,q); g.b(u,v,.57,.25,.25,.1,'zloto')
+        for e in(-1,1): g.b(u+e*.8,v-.8,0,.24,.24,.3,'zloto')
+def lampka(g,x,y,c='p4zlb'):              # świeczka w kolorowym szkle, bez kolizji
+    g.obj(.3); g.b(x,y,0,.6,.6,.12,'p4mosc'); g.b(x,y,.12,.42,.42,.5,c,'glow'); g.b(x,y,.62,.52,.52,.1,'p4mosj'); g.swiatlo(x,y,1.6,c)
+def plyta(g,x,y,c='p4blask'):             # świecąca płytka w posadzce
+    g.obj(.3)
+    with g.at(x,y,0,45): g.b(0,0,0,1.5,1.5,.06,'p4mosj'); g.b(0,0,.06,1.1,1.1,.03,c,'glow')
+def dom_szklarza(g,x,y,h):                # dom z kominem i oknem z witrażem
+    g.obj(); x,y=round(x),round(y); w=3.6; H=h-2.2; c=g.los(['p4mur','p4murj']); g.b(x,y,0,w,w,H,c); g.b(x,y,H*.5,w+.12,w+.12,.24,'p4mosj'); g.b(x,y,H,w+.5,w+.5,.4,'p4kop'); g.b(x,y,H+.4,w-.4,w-.4,.5,'p4kopj'); g.b(x,y,H+.9,w-1.6,w-1.6,.3,'p4kop')
+    g.b(x+.8,y+.8,H+.4,1.1,1.1,1.6,'pterakc'); g.b(x+.8,y+.8,H+2.,1.4,1.4,.2,'p4murc'); g.b(x+.8,y+.8,H+2.2,.7,.7,.08,'czerj','glow')
+    K=('p4fioj','p4zlb','p4szk','czerj')
+    for f in(0,1):
+        for j in range(3):
+            for i in range(3):
+                q=K[(i+j*2+f)%4]; u=-.62+i*.62; z=H*.22+j*.62
+                if f==0: g.b(x+u,y-w/2-.06,z,.54,.14,.54,q,'glow' if (i+j)%2 else 'plain')
+                else: g.b(x+w/2+.06,y+u,z,.14,.54,.54,q,'glow' if (i+j)%2 else 'plain')
+    zaspa(g,x-.8,y-w/2-.3,.8)
+ZIE=('p4noc p4nocc p4nocj p4moz p4mozc p4mozj p4wydc p4spod p4spodc p4szkc czerc','p4moz p4mozc p4mozj p4szkc czerc','p4fuga','p4nocj',['swiatlo','p4blask','p4zlb'])
+def atlas(rz):
+    A=lambda f,*a:lambda g,x,y:f(g,x,y,*a)
+    rz('drzewo',*wys(dom,3.6,5.4),A(dom,6.8,3.2,True),A(minaret,8.4),A(minaret,11.),A(kopula,4.6,None,.7),A(drzewo_szklane,5.6,SZKLO[1]),A(drzewo_szklane,6.6,SZKLO[0]),A(palma,5.4),dom_szklarza_h(5.8))
+    rz('niski',A(mur,2.2),A(mur,1.7),A(gruz,.8),A(gruz,1.05),A(iglice,2.),A(wydma,.9),A(wydma,1.1),A(dzban,1.),A(banki,.9))
+    rz('wieza',A(wieza_zegarowa,11.4,.88)); rz('palac',A(kopula,7.,KOP[1],1.2)); rz('hutaw',A(hutaw,.9)); rz('namiot',A(namiot,.9,0),A(namiot,.8,3))
+    rz('piec',A(piec,.95)); rz('butla',A(butla,1.,'statek',0),A(butla,1.15,'ksiezyc',1),A(butla,1.,'palma',2)); rz('szyby',A(szyby,0),A(szyby,90)); rz('witraz',A(witraz,4.4,0,0),A(witraz,3.8,1,90)); rz('stol',A(stolszkl,0))
+    rz('soczewka',A(soczewka,.9,45)); rz('lustro',A(lustro,1.,45)); rz('klepsydra',A(klepsydra,.66)); rz('teleskop',A(teleskop,.9,200)); rz('fontanna',A(fontanna,.72)); rz('kolumna',A(kolumna,3.6),A(kolumna,2.4,False)); rz('sad',A(drzewo_szklane,4.2,SZKLO[0]),A(drzewo_szklane,4.8,SZKLO[1]))
+    rz('stragan',A(stragan,0,0),A(stragan,0,1,'lampy'),A(stragan,90,3)); rz('straganl',A(stragan_lezy,20,1)); rz('kosz',A(kosz,.85),A(kosz,1.05)); rz('waz',A(kosz,1.,'czer','waz')); rz('szable',A(kosz,1.,'p4fio','szable')); rz('loze',A(loze,0),A(loze,90)); rz('sznur',A(sznur,0,0),A(sznur,90,2)); rz('herbata',A(herbata,30,0))
+    rz('lampiony',A(lampiony,7.,0,3.6),A(lampiony,7.,90,3.6)); rz('lampa',A(latarnia),A(latarnia,'p4blask',3.8))
+    rz('iglice',A(iglice,2.5)); rz('dzban',A(dzban,1.1),A(dzban,.9,None,True)); rz('banki',A(banki,1.05))
+    rz('zylka',*[A(zylka,a,r) for a,r in((2.4,0),(3.2,90),(4.4,20))]); rz('odlamki',*ile(A(odlamki,1.),4)); rz('dywan',*[A(dywan,r,1.,c) for r,c in((12,0),(80,1),(-14,2))]); rz('lampka',A(lampka),A(lampka,'p4blask'),A(lampka,'p4fioj')); rz('plyta',A(plyta),A(plyta,'p4zlb')); rz('kolo',ob3(lambda g,x,y:kolo(g,x,y,.8,0,.08)))
+def dom_szklarza_h(h): return lambda g,x,y:dom_szklarza(g,x,y,h)
 if __name__=='__main__':
     if U.sprawdz(): U.zapisz(KLIENT+'/UkladPus4.luau')

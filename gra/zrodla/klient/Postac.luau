@@ -11,8 +11,10 @@ local NAPIS = { bron = { "bron1", "bron2" }, pier = { "pier1", "pier2" } }
 -- układ i premie są w Drzewo.luau. Klasę (główny heks przy kotku) wybiera się raz; do innej krainy trzeba dojść heksami.
 local Dr = require(script.Parent.Drzewo)
 Po.WEZ, Po.LACZ, Po.KLASY, Po.KLASA, Po.POGR = Dr.W, Dr.LACZ, Dr.KLASY, Dr.KLASA, Dr.POGR
-Po.NAZWY = Dr.NAZWY
+Po.NAZWY, Po.UKL, Po.ZAS = Dr.NAZWY, Dr.WER, Dr.ZAS
 Po.klasa = nil
+-- czy broń w łapie pasuje do premii: br to rodzaj broni (miecz, luk, rozdzka) albo mistrzostwo (Rz.mistrz)
+function Po.zBronia(br) local b = Po.eq.bron1 return b ~= nil and (b.d.typ == br or Rz.mistrz(b.d) == br) end
 -- najkrótsze drogi od wykupionych heksów do wszystkich pozostałych; liczone od nowa po każdej zmianie
 local dr = { w = -1, od = {}, ile = {} }
 local function drogi()
@@ -60,17 +62,20 @@ function Po.kupuj(i)
 end
 -- który heks doradzić: pierwszy na drodze do najbliższej dużej zdolności, której gracz jeszcze nie ma; broń, którą trzyma, liczy się bardziej
 local pol = { w = nil, i = nil }
+local ATAK = { { atk = true, tempo = true, kryt = true, krytm = true }, { czar = true, umd = true, el = true, tempo = true, kryt = true } }
 function Po.polec()
 	if not Po.klasa or Po.punkty < 1 then return nil end
 	local b = Po.eq.bron1 and Po.eq.bron1.d.typ or "-"
-	local kl = Po.wersjaD .. b
+	local kl = Po.wersjaD .. b .. (Po.eq.bron1 and Po.eq.bron1.id or "")
 	if pol.w ~= kl then
 		drogi()
 		local naj, nd = nil, nil
 		for i, e in Po.WEZ do
-			if (e.typ == "d" or e.typ == "w") and e.d and e.d.spec and dr.ile[i] and dr.ile[i] > 0 then
+			if (e.typ == "d" or e.typ == "t") and not e.d.wada and dr.ile[i] and dr.ile[i] > 0 then
 				-- heksy tylko dla innej broni nic by teraz nie dały
-				local w = dr.ile[i] + ((e.br and e.br ~= b) and 6 or e.br and -1.5 or 0) + i / 10000
+				-- heks, który wzmacnia ciosy tą bronią, może leżeć kawałek dalej niż inne
+				local w = dr.ile[i] + (e.br and (Po.zBronia(e.br) and -7 or 30) or 0) + i / 10000
+				for _, q in e.st do if ATAK[b == "rozdzka" and 2 or 1][q[1]] then w -= 3 break end end
 				if not nd or w < nd then naj, nd = i, w end
 			end
 		end
@@ -88,19 +93,91 @@ function Po.cofnij()
 	return n
 end
 
+-- ---------- cechy: siła, zręczność, inteligencja ----------
+-- kotek zaczyna z Po.CEB każdej; 1 siły = 1 życia, 1 zręczności = 1% celności, 1 inteligencji = 1 many (liczby to nasza propozycja)
+Po.CEB, Po.CELB = 10, 80
+Po.cechy, Po.nieczynne = { str = 10, dex = 10, int = 10 }, {}
+-- cechy z drzewka i z podanych rzeczy (slot = rzecz)
+local function cechy(eq)
+	local w, wl = { str = Po.CEB, dex = Po.CEB, int = Po.CEB }, false
+	for _, it in eq do wl = wl or it.d.mocN == "wloczka" end
+	for _, it in eq do
+		for _, b in Rz.wszystkie(it) do if w[b[1]] then w[b[1]] += b[2] end end
+		if wl and not it.d.unik and not Rz.zBroni(it.d) then for _, b in it.bon do if w[b[1]] then w[b[1]] += math.floor(b[2] * .4 + .5) end end end
+	end
+	for i in Po.kup do for _, b in Po.WEZ[i].st do if w[b[1]] then w[b[1]] += b[2] end end end
+	return w
+end
+local function brak(it, c) for _, q in Rz.wymaga(it) do if c[q[1]] < q[2] then return q end end return nil end
+-- wybór gracza na małych heksach z cechą: Po.ce[heks] = cecha, Po.ceO = ostatnio wybrana (nowe heksy dostają ją od razu)
+Po.ce, Po.ceO = {}, nil
+local GLC = { "int", "dex", "str" } -- główna cecha klasy
+function Po.ceD(e) return Po.ceO or Po.klasa and GLC[Po.klasa] or e.dom end
+local function odswCe()
+	for i, e in Po.WEZ do
+		if e.wyb then
+			if not Po.kup[i] then Po.ce[i] = nil elseif not Po.ce[i] then Po.ce[i] = Po.ceD(e) end
+			local st = table.clone(e.baza)
+			table.insert(st, { Po.ce[i] or Po.ceD(e), e.wyb })
+			e.st, e.ma = st, Po.ce[i] ~= nil
+			if #e.baza == 0 then e.ik = Po.ce[i] or "kazda" end
+		end
+	end
+end
+-- l = lista heksów, które mają teraz dawać cechę k
+function Po.wybierzCe(l, k)
+	for _, i in l do if Po.kup[i] and Po.WEZ[i].wyb then Po.ce[i] = k end end
+	Po.ceO = k Po.wersjaD += 1 Po.licz()
+end
+-- które z założonych rzeczy działają: rzecz, na którą zabrakło cech, zostaje na kotku, ale nic nie daje (jej cechy też nie)
+local function dzialaja()
+	local eq = table.clone(Po.eq)
+	while true do
+		local c, zle = cechy(eq), nil
+		for s, it in eq do if brak(it, c) then zle = zle or {} table.insert(zle, s) end end
+		if not zle then return eq, c end
+		for _, s in zle do eq[s] = nil end
+	end
+end
+-- której cechy brakuje kotkowi do tej rzeczy: { cecha, ile trzeba } albo nic. Dla rzeczy z plecaka liczy się to, co zostanie po zdjęciu poprzedniej
+local pb = { w = nil }
+function Po.brak(it, slot)
+	if not it.wym or #Rz.wymaga(it) == 0 then return nil end
+	for s, q in Po.eq do if q == it then return Po.nieczynne[s] and brak(it, Po.cechy) or nil end end
+	if pb.w ~= Po.wersja then pb = { w = Po.wersja } end
+	local cel = Po.miejsce(it.d, slot)
+	if not pb[cel] then
+		local eq = {}
+		for s, q in Po.eq do if s ~= cel and not Po.nieczynne[s] then eq[s] = q end end
+		pb[cel] = cechy(eq)
+	end
+	return brak(it, pb[cel])
+end
+-- ile kotek ma każdej cechy, gdy ocenia tę rzecz
+function Po.cechyDla(it)
+	for s, q in Po.eq do if q == it then return Po.cechy end end
+	Po.brak(it)
+	return pb.w == Po.wersja and pb[Po.miejsce(it.d)] or Po.cechy
+end
+function Po.brakN(q) return `NEEDS {q[2]} {Rz.CNAZ[q[1]]}` end
+
 -- ---------- statystyki ----------
 function Po.licz()
+	odswCe()
 	Rz.poz = Po.lvl -- od niego zależy, jakich poziomów wymagają nowe rzeczy
 	local s, zr = {}, {}
-	for k in Rz.NAZ do s[k] = 0 zr[k] = { rzeczy = 0, drzewo = 0 } end
-	local function dod(k, v, skad) s[k] += v zr[k][skad] += v end
+	for k in Rz.NAZ do s[k] = 0 zr[k] = { rzeczy = 0, drzewo = 0, minus = 0 } end
+	local function dod(k, v, skad) s[k] += v zr[k][skad] += v if v < 0 then zr[k].minus += v end end -- minus = same straty, do listy wad
 	-- dodawane obrażenia są przedziałem (Rz.widly); tu zbierają się te spoza broni
 	local fl = {} for k in Rz.PLUS do fl[k] = { 0, 0 } end
 	local function dodP(k, v) if fl[k] then local a, z = Rz.widly(k, v) fl[k][1] += a fl[k][2] += z end end
 	-- moce unikatów, które kotek ma na sobie (Unikaty.luau); działają w Moce.luau, a szklo, skarpety i wloczka tutaj
 	local moc = {}
-	for _, it in Po.eq do if it.d.mocN then moc[it.d.mocN] = true end end
-	for _, it in Po.eq do
+	local eqD, ce = dzialaja()
+	Po.cechy, Po.nieczynne = ce, {}
+	for k in Po.eq do if not eqD[k] then Po.nieczynne[k] = true end end
+	for _, it in eqD do if it.d.mocN then moc[it.d.mocN] = true end end
+	for _, it in eqD do
 		local d = it.d
 		if d.armor then dod("armor", d.armor, "rzeczy") end
 		if d.blok then dod("blok", d.blok, "rzeczy") end
@@ -108,18 +185,24 @@ function Po.licz()
 		for _, b in Rz.wszystkie(it) do if not Rz.wlasna(d, b[1]) then dod(b[1], b[2], "rzeczy") dodP(b[1], b[2]) end end -- własne ulepszenia broni są już w Rz.sila
 		if moc.wloczka and not d.unik and not Rz.zBroni(d) then for _, b in it.bon do local v = math.floor(b[2] * .4 + .5) dod(b[1], v, "rzeczy") if v > 0 then dodP(b[1], v) end end end
 	end
-	local spec = {}
+	local spec, wzm = {}, 1 -- wzm = o ile razy mocniej bije broń, której mistrzostwo kotek ma
 	for i in Po.kup do
 		local w = Po.WEZ[i]
 		for _, b in w.st do dod(b[1], b[2], "drzewo") end
 		-- premie z bronią działają tylko wtedy, gdy ta broń jest w łapie
-		if w.bst and Po.eq.bron1 and Po.eq.bron1.d.typ == w.br then for _, b in w.bst do dod(b[1], b[2], "drzewo") end end
-		if w.d and w.d.spec then spec[w.d.spec] = true end
+		if w.bst and Po.zBronia(w.br) then for _, b in w.bst do dod(b[1], b[2], "drzewo") end end
+		if w.d and w.d.spec and (not w.br or Po.zBronia(w.br)) then spec[w.d.spec] = true end
+		if w.d and w.d.wzm and Po.zBronia(w.br) then wzm *= 1 + w.d.wzm / 100 end
 	end
 	if spec.zwinny and s.szyb > 0 then dod("tempo", math.floor(s.szyb / 2), "drzewo") end
 	if spec.runy and s.czar > 0 then dod("atk", math.floor(s.czar / 2), "drzewo") end
 	if moc.skarpety and s.szyb > 1 then dod("atk", s.szyb // 2, "rzeczy") dod("czar", s.szyb // 2, "rzeczy") end
+	-- szczyty drzewka: każdy coś daje i coś zabiera (propozycja)
+	if spec.umysl then local v = ce.int // 3 dod("czar", v, "drzewo") dod("umd", v, "drzewo") end
+	if spec.taniecl then dod("tempo", ce.dex // 4, "drzewo") s.armor = 0 end
+	if spec.silacz then dod("atk", ce.str // 2, "drzewo") dod("szyb", -20, "drzewo") end
 	if moc.szklo then s.armor = 0 end
+	local cel = spec.pewna and 100 or Po.CELB + ce.dex + s.cel
 	local l = Po.lvl - 1
 	local b1, b2 = Po.eq.bron1, Po.eq.bron2
 	local lo, hi = 4, 6 -- gołe łapy
@@ -138,28 +221,32 @@ function Po.licz()
 		end
 	end
 	if b1 then lo, hi = 0, 0 zBroni(b1, 1) end
-	if b2 and b2.d.dmg then zBroni(b2, .35) end -- drugi miecz dokłada jedną trzecią
+	if b2 and b2.d.dmg and eqD.bron2 then zBroni(b2, .35) end -- drugi miecz dokłada jedną trzecią
 	lo += fl.atkp[1] hi += fl.atkp[2] cl += fl.czarp[1] ch += fl.czarp[2]
 	local sr = b1 and b1.d.cdmg and cl + ch or lo + hi
 	for k, v in wz do wd[k] = v > 0 and wd[k] / v or 0 wz[k] = 200 * v / sr end
 	local ma, mc = 1 + .08 * l + s.atk / 100, 1 + .08 * l + s.czar / 100
+	ma *= wzm mc *= wzm
 	if moc.szklo then ma *= 1.5 mc *= 1.5 end
+	if b1 and not eqD.bron1 then ma *= .5 mc *= .5 end -- broń za trudna dla kotka bije o połowę słabiej
 	-- tempo = prędkość ciosów broni (ze średnią dwóch mieczy) względem zwykłej dla jej rodzaju, razy procenty z ulepszeń i drzewka
 	local as = b1 and b1.d.as or 3
 	if b1 and b2 and b2.d.as then as = (as + b2.d.as) / 2 end
 	as /= Rz.CIOSY[b1 and b1.d.typ or "miecz"]
-	local tarcza = b2 ~= nil and b2.d.tarcza == true
+	local tarcza = b2 ~= nil and b2.d.tarcza == true and eqD.bron2 ~= nil
 	local czary = b1 ~= nil and b1.d.typ == "rozdzka" -- krytyki czarów liczą się tylko z kosturem w łapie
 	for k, q in fl do zr[k].od, zr[k].do_ = q[1], q[2] end
 	Po.zr = zr
 	Po.S = {
-		mhp = math.max(20, math.floor((100 + 10 * l + s.hp) * (spec.olbrzym and 1.25 or 1))), mos = s.os, mmp = math.max(20, 60 + 4 * l + s.mp), amin = lo * ma, amax = hi * ma, cmin = cl * mc, cmax = ch * mc,
-		kryt = 10 + s.kryt + (czary and s.kryc or 0), krytm = 200 + s.krytm, tempo = math.max(.4, as * math.max(.4, 1 + s.tempo / 100)), szyb = math.max(.4, 1 + s.szyb / 100),
+		mhp = math.max(20, math.floor((90 + 10 * l + ce.str + s.hp) * (spec.olbrzym and 1.25 or 1) * (spec.umysl and .7 or 1) * (spec.duch and .6 or 1) * (spec.kamien and 1.3 or 1))), mos = s.os * (spec.duch and 2 or 1), mmp = math.max(20, 50 + 4 * l + ce.int + s.mp), amin = lo * ma, amax = hi * ma, cmin = cl * mc, cmax = ch * mc,
+		-- cel = celność w procentach (zwykłe ciosy mieczem i strzały mogą chybić); co ponad 100, zamienia się w krytyki
+		str = ce.str, dex = ce.dex, int = ce.int, cel = math.min(100, cel), nadcel = math.max(0, (cel - 100) // 4), pudlo = not czary and cel < 100, bezk = spec.pewna,
+		kryt = spec.pewna and 0 or 10 + s.kryt + (czary and s.kryc or 0) + math.max(0, (cel - 100) // 4), krytm = 200 + s.krytm, tempo = math.max(.4, as * math.max(.4, 1 + s.tempo / 100)), szyb = math.max(.4, 1 + s.szyb / 100),
 		armor = math.max(-30, s.armor), red = math.max(-30, s.armor) / (math.max(-30, s.armor) + 70), tarcza = tarcza, blok = tarcza and math.min(90, s.blok) or 0,
 		hpr = s.hpr, mpr = 4 + s.mpr, zas = b1 and b1.d.zas or 0, dlugi = b1 ~= nil and b1.d.dwu == true and b1.d.typ == "miecz", typ = b1 and b1.d.typ or "miecz", cios = b1 and b1.d.cios, wz = wz, wd = wd,
 		-- zywk = żywioł, którym strzela kostur; strz = co leci zamiast strzały; trz = jak kotek trzyma broń; krwaw, slam i wybt: krwawienie, wstrząs młota i wybuch kuli z armatki
 		zywk = b1 and b1.d.zywk, strz = b1 and b1.d.strz, trz = b1 and b1.d.trz or b2 and b2.d.para == "rozdzka" and "fokus" or nil, krwaw = s.krwaw, kryc = s.kryc, slam = s.slam, wybt = s.wybt,
-		unik = math.clamp(5 + s.unik, 0, 60), luck = s.luck, sloty = Po.slot5 and 5 or 4, spec = spec, moc = moc,
+		unik = spec.kamien and 0 or math.clamp(5 + s.unik, 0, 60), luck = s.luck, sloty = Po.slot5 and 5 or 4, spec = spec, moc = moc,
 		el = { ogien = s.ogien + s.el, zimno = s.zimno + s.el, blysk = s.blysk + s.el },
 		-- ez: żywioł z rzeczy i drzewka, dokładany do każdego ciosu; ell: ogólna premia, za każdym razem w inny żywioł
 		ez = { ogien = s.ogien, zimno = s.zimno, blysk = s.blysk }, ell = s.el, chaos = s.chaos, wyb = s.wyb, krad = s.krad, kolc = s.kolc, umd = s.umd, odn = s.odn, podp = s.podp, roz = s.roz, por = s.por, zl = s.zl, prz = s.prz, prza = s.prza, nak = { ogien = s.nogien, zimno = s.nzimno, blysk = s.nblysk }, cud = math.min(75, s.cud),
@@ -225,6 +312,8 @@ function Po.zaloz(i, slot)
 	local d, e = it.d, Po.eq
 	if slot and not Po.pasuje(d, slot) then return false, "WRONG SLOT" end
 	if (it.lv or 1) > Po.lvl then return false, "REQUIRES LEVEL " .. it.lv end
+	local bc = Po.brak(it, slot)
+	if bc then return false, Po.brakN(bc) end
 	local cel = Po.miejsce(d, slot)
 	local schodzi = {}
 	if e[cel] then table.insert(schodzi, cel) end

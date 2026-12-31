@@ -6,7 +6,7 @@ local R = require(script.Parent.Rysik)
 local M = require(script.Parent.Las5c)
 local B = require(script.Parent.Las5b)
 local L = {}
-L.N, L.MO, L.MAPA = "HEARTWOOD", 3.4, "l5ziem"
+L.N, L.MO, L.MAPA = "HEARTWOOD", 3.6, "l5ziem"
 local sin, cos, abs, pi, max, min, floor, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.sqrt
 local LIS, LISJ, ZLO, KOR, KORJ, KAM, BL = PAL.l5lis, PAL.l5lisj, PAL.l5zlo, PAL.l5kora, PAL.l5koraj, PAL.l5kam, PAL.blyskj
 local g = Random.new()
@@ -22,8 +22,8 @@ L.T = {
 	l5totem = { n = "GOSSIP TOTEM", hp = 560, exp = 104, zl = { 29, 45 }, r = 1.3, wys = 3.6, pas = 5.4, prog = 99, hoj = 2, od = 18, go = 20, re = 0, odr = 0, stoi = true, dud = true, rodzi = "l5duch", kon = "GOSSIP OVER", kol = { KORJ, PAL.fiolet, ZLO, PAL.krem } },
 	l5totemk = { n = "ROYAL TOTEM", hp = 78, exp = 0, zl = { 0, 0 }, r = 1.3, wys = 3.6, pas = 5.4, prog = 99, hoj = 0, od = 60, go = 60, re = 0, odr = 0, dud = true, kol = { PAL.l5kam, PAL.zimnoj, PAL.papier } },
 	l5straz = { n = "OLD STONEPAW", hp = 2300, exp = 140, zl = { 90, 130 }, r = 1.9, wys = 4, pas = 6.2, prog = 26, hoj = 6, od = 19, go = 34, re = .1, glos = { "cialo", 1, .4 }, odr = .01, panc = 35, zyw = 20, dud = true, kol = { KAM, PAL.skalaj, LIS, PAL.zloto } },
-	l5krol = { n = "KING SCRATCHBARK", hp = 140000, bije = 2.6, exp = 260, zl = { 420, 560 }, r = 2, wys = 5, pas = 11.4, prog = 40, hoj = 6, od = 40, odr = .01, panc = 30, zyw = 25, boss = true, dud = true, druga = "l5krol2", kol = { KOR, KORJ, LIS, ZLO, PAL.karton } },
-	l5krol2 = { n = "THE ROYAL CAT TREE", hp = 168000, bije = 2.6, exp = 260, zl = { 420, 560 }, r = 2, wys = 6, pas = 12.8, prog = 40, hoj = 6, od = 40, odr = .01, panc = 30, zyw = 25, boss = true, dud = true, pierw = "l5krol", kol = { PAL.krem, PAL.fiolet, PAL.l5kwiat, PAL.karton, KOR } },
+	l5krol = { n = "KING SCRATCHBARK", hp = 100000, bije = 2.6, exp = 260, zl = { 420, 560 }, r = 2, wys = 5, pas = 11.4, prog = 40, hoj = 6, od = 40, odr = .01, panc = 30, zyw = 25, boss = true, dud = true, druga = "l5krol2", kol = { KOR, KORJ, LIS, ZLO, PAL.karton } },
+	l5krol2 = { n = "THE ROYAL CAT TREE", hp = 125000, bije = 2.6, exp = 260, zl = { 420, 560 }, r = 2, wys = 6, pas = 12.8, prog = 40, hoj = 6, od = 40, odr = .01, panc = 30, zyw = 25, boss = true, dud = true, pierw = "l5krol", kol = { PAL.krem, PAL.fiolet, PAL.l5kwiat, PAL.karton, KOR } },
 }
 L.KTO = {
 	r = "l5duch l5duch l5duch", p = "l5dzialo l5duch l5duch", b = "l5drzewiec l5duch", s = "l5posag l5posag", e = "l5jelen l5jelen",
@@ -63,8 +63,8 @@ function L.start(N)
 			if w.t > .85 then odpocz(w, 1.6, 2.8) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, 1.4)) - dt)
-			if w.odp <= 0 and d < 13 then if d < 2.4 then nowyStan(w, "l5zjawa") w.bum = nil w.rot = G.kat(dx, dy) else nowyStan(w, "l5znika") G.dzwiek("szur", .4, 1.6) sypnij(w.x, w.y, .7, 7, LISCIE, 4) end return end
-			obrot(w, G.kat(dx, dy), 400 * dt) w.stan = "idzie"
+			if w.odp <= 0 and d < 13 then if d < 2.4 then nowyStan(w, "l5zjawa") w.bum = nil w.rot = G.cel(w, dx, dy) else nowyStan(w, "l5znika") G.dzwiek("szur", .4, 1.6) sypnij(w.x, w.y, .7, 7, LISCIE, 4) end return end
+			obrot(w, G.cel(w, dx, dy), 400 * dt) w.stan = "idzie"
 			-- czekając na swoją kolej, krąży wokół kotka
 			local v = d > 7 and 6.4 or 3.6 local s = w.dx * 7 % 2 < 1 and 1 or -1
 			if d > 6 then local q = sin(G.czas() * 2 + w.dy) * .5 gonKota(w, dx - dy * q, dy + dx * q, v, dt) else gonKota(w, -dy * s - dx * .3, dx * s - dy * .3, v, dt) end
@@ -74,9 +74,9 @@ function L.start(N)
 	function RU.l5dzialo(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "mierzy" then
-			w.ile_ = w.bum and w.ile_ or 0 w.bum = true obrot(w, G.kat(dx, dy), 200 * dt)
+			w.ile_ = w.bum and w.ile_ or 0 w.bum = true obrot(w, G.cel(w, dx, dy), 200 * dt)
 			if w.ile_ < 2 and w.t > .55 + w.ile_ * .5 then
-				w.ile_ += 1 local X, Y = G.wolne(kot.x + kot.vx * (w.ile_ == 1 and .1 or .7), kot.y + kot.vy * (w.ile_ == 1 and .1 or .7)) local x, y = przed(w, 1.2)
+				w.ile_ += 1 local X, Y = G.wolne(kot.x + G.zx(w, w.ile_ == 1 and .35 or .9), kot.y + G.zy(w, w.ile_ == 1 and .35 or .9)) local x, y = przed(w, 1.2)
 				table.insert(poc, { typ = "l5zoladz", x = x, y = y, z = 4.5, X0 = x, Y0 = y, X = X, Y = Y, t = 0, dl = 1.05 })
 				Be.strefa(X, Y, 2, 1.05, sila(w, 15, 19), w, function(u, v) sypnij(u, v, 1.3, 9, { PAL.wieko, PAL.skrzynia, PAL.krem }, 6) G.dzwiek("uderzenie", .5, 1.3) Be.kaluza(u, v, 1.5, 2.6, { dmg = sila(w, 3, 4), kolor = cKORA }) end) G.dzwiek("strzal", .8, .6)
 			end
@@ -84,8 +84,8 @@ function L.start(N)
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, .8)) - dt)
 			if d < 5 then w.rot = G.kat(-dx, -dy) w.stan = "idzie" gonKota(w, -dx, -dy, 4.8, dt)
-			elseif d > 13 then obrot(w, G.kat(dx, dy), 360 * dt) w.stan = "idzie" gonKota(w, dx, dy, 4.8, dt)
-			else obrot(w, G.kat(dx, dy), 360 * dt) if w.stan == "idzie" then w.stan = "stoi" end if w.odp <= 0 then nowyStan(w, "mierzy") w.bum = nil G.dzwiek("drewno", .4, 1.4) end end
+			elseif d > 13 then obrot(w, G.cel(w, dx, dy), 360 * dt) w.stan = "idzie" gonKota(w, dx, dy, 4.8, dt)
+			else obrot(w, G.cel(w, dx, dy), 360 * dt) if w.stan == "idzie" then w.stan = "stoi" end if w.odp <= 0 then nowyStan(w, "mierzy") w.bum = nil G.dzwiek("drewno", .4, 1.4) end end
 		else return true end
 	end
 	-- drzewiec: z bliska macha konarem, a z dalszej odległości woła TIMBER! i przewraca się jak ścięte drzewo; potem długo wstaje
@@ -95,7 +95,7 @@ function L.start(N)
 			if not w.bum then w.bum = true Be.stozek(w.x, w.y, w.rot, 62, 4.2, .68, sila(w, 17, 22), w, function() local x, y = przed(w, 2.6) sypnij(x, y, 1.2, 8, KORZ, 5) G.dzwiek("przewrot", .8, .6) G.wstrzas(2) end) end
 			if w.t > 1.15 then odpocz(w, .5, .9) end
 		elseif w.stan == "celuje" then
-			if w.t < .4 then obrot(w, G.kat(dx, dy), 260 * dt) elseif not w.bum then
+			if w.t < .4 then obrot(w, G.cel(w, dx, dy), 260 * dt) elseif not w.bum then
 				w.bum = true local rot = w.rot
 				Be.pas(w.x, w.y, rot, 8, 1.6, .85, sila(w, 28, 34), w, function(x, y) local a, b = G.kier(rot) for i = 1, 4 do sypnij(x + a * i * 1.9, y + b * i * 1.9, 1, 7, LISCIE, 7) end G.wstrzas(5) G.dzwiek("wielkie", .8, 1.1) end) G.dzwiek("drewno", 1, .4)
 			end
@@ -105,7 +105,7 @@ function L.start(N)
 		elseif w.stan == "l5wstaje" then if w.t > .5 then odpocz(w, .5, 1) end
 		elseif gon then
 			w.odp = max(0, (w.odp or 0) - dt)
-			local r = obrot(w, G.kat(dx, dy), 200 * dt)
+			local r = obrot(w, G.cel(w, dx, dy), 200 * dt)
 			if w.odp <= 0 and abs(r) < 30 then if d < 3.4 and (w.nr or 0) % 2 == 0 then w.nr = (w.nr or 0) + 1 nowyStan(w, "bije") w.bum = nil return elseif d < 7 then w.nr = 1 + (w.nr or 0) nowyStan(w, "celuje") w.bum = nil return end end
 			if d > 2.6 then w.stan = "idzie" gonKota(w, dx, dy, 4, dt) else w.stan = "stoi" end
 		else return true end
@@ -123,9 +123,9 @@ function L.start(N)
 			w.odp = max(0, (w.odp or 0) - dt)
 			local x, y = G.kier(kot.rot) local patrzy = (x * -dx + y * -dy) / max(d, .1) > .25 and d < 15
 			w.widz = patrzy and (w.widz or 0) + dt or 0
-			if d < 2.8 and w.odp <= 0 and (not patrzy or w.widz > 1.1) and abs(obrot(w, G.kat(dx, dy), patrzy and 90 * dt or 500 * dt)) < 40 then nowyStan(w, "bije") w.bum = nil return end
+			if d < 2.8 and w.odp <= 0 and (not patrzy or w.widz > 1.1) and abs(obrot(w, G.cel(w, dx, dy), patrzy and 90 * dt or 500 * dt)) < 40 then nowyStan(w, "bije") w.bum = nil return end
 			if patrzy and w.widz < 4 then if w.stan ~= "stoi" then w.stan = "stoi" G.dzwiek("rozpad", .25, 1.9) end return end
-			obrot(w, G.kat(dx, dy), 460 * dt) if d > 1.9 then w.stan = "idzie" gonKota(w, dx, dy, patrzy and 3.4 or 9.4, dt) else w.stan = "stoi" end
+			obrot(w, G.cel(w, dx, dy), 460 * dt) if d > 1.9 then w.stan = "idzie" gonKota(w, dx, dy, patrzy and 3.4 or 9.4, dt) else w.stan = "stoi" end
 		else return true end
 	end
 	-- dłoń z korzeni: pełznie pod ziemią, łapie za łapy i wali pięścią. Dopiero gdy wystaje, da się ją uderzyć
@@ -134,11 +134,11 @@ function L.start(N)
 		if w.stan == "l5wyrasta" then
 			if not w.bum then w.bum = true Be.strefa(w.x, w.y, 1.8, .7, sila(w, 8, 11), w, function(x, y) sypnij(x, y, 1.1, 10, KORZ, 6) G.dzwiek("rozpad", .6, 1.1) if (kot.x - x) ^ 2 + (kot.y - y) ^ 2 < 5 then w.mam = true end end, cKORA, "korzen") end
 			if w.t > .7 then w.pod = nil end
-			if w.t > .95 then w.bum = nil if w.mam or d < 3.4 then w.mam = nil w.rot = G.kat(dx, dy) nowyStan(w, "l5piesc") else nowyStan(w, "l5lapie") end end
+			if w.t > .95 then w.bum = nil if w.mam or d < 3.4 then w.mam = nil w.rot = G.cel(w, dx, dy) nowyStan(w, "l5piesc") else nowyStan(w, "l5lapie") end end
 		elseif w.stan == "l5piesc" then
 			if not w.bum then w.bum = true local X, Y = przed(w, min(2.6, d)) Be.strefa(X, Y, 2.3, .85, sila(w, 20, 26), w, function(x, y) sypnij(x, y, 1.6, 14, KORZ, 7) G.wstrzas(3.5) G.dzwiek("uderzenie", .9, .7) end) end
 			if w.t > 1.2 then w.bum = nil nowyStan(w, "l5lapie") end
-		elseif w.stan == "l5lapie" then if w.t > 2.4 then nowyStan(w, "l5chowa") end obrot(w, G.kat(dx, dy), 120 * dt)
+		elseif w.stan == "l5lapie" then if w.t > 2.4 then nowyStan(w, "l5chowa") end obrot(w, G.cel(w, dx, dy), 120 * dt)
 		elseif w.stan == "l5chowa" then if w.t > .3 then w.pod = true odpocz(w, .5, 1.5) end
 		else
 			w.pod = true
@@ -146,14 +146,14 @@ function L.start(N)
 			w.odp = max(0, (w.odp or 0) - dt)
 			if d < 1.3 and w.odp <= 0 then nowyStan(w, "l5wyrasta") w.bum = nil return end
 			if g:NextNumber() < dt * 9 then G.kostka(w.x, w.y, .2, KORZ[g:NextInteger(1, 3)], 3) end
-			if d > .6 then w.stan = "idzie" gonKota(w, dx + kot.vx * .2, dy + kot.vy * .2, 7, dt) end
+			if d > .6 then w.stan = "idzie" gonKota(w, dx + G.zx(w, .2), dy + G.zy(w, .2), 7, dt) end
 		end
 	end
 	-- duch jelenia: odskakuje, gdy podejść za blisko, i szarżuje, zostawiając szron
 	function RU.l5jelen(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "celuje" then
-			if w.t < .45 then obrot(w, G.kat(dx, dy), 340 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 15, 1.3, .45, 0, w, nil, { kolor = cMROZ }) end
+			if w.t < .45 then obrot(w, G.cel(w, dx, dy), 340 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 15, 1.3, .45, 0, w, nil, { kolor = cMROZ }) end
 			if w.t > .9 then nowyStan(w, "szarza") w.bum = nil w.sx, w.sy = G.kier(w.rot) w.traf, w.slad = false, 0 G.dzwiek("przewrot", .7, 1.1) end
 		elseif w.stan == "szarza" then
 			local x, y = w.x, w.y G.rusz(w, w.sx * 21 * dt, w.sy * 21 * dt) w.faza += dt * 24
@@ -165,7 +165,7 @@ function L.start(N)
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, .7)) - dt)
 			if d < 3.2 and (w.hop or 0) < G.czas() then w.hop = G.czas() + 3 w.rot = G.kat(dx, dy) local s = g:NextInteger(0, 1) * 2 - 1 local x, y = -dx - dy * s * .7, -dy + dx * s * .7 local q = max(.1, sqrt(x * x + y * y)) w.sx, w.sy = x / q, y / q nowyStan(w, "l5hop") return end
-			obrot(w, G.kat(dx, dy), 400 * dt)
+			obrot(w, G.cel(w, dx, dy), 400 * dt)
 			if w.odp <= 0 and d < 13 then nowyStan(w, "celuje") w.bum = nil return end
 			if d > 8 then w.stan = "idzie" gonKota(w, dx, dy, 7, dt) elseif d < 5 then w.stan = "idzie" gonKota(w, -dy, dx, 5, dt) else w.stan = "stoi" end
 		else return true end
@@ -176,7 +176,7 @@ function L.start(N)
 	-- strażnik w połowie drogi: wielki kamienny kot i wszystkie kocie nawyki. Pacie łapą, skacze po kręceniu zadkiem, goni czerwoną kropkę i kamienny kłębek, chlasta ogonem, a gdy mruczy, trzęsie się wszystko oprócz miejsca tuż przy nim
 	local function pac(bok, prz)
 		return function(w, dt, dx, dy)
-			if not w.bum then w.bum = true obrot(w, G.kat(dx, dy), 60) Be.stozek(w.x, w.y, w.rot + bok * 24, 34, 6.4, prz, sila(w, 19, 24), w, function() local x, y = przed(w, 4, bok * 24) sypnij(x, y, 1.2, 8, KAMYKI, 6) G.wstrzas(3) G.dzwiek("uderzenie", .8, .9) end) end
+			if not w.bum then w.bum = true obrot(w, G.cel(w, dx, dy), 60) Be.stozek(w.x, w.y, w.rot + bok * 24, 34, 6.4, prz, sila(w, 19, 24), w, function() local x, y = przed(w, 4, bok * 24) sypnij(x, y, 1.2, 8, KAMYKI, 6) G.wstrzas(3) G.dzwiek("uderzenie", .8, .9) end) end
 			return w.t > prz + .14
 		end
 	end
@@ -193,7 +193,7 @@ function L.start(N)
 		elseif w.stan == "l5pacl" then if pacl(w, dt, dx, dy) then dalej(w, "l5pacp") end
 		elseif w.stan == "l5pacp" then if pacp(w, dt, dx, dy) then w.ile_ = (w.ile_ or 1) - 1 dalej(w, w.ile_ > 0 and "l5pacl" or "l5pac") end
 		elseif w.stan == "l5pac" then -- obie łapy każą na siebie czekać
-			if w.t < .5 then obrot(w, G.kat(dx, dy), 220 * dt) elseif not w.bum then w.bum = true local X, Y = przed(w, 3.8) Be.strefa(X, Y, 3.7, .5, sila(w, 30, 36), w, function(x, y) sypnij(x, y, 2.6, 22, KAMYKI, 8) G.wstrzas(6) G.dzwiek("wielkie", 1, .9) end) end
+			if w.t < .5 then obrot(w, G.cel(w, dx, dy), 220 * dt) elseif not w.bum then w.bum = true local X, Y = przed(w, 3.8) Be.strefa(X, Y, 3.7, .5, sila(w, 30, 36), w, function(x, y) sypnij(x, y, 2.6, 22, KAMYKI, 8) G.wstrzas(6) G.dzwiek("wielkie", 1, .9) end) end
 			if w.t > 1 then dalej(w, "l5paci") end
 		elseif w.stan == "l5paci" then if w.t > 1.5 then odpocz(w, .3, .5) end -- łapy ugrzęzły: chwila na bicie
 		elseif w.stan == "l5ogon" then -- kto zajdzie go od tyłu, dostaje ogonem z kamiennym dzwonem
@@ -201,16 +201,16 @@ function L.start(N)
 			if w.t > .5 then w.rot = w.rot0 + 360 * min(1, (w.t - .5) / .3) end
 			if w.t > 1.05 then odpocz(w, .2, .4) end
 		elseif w.stan == "l5kula" then -- trąca kamienny kłębek: odbija się od skał, a on zaraz za nim skacze
-			if w.t < .45 then obrot(w, G.kat(dx, dy), 320 * dt)
+			if w.t < .45 then obrot(w, G.cel(w, dx, dy), 320 * dt)
 			elseif not w.bum then
 				w.bum = true local x, y = G.kier(w.rot) local rot = w.rot
 				Be.pas(w.x, w.y, rot, 13, 1.2, .5, 0, w, function() for i = zly and -1 or 0, zly and 1 or 0 do local u, v = G.kier(rot + i * 28) local X, Y = G.wolne(w.x + u * 3, w.y + v * 3) table.insert(poc, { typ = "l5kulaK", x = X, y = Y, z = 0, vx = u * 11, vy = v * 11, t = 0, dl = 3.4, dmg = sila(w, 17, 22), kto = w, odb = true, r = 1.4 }) end sypnij(w.x + x * 3, w.y + y * 3, 1, 10, KAMYKI, 6) G.dzwiek("g_turla", 1, .8) G.dzwiek("uderzenie", .8, 1.2) end, { od = 2 })
 			end
 			if w.t > 1.5 then dalej(w, "l5zadek") w.t = .2 w.susy = 1 end
 		elseif w.stan == "l5zadek" then
-			obrot(w, G.kat(dx, dy), 300 * dt)
+			obrot(w, G.cel(w, dx, dy), 300 * dt)
 			if w.t > .9 then
-				w.x0, w.y0 = w.x, w.y w.cx, w.cy = G.wolne(kot.x + kot.vx * .25, kot.y + kot.vy * .25) nowyStan(w, "l5susl") G.dzwiek("zryw", 1, .6)
+				w.x0, w.y0 = w.x, w.y w.cx, w.cy = G.wolne(kot.x + G.zx(w, .55), kot.y + G.zy(w, .55)) nowyStan(w, "l5susl") G.dzwiek("zryw", 1, .6)
 				Be.strefa(w.cx, w.cy, 3.8, .72, sila(w, 29, 35), w, function(x, y)
 					sypnij(x, y, 2.6, 24, KAMYKI, 8) G.wstrzas(7) G.dzwiek("wielkie", 1, .8)
 					if zly then local a0 = los(0, 6) for i = 0, 4 do local a = a0 + i * 2 * pi / 5 Be.strefa(x + cos(a) * 5.6, y + sin(a) * 5.6, 1.5, .5, sila(w, 13, 17), w, function(u, v) sypnij(u, v, 1, 6, KAMYKI, 5) G.dzwiek("rozpad", .3, 1.4) end) end end -- kamyki z grzbietu
@@ -241,8 +241,8 @@ function L.start(N)
 			if not w.zbud then dalej(w, "l5budzi") return end
 			w.odp = max(0, (w.odp or .3) - dt)
 			local za = d < 6 and abs((G.kat(dx, dy) - w.rot + 180) % 360 - 180) > 115
-			if za and (w.og or 0) < G.czas() then w.og = G.czas() + 5 dalej(w, "l5ogon") return end
-			local r = obrot(w, G.kat(dx, dy), 200 * dt)
+			if za and (w.ogoT or 0) < G.czas() then w.ogoT = G.czas() + 5 dalej(w, "l5ogon") return end
+			local r = obrot(w, G.cel(w, dx, dy), 200 * dt)
 			if w.odp <= 0 then
 				if d < 6 and abs(r) < 50 and (w.nr or 0) % 2 == 0 then w.nr = (w.nr or 0) + 1 w.ile_ = zly and 2 or 1 dalej(w, "l5pacl") return end
 				w.sp = (w.sp or 0) + 1 w.nr = 0 local k = w.sp % 4
@@ -360,7 +360,6 @@ function L.duszki(dodaj, duszek, czas)
 end
 -- świetliste nici łączą klęczącego króla z totemami: widać, co trzeba rozbić
 function L.podloga(ekran, O)
-	for _, q in Be_ and Be_.prom or {} do if q.dz and q.t > q.uprz then local X, Y = ekran(q.x, q.y) local c, s = math.cos(q.a) * .7071, sin(q.a) * .7071 O.pasmo(X, Y, c + s, c - s, q.od, q.dz, q.sz, 1, O.c(PAL.zloto), O.c(PAL.papier)) end end -- promienie z serca są złote
 	for _, w in G_ and G_.wrogowie or {} do
 		if w.typ == "l5krol" and w.stan == "l5modli" and w.hp > 0 then
 			local X, Y = ekran(w.x, w.y)

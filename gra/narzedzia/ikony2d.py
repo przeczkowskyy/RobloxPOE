@@ -1002,7 +1002,31 @@ def zn_nzimno(s): platek(s,8,13.4,8,'zimnoj',2.);wyzej(s)
 def zn_nblysk(s): piorun(s,7.6,13,9.6);wyzej(s,'papier')
 def zn_nakl(s): # trzy warstwy: stosy żywiołów
     for y,k in ((17.4,'blysk'),(12,'zimno'),(6.6,'ogien')): s.cz(s.pol([(12,y-5),(22.6,y),(12,y+5),(1.4,y)]),k)
-ZNAKI={'nogien':zn_nogien,'nzimno':zn_nzimno,'nblysk':zn_nblysk,'nakl':zn_nakl,'prz':zn_prz,'prza':zn_prza,'nadmiar':zn_nadmiar,'spektrum':zn_spektrum,'dystans':zn_dystans,'grot':zn_grot,'mlot':zn_mlot,'uczta':zn_uczta,'lawina':zn_lawina,'rozped':zn_rozped,'feniks':zn_feniks,'brama':zn_brama,'ryzyko':zn_ryzyko,'umd':zn_umd,'odn':zn_odn,'podp':zn_podp,'roz':zn_roz,'por':zn_por,'zl':zn_zl,'krad':zn_krad,'kolc':zn_kolc,'fala':zn_fala,'szal':zn_szal,'kat':zn_kat,'tytan':zn_tytan,'gwiazdy':zn_gwiazdy,'manat':zn_manat,'echo':zn_echo,'dwie':zn_dwie,'oko':zn_oko,'cien':zn_cien,'runy':zn_runy,'odbij':zn_odbij,'zwinny':zn_zwinny,'taniec':zn_taniec,'skarb':zn_skarb,
+# cechy, celność i szczyty drzewka z wadą
+def zn_str(s): # hantel
+    s.cz(s.pr(5,10.4,14,3.2),'stalj');
+    for x,h in((1.4,9),(19.2,9),(4.6,14),(16,14)): s.cz(s.pr(x,12-h/2,3.4,h),'czer')
+def zn_dex(s): # kocia łapka ze śladem pędu
+    lapa(s,14,12.4,9.4,'zielj')
+    for y,x in((7,1.2),(12.4,.6),(17.8,1.8)): s.cz(linia(s,x,y,x+4.6,y,1.9),'ziel',1)
+def zn_int(s): # żarówka
+    s.cz(s.el(12,9.4,8,8)|s.pr(8.4,13,7.2,4.6),'blyskj');s.cz(s.el(9,6.8,2.2,1.8),'papier',1,0);s.cz(linia(s,10,17,10,11.4,1.3),'zlotoc',1,0);s.cz(linia(s,14,17,14,11.4,1.3),'zlotoc',1,0);s.cz(linia(s,10,11.4,14,11.4,1.3),'zlotoc',1,0)
+    s.cz(s.pr(8.4,17.6,7.2,4.6),'stal');s.kres(s.pr(8.4,19.4,7.2,.9))
+def zn_celn(s): # tarcza ze strzałą w środku
+    for r,k in((9.4,'czer'),(6.4,'papier'),(3.4,'czer')): s.cz(s.el(10.6,13.4,r,r),k,int(r<9))
+    strzala(s,22.6,1.4,11,13,'zloto',2.2,.7)
+def zn_umysl(s): zn_int(s);[s.cz(linia(s,*l,2.2),'zloto',1) for l in((.8,4,3.4,5.6),(23.2,4,20.6,5.6),(.4,11.6,3,11.2),(23.6,11.6,21,11.2))]
+def zn_taniecl(s): lapa(s,8,16.4,6.6,'zielj');lapa(s,16.4,7.6,6.6,'papier')
+def zn_silacz(s): zn_str(s);gw(s,12,12,7.4,'zloto')
+def zn_duch(s): # kotek duch
+    s.cz(s.pol([(4,21.6),(4,6),(5.4,1.4),(9.4,4.4),(14.6,4.4),(18.6,1.4),(20,6),(20,21.6),(17,18.6),(14.6,21.8),(12,18.6),(9.4,21.8),(7,18.6)]),'oslonaj')
+    for x in(8.8,15.2): s.cz(s.el(x,10.4,1.6,2.2),'tusz',1,0)
+def zn_pewna(s): zn_celn(s);s.cz(linia(s,2,21.6,8,21.6,2.6),'stalj',1);s.cz(linia(s,5,24,5,18.6,2.6),'stalj',1)
+def zn_kamien(s): zn_serce(s);s.c[s.a]=s.c[s.a].mean(1,keepdims=True)*.7+A('stal')*.35;s.kres(linia(s,12,6,10,11,1.2));s.kres(linia(s,10,11,14,14,1.2));s.kres(linia(s,14,14,12,20,1.2))
+def zn_kazda(s): # trzy kółka: dowolna z trzech cech
+    for x,y,k in((12,7,'czer'),(6.4,16.4,'nieb'),(17.6,16.4,'ziel')): s.cz(s.el(x,y,5.6,5.6),k)
+    s.cz(s.el(12,13.4,2.6,2.6),'papier')
+ZNAKI={'kazda':zn_kazda,'str':zn_str,'dex':zn_dex,'int':zn_int,'cel':zn_celn,'umysl':zn_umysl,'taniecl':zn_taniecl,'silacz':zn_silacz,'duch':zn_duch,'pewna':zn_pewna,'kamien':zn_kamien,'nogien':zn_nogien,'nzimno':zn_nzimno,'nblysk':zn_nblysk,'nakl':zn_nakl,'prz':zn_prz,'prza':zn_prza,'nadmiar':zn_nadmiar,'spektrum':zn_spektrum,'dystans':zn_dystans,'grot':zn_grot,'mlot':zn_mlot,'uczta':zn_uczta,'lawina':zn_lawina,'rozped':zn_rozped,'feniks':zn_feniks,'brama':zn_brama,'ryzyko':zn_ryzyko,'umd':zn_umd,'odn':zn_odn,'podp':zn_podp,'roz':zn_roz,'por':zn_por,'zl':zn_zl,'krad':zn_krad,'kolc':zn_kolc,'fala':zn_fala,'szal':zn_szal,'kat':zn_kat,'tytan':zn_tytan,'gwiazdy':zn_gwiazdy,'manat':zn_manat,'echo':zn_echo,'dwie':zn_dwie,'oko':zn_oko,'cien':zn_cien,'runy':zn_runy,'odbij':zn_odbij,'zwinny':zn_zwinny,'taniec':zn_taniec,'skarb':zn_skarb,
 'mikst':zn_mikst,'rol':zn_rol,'klodka':zn_klodka,'atk':zn_miecz,'tempo':zn_szyb,'szyb':zn_but,'unik':zn_piorko,'kryt':zn_cel,'krytm':zn_cios,'luck':zn_koniczyna,'czar':zn_gwiazda,'mp':zn_kropla,'mpr':lambda s:zn_kropla(s,1),'armor':zn_tarcza,
 'blok':lambda s:zn_tarcza(s,'nieb','zloto'),'hp':zn_serce,'hpr':lambda s:zn_serce(s,1),'ogien':plomien,'zimno':platek,'blysk':piorun,'el':zn_kula,'rogien':lambda s:zn_odp(s,'ogien','ogienj'),'rzimno':lambda s:zn_odp(s,'zimno','zimnoj'),
 'rblysk':lambda s:zn_odp(s,'blysk','blyskj'),'res':zn_pryzmat,'slot':zn_ksiazka,'os':lambda s:zn_tarcza(s,'oslona','oslonaj')}

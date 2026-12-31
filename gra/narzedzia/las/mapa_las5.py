@@ -148,6 +148,74 @@ def tron(g,x,y,k=1.):                     # tron z korzeni: siedzisko z poduszk�
             g.b(q*1.9,1.9,6.6,.7,.7,2.,'l5koraj'); g.b(q*2.7,1.9,7.9,1.5,.6,.6,'l5koraj'); g.b(q*3.3,1.9,8.2,.5,.5,1.5,'l5koraj'); g.b(q*1.9,1.9,8.4,.5,.5,1.4,'l5koraj'); g.b(q*2.,1.8,9.4,1.2,1.,.6,'l5lis'); g.b(q*3.3,1.8,9.4,1.2,1.,.6,'l5zlo')
         g.b(0,1.9,7.4,.9,.9,.9,'swiatlo','glow'); g.b(-2.7,1.3,6.8,.06,.06,1.1,'tusz'); g.b(-2.7,1.3,6.1,.7,.7,.7,'fiolet')
     g.swiatlo(x+2*k,y-2*k,6)
+# ---------- rzeczy poziomów p1 i p2 (składane w grze, Skladak) ----------
+# p1: aleja menhirów i kamienny krąg; p2: gaj zbójców i mapa skarbów
+ZIE=('l5pperg l5ppergc l5kam skala skalaj krem l5lis l5sciol l5sciolc','skalaj l5ppergc')
+MECH='l5pmech'
+def kr_(g,x,y,z,r,h,k): g.b(x,y,z,r,r*.5,h,k); g.b(x,y,z,r*.5,r,h,k); g.b(x,y,z,r*.8,r*.8,h,k)
+def krag_t(g,x,y):                            # kamienny krąg z trzema bramami i ołtarzem słońca
+    for q,h in((-6.4,6.4),(0,7.6),(6.4,6.4)):
+        g.obj(); [g.b(x+q+a*1.6,y+.6,0,1.5,1.7,h,'l5kam') for a in(-1,1)]; [g.b(x+q+a*1.6,y+.6,0,1.8,2.,.6,'skala') for a in(-1,1)]; g.b(x+q,y+.6,h,5.4,2.,1.4,'skalaj'); g.b(x+q-1.2,y+.5,h+1.4,2.4,1.7,.3,MECH); g.b(x+q+1.9,y-.5,h-.7,1.1,.3,1.4,MECH)
+        for a in(-1,1): [g.b(x+q+a*1.6,y-.32,z,w,.1,.24,'blyskj','glow') for z,w in((h*.3,.8),(h*.42,.4),(h*.54,.8))]
+    g.obj(); kr_(g,x,y+1.,8.,3.4,.01,'l5kam'); g.b(x,y+.4,9.,2.6,.8,2.6,'l5zlo'); g.b(x,y+.4,9.4,3.4,.7,1.8,'l5zlo'); g.b(x,y+.4,8.6,1.8,.7,3.4,'l5zlo'); g.b(x,y-.1,9.5,1.6,.2,1.6,'blyskj','glow'); g.b(x,y-2.2,0,3.6,1.8,1.3,'skala'); g.b(x,y-2.2,1.3,4.2,2.2,.4,'skalaj'); g.b(x,y-2.2,1.7,1.2,.8,.3,'swiatlo','glow'); g.swiatlo(x,y-2.4,6.4)
+def trylit(g,x,y,r=0):                        # brama z trzech głazów
+    g.obj()
+    with g.at(x,y,0,r): [g.b(q*1.5,0,0,1.3,1.4,4.2,'l5kam') for q in(-1,1)]; [g.b(q*1.5,0,0,1.6,1.7,.5,'skala') for q in(-1,1)]; g.b(0,0,4.2,4.8,1.6,1.1,'skalaj'); g.b(-.9,0,5.3,2.2,1.4,.24,MECH); g.b(1.7,-.75,3.6,.9,.2,1.1,MECH); [g.b(-1.5,-.75,z,w,.1,.2,'blyskj','glow') for z,w in((1.3,.7),(1.8,.35),(2.3,.7))]
+def menhirR(g,x,y,k=0):                       # strzelisty menhir z alei, każdy z inną miną
+    h=(4.6,3.6,5.4)[k]; g.obj(); g.b(x,y,0,2.2,1.9,.5,'skala'); g.b(x,y,.4,1.7,1.4,h*.6,'l5kam'); g.b(x+.1,y,.4+h*.6,1.4,1.2,h*.4,'l5kam'); g.b(x+.1,y,.4+h,.9,.9,.4,'skalaj'); g.b(x-.4,y+.1,h*.98,.8,.9,.3,MECH); g.b(x+.8,y-.3,1.,.3,.9,1.6,MECH)
+    z=h*.62; [g.b(x+q*.36,y-.74,z,.34,.12,.2 if k==1 else .36,'tusz') for q in(-1,1)]; g.b(x,y-.8,z-.7,.34,.2,.8,'skalaj'); g.b(x,y-.76,z-1.1,.7,.12,.22 if k<2 else .5,'tusz')
+def glowaM(g,x,y,r=0):                        # wielka kamienna głowa wystająca z ziemi
+    g.obj()
+    with g.at(x,y,0,r):
+        g.b(0,.3,0,3.4,3.4,.4,'l5sciol'); g.b(0,0,.2,2.6,2.6,3.4,'l5kam'); g.b(0,.1,3.6,2.4,2.4,1.4,'l5kam'); g.b(0,.1,5.,2.8,2.8,.7,'skala'); g.b(.2,.1,5.7,2.,2.,.4,MECH); g.b(0,-1.4,3.5,2.6,.5,.6,'skala')
+        g.b(0,-1.6,2.,.8,.8,1.8,'skalaj'); [g.b(q*.7,-1.34,2.9,.6,.12,.4,'tusz') for q in(-1,1)]; g.b(0,-1.36,1.1,1.5,.16,.36,'tusz'); [g.b(q*1.5,.1,2.,.5,1.,2.2,'skala') for q in(-1,1)]; g.b(-.9,-1.2,.2,.8,.4,1.,MECH)
+def kregle(g,x,y):                            # kamienne kręgle, jeden leży
+    g.obj()
+    for a,b in((0,-1.1),(-.8,0),(.8,0),(-1.6,1.1),(0,1.1)): kr_(g,x+a,y+b,0,.9,.9,'papier'); kr_(g,x+a,y+b,.9,.6,.5,'l5lis'); kr_(g,x+a,y+b,1.4,.5,.3,'papier'); kr_(g,x+a,y+b,1.7,.7,.6,'papier')
+    with g.at(x+1.9,y+1.,0,30): g.b(0,0,0,1.,.9,.8,'papier'); g.b(.9,0,.1,.5,.6,.6,'l5lis'); g.b(1.4,0,.1,.7,.7,.6,'papier')
+    kr_(g,x-2.,y-.9,0,1.5,.4,'skala'); kr_(g,x-2.,y-.9,.3,1.9,.9,'l5kam'); kr_(g,x-2.,y-.9,1.2,1.4,.4,'l5kam'); [g.b(x-2.+a,y-1.75,1.,.24,.14,.24,'tusz') for a in(-.3,.1)]
+def dolmen(g,x,y):                            # kamienny stół, pod nim ognik
+    g.obj(); [g.b(x+a,y+b,0,.9,.9,1.9,'l5kam') for a,b in((-1.5,-.9),(1.5,-.9),(-1.5,.9),(1.5,.9))]; g.b(x,y,1.9,5.,3.4,.8,'skalaj'); g.b(x-1.,y+.4,2.7,2.4,1.8,.2,MECH); g.b(x,y,.1,.8,.8,.7,'swiatlo','glow'); g.b(x+1.2,y-.6,2.7,.7,.7,.6,'l5kam'); g.b(x+1.2,y-.6,3.3,.5,.5,.4,'skala'); g.b(x+1.2,y-.6,3.7,.3,.3,.3,'skalaj'); g.swiatlo(x,y-1.,3.4)
+def kopczyk(g,x,y,k=0):                       # kamienie ułożone jeden na drugim
+    g.obj(); z=0
+    for r,h,c in(((2.4,.9,'skala'),(1.8,.8,'l5kam'),(1.4,.6,'skalaj'),(.9,.5,'l5kam'),(.5,.5,'skala')),((1.9,.7,'l5kam'),(1.3,.6,'skala'),(.8,.5,'skalaj')))[k]: kr_(g,x+(z*3%1-.5)*.3,y,z,r,h,c); z+=h
+    g.b(x-.4,y,z,.5,.5,.14,MECH)
+# p2
+def domekZ(g,x,y):                            # zbójecki domek na dębie: pomost, drabina, chorągiew z lisią łapą
+    g.obj(); g.b(x,y+1.6,0,3.4,3.,7.4,'l5kora'); [g.b(x+a,y+1.6+b,0,1.6,1.4,1.6,'l5koraj') for a,b in((-2.2,-.4),(2.2,.2),(.3,-1.9))]; g.b(x,y+.6,5.6,11.,5.6,.6,'skrzynia'); [g.b(x-5.+i*2.5,y-2.,6.2,.3,.3,1.4,'l5kora') for i in range(5)]; g.b(x,y-2.,7.3,10.6,.24,.3,'wieko')
+    g.b(x-1.6,y+1.2,6.2,5.,3.4,3.2,'wieko'); g.b(x-1.6,y-.56,6.3,1.3,.14,2.,'l5kora'); g.b(x-3.3,y-.56,7.4,1.,.14,1.,'swiatlo','glow'); g.b(x-.1,y-.56,7.4,.9,.14,1.,'swiatlo','glow'); [g.b(x-1.6,y+1.2,9.4+i*.7,6.2-i*1.5,4.4-i*1.1,.7,('l5pziel','l5pzielc')[i%2]) for i in range(4)]
+    g.obj(); kr_(g,x+3.4,y+2.4,7.6,6.4,1.8,'l5lis'); kr_(g,x+3.4,y+2.4,9.4,4.8,1.6,'l5lisj'); kr_(g,x+3.4,y+2.4,11.,2.8,1.2,'l5zlo'); kr_(g,x-4.6,y+3.4,8.4,4.2,1.6,'l5zlo')
+    g.obj(); [g.b(x+3.4+q*.6,y-2.5,0,.2,.2,6.4,'wieko') for q in(-1,1)]; [g.b(x+3.4,y-2.5,.7+i*.9,1.3,.16,.18,'krem') for i in range(6)]; g.b(x-4.6,y-2.2,6.2,.24,.24,4.6,'l5kora'); g.b(x-3.4,y-2.2,9.,2.2,.12,1.6,'l5pziel'); g.b(x-3.4,y-2.3,9.3,.7,.1,.5,'papier'); [g.b(x-3.4+a,y-2.3,9.95,.24,.1,.3,'papier') for a in(-.4,0,.4)]; g.b(x+4.6,y-2.1,4.6,.5,.5,.8,'swiatlo','glow'); g.swiatlo(x,y-2.4,7.)
+def tarczaS(g,x,y,r=0):                       # tarcza strzelnicza ze strzałami
+    g.obj()
+    with g.at(x,y,0,r):
+        [g.b(q*1.1,.3,0,.3,.3,3.2,'wieko') for q in(-1,1)]; g.b(0,.9,0,.3,1.2,1.6,'wieko')
+        for s,z,k in((3.,.5,'krem'),(2.2,.9,'l5pziel'),(1.4,1.3,'krem'),(.7,1.65,'l5zlo')): g.b(0,-.02*(4-s)*4,z,s,.4,3.-2*(z-.5),k); g.b(0,-.02*(4-s)*4,z+.3,s+.5,.36,3.-2*(z-.5)-.6,k)
+        for a,z,k in((.2,1.9,'papier'),(-.8,2.7,'l5lis')): g.b(a,-1.,z,.12,1.7,.12,'l5kora'); g.b(a,-1.9,z-.1,.4,.5,.34,k)
+def skarbiec(g,x,y):                          # otwarta skrzynia, z której się wysypuje
+    g.obj(); g.b(x,y,0,3.2,2.,1.5,'skrzynia'); g.b(x,y+.9,1.5,3.2,.5,1.7,'wieko'); g.b(x,y+.64,1.7,2.7,.1,1.2,'l5kora'); [g.b(x+q*1.2,y-.1,0,.3,2.2,1.6,'l5zlo') for q in(-1,1)]; g.b(x,y-1.06,.8,.6,.1,.7,'l5zlo'); g.b(x,y-.1,1.5,2.7,1.5,.4,'zloto'); g.b(x-.4,y,1.9,1.4,1.,.4,'blyskj'); g.b(x+.8,y-.2,1.8,.5,.5,.6,'unik'); g.b(x-1.,y-.3,1.8,.4,.4,.5,'oslonaj'); g.b(x,y,2.2,.3,.3,.2,'blyskj','glow')
+    for a,b in((-2.1,-.8),(2.1,-1.1),(-1.2,-1.7),(.9,-1.8),(1.5,-1.4)): g.b(x+a,y+b,0,.6,.6,.2,'zloto')
+def listG(g,x,y,k=0):                         # słup z listami gończymi
+    g.obj(); [g.b(x+q*1.5,y,0,.35,.35,3.4,'l5kora') for q in(-1,1)]; g.b(x,y,1.2,3.6,.3,2.2,'wieko'); g.b(x,y,3.4,4.,.8,.3,'l5pzielc'); g.b(x-.7,y-.2,1.4,1.4,.1,1.8,'krem'); g.b(x+.9,y-.2,1.8,1.1,.1,1.3,'papier')
+    g.b(x-.7,y-.28,2.1,.8,.08,.6,('l5psierc','l5kora')[k]); [g.b(x-.7+q*.3,y-.28,2.7,.22,.08,.24,('l5psierc','l5kora')[k]) for q in(-1,1)]; [g.b(x-.7+q*.18,y-.34,2.35,.14,.06,.16,'papier') for q in(-1,1)]; g.b(x-.7,y-.28,1.6,1.,.08,.18,'tusz'); [g.b(x+.9,y-.28,2.+i*.35,.8,.08,.12,'tusz') for i in range(3)]
+def namiotL(g,x,y,k=0):                       # szałas z liści, w środku posłanie
+    a,b=(('l5pziel','l5pzielc'),('l5lis','l5lisj'))[k]; g.obj()
+    for i in range(5): g.b(x,y+.4,i*.75,4.6-i*.95,3.4,.76,a if i%2 else b)
+    g.b(x,y-1.34,0,1.7,.12,1.6,'tusz'); g.b(x,y-1.36,1.6,.9,.12,.7,'tusz'); g.b(x,y-1.7,0,1.3,1.2,.3,'fiolet'); g.b(x,y+.4,3.75,.3,3.8,.3,'l5kora'); g.b(x+1.6,y-1.4,1.2,.9,.2,.5,'l5zlo'); g.b(x-1.5,y-1.4,.4,.8,.2,.5,'l5zlo')
+def kociolek(g,x,y):                          # ognisko z kociołkiem i kłodami do siedzenia
+    g.obj(); [g.b(x+math.cos(i*1.05)*1.,y+math.sin(i*1.05)*1.,0,.5,.5,.4,'l5kam') for i in range(6)]; g.b(x,y,0,.9,.9,.6,'swiatlo','glow'); g.b(x,y,.6,.5,.5,.4,'blyskj','glow'); [g.b(x+q*1.5,y,0,.24,.24,3.,'wieko') for q in(-1,1)]; g.b(x,y,3.,3.6,.24,.24,'wieko'); g.b(x,y,2.4,.1,.1,.6,'stal'); kr_(g,x,y,1.4,1.6,1.,'latarnia'); kr_(g,x,y,2.3,1.3,.14,'l5pmech')
+    with g.at(x-2.6,y-1.2,0,70): g.b(0,0,0,2.4,.9,.8,'l5koraj'); g.b(1.22,0,.1,.06,.7,.6,'wieko')
+    g.b(x+2.4,y-1.,0,.9,.9,1.,'l5koraj'); g.b(x+2.4,y-1.,1.,.8,.8,.08,'wieko'); g.swiatlo(x,y,5.)
+def wozL(g,x,y):                              # wóz z cudzymi rzeczami
+    g.obj(); g.b(x,y,.9,4.6,2.4,.4,'wieko'); [g.b(x,y+q*1.2,1.3,4.6,.2,.8,'skrzynia') for q in(-1,1)]; [kr_(g,x+a,y-1.4,.0,1.5,.01,'l5kora') for a in(-1.4,1.4)]
+    for a in(-1.4,1.4): g.b(x+a,y-1.44,.1,1.5,.3,.9,'l5kora'); g.b(x+a,y-1.44,-.0,.9,.3,1.5,'l5kora') if False else g.b(x+a,y-1.46,.0,.9,.3,1.3,'l5kora'); g.b(x+a,y-1.62,.45,.4,.1,.4,'l5zlo')
+    g.b(x-1.4,y+.1,1.3,1.5,1.5,1.2,'fiolet'); g.b(x-1.4,y+.1,2.5,.7,.7,.4,'l5zlo'); g.b(x+.4,y,1.3,1.6,1.6,.8,'zloto'); g.b(x+.4,y,2.1,1.,1.,.5,'blyskj'); g.b(x+1.6,y+.4,1.3,.8,.8,2.6,'krem'); g.b(x+1.6,y+.4,3.9,1.1,1.1,.5,'l5lis'); g.b(x+.2,y-.8,1.5,.5,.4,1.2,'oslonaj'); g.b(x+3.6,y,.9,2.6,.2,.2,'l5kora')
+def pniak(g,x,y):                             # wydrążony pień: skrytka z oczami w środku
+    g.obj(); kr_(g,x,y,0,2.8,2.4,'l5kora'); kr_(g,x,y,2.4,2.2,.3,'wieko'); kr_(g,x,y,2.62,1.6,.1,'l5kora'); g.b(x,y-1.42,.3,1.2,.1,1.3,'tusz'); [g.b(x+q*.25,y-1.5,1.,.24,.08,.24,'blyskj','glow') for q in(-1,1)]; [g.b(x+a,y+b,0,1.1,1.1,.8,'l5koraj') for a,b in((-1.4,-.7),(1.5,.3))]; g.b(x+1.2,y-1.,1.5,.9,.7,.24,'l5lis')
+def atlas(rz):
+    ob=lambda f,*l:[(lambda q:lambda g,x,y:f(g,x,y,q))(q) for q in l]
+    rz('kragT',krag_t); rz('trylit',*ob(trylit,0,90)); rz('menhirR',*ob(menhirR,0,1,2)); rz('glowaM',*ob(glowaM,0,40)); rz('kregle',kregle); rz('dolmen',dolmen); rz('kopczyk',*ob(kopczyk,0,1))
+    rz('domekZ',domekZ); rz('tarczaS',*ob(tarczaS,0,60)); rz('skarbiec',skarbiec); rz('listG',*ob(listG,0,1)); rz('namiotL',*ob(namiotL,0,1)); rz('kociolek',kociolek); rz('wozL',wozL); rz('pniak',pniak)
 def szlachta(g,x,y,rot): posag(g,x,y,1.05,rot)
 AX,AY=31*4+2-80,52-8.5*4-2                # środek areny króla
 FX,FY=13.4*4+2-80,52-12.4*4-2             # środek kręgu strażnika

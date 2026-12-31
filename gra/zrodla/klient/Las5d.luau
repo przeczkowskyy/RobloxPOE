@@ -12,6 +12,8 @@ local KWI, FJ, ZIE = PAL.l5kwiat, PAL.fioletj, PAL.drzewo2
 local KW = { KWI, FJ, ZIE, PAL.chaosj }
 local g = Random.new()
 D.SK = 2.4
+-- obrazki rekwizytów liczy się raz (n = ile różnych klatek), a zawczasu robi to B.grzej z Las5b, żeby gra nie szarpnęła przy pierwszym użyciu
+function D.pam(n, f) local m = {} return function(k) k %= n local s = m[k] if not s then s = f(k) m[k] = s end return s end end
 local function kr(o, z, r, h, k) for _, q in { { 1, .55 }, { .55, 1 }, { .82, .82 } } do o:m(0, 0, z, q[1] * r, q[2] * r, h, k) end end
 local function kepa(o, x, y, z, w, k) o:m(x, y, z, w, w * .72, w * .62, k) o:m(x, y, z + w * .06, w * .72, w, w * .5, k) o:m(x, y, z + w * .6, w * .55, w * .55, w * .16, k) end
 -- belka od punktu A do B; oddaje układ, w którym z biegnie wzdłuż niej, i jej długość
@@ -32,7 +34,7 @@ local function ptak(o, x, y, z, m) -- ptaszek w koronie
 	for q = -1, 1, 2 do w:m(q * .7, -1.9, 3.3, .5, .3, m and .3 or .7, INK) w:m(q * 1.5, .3, .6, .5, 2.2, 1.4, PAL.nieb) end for q = -1, 1 do w:m(q * .7, -1.3, 4.9, .5, .5, .8, PAL.zloto) end
 end
 local NOGI = { { 0, 0 }, { 60, 1 }, { 120, 0 }, { 180, 1 }, { 240, 0 }, { 300, 1 } } -- kąt korzenia i do której trójki należy
--- drapak. an: stoi 4, idzie 6, pac 2 (0 pompon w górze, 1 na ziemi), mlyn 1 (pompon w bok), nogi 2 (na zmianę podnosi trzy korzenie), lina 2 (0 rzuca, 1 ciągnie), nagi 2 (półki odleciały), serce 2, ryczy 2, tuli 1, oglusz 2, rosnie 7 (0 samo serce ... 6 całość), pada 5 (jak rosnie, ale smutny)
+-- drapak. an: stoi 4, idzie 6, pac 2 (0 pompon w górze, 1 na ziemi), mlyn 1 (pompon w bok), nogi 2 (na zmianę podnosi trzy korzenie), lina 2 (0 rzuca, 1 ciągnie), rzuca 4 (0 trzyma karton nad głową, 1 rzucił, 2 trzyma woreczek kocimiętki, 3 rzucił), serce 2, ryczy 2, tuli 1, oglusz 2, rosnie 7 (0 samo serce ... 6 całość), pada 5 (jak rosnie, ale smutny)
 function D.drapak(rot, an, f)
 	local o = R.model(rot, D.SK)
 	local bob, tul, bok, sk, n = 0, 0, 0, 0, 6
@@ -40,14 +42,15 @@ function D.drapak(rot, an, f)
 	local L, P = { { -13, -3, 12 }, { -15, -8, 17 } }, { { 13, -3, 13 }, { 14, -9, 19 } } -- łapy: łokieć i dłoń
 	local kula = { 14.6, -10, 9 } -- gdzie wisi pompon
 	local trz, wys = nil, 0 -- która trójka korzeni w górze i jak wysoko
-	local nagi = an == "nagi"
 	if an == "stoi" then bob = ({ 0, .3, .6, .3 })[f + 1] kula[1] += ({ 0, .8, 0, -.8 })[f + 1]
 	elseif an == "idzie" then local a = f / 6 * 2 * pi bob = abs(cos(a)) * .8 bok = sin(a) * 3 tul = 4 kula = { 14.6 + sin(a) * 1.6, -10 + cos(a) * 2, 9.4 }
 	elseif an == "pac" then if f == 0 then tul, sk = -7, -10 P = { { 14, 2, 22 }, { 12, 1, 33 } } kula = { 9, 7, 40 } usta = 1 else tul, sk, bob = 13, 8, -1 P = { { 12, -8, 17 }, { 6, -15, 13 } } kula = { 0, -22, 3 } end
 	elseif an == "mlyn" then tul, sk = 4, 0 P = { { 10, -8, 15 }, { 5, -15, 15 } } kula = { 0, -25, 7 } L = { { -10, 7, 16 }, { -7, 14, 18 } } usta = 1
 	elseif an == "nogi" then trz, wys = f, 7 bob = 1.4 bok = f == 0 and 3 or -3
 	elseif an == "lina" then if f == 0 then tul = 10 L, P = { { -10, -9, 15 }, { -4, -17, 15 } }, { { 10, -9, 15 }, { 4, -17, 15 } } else tul, bob = -13, -1 L, P = { { -14, 3, 13 }, { -8, -6, 15 } }, { { 14, 3, 13 }, { 8, -6, 15 } } usta = 1 end kula = { 12, 8, 6 }
-	elseif nagi then bob, oczy = f * .5, 3 L, P = { { -9, -2, 17 }, { -10, -4, 23 + f } }, { { 9, -2, 17 }, { 10, -4, 24 - f } } kula = nil
+	elseif an == "rzuca" then
+		if f % 2 == 0 then tul, usta = -9, 1 L, P = { { -15, -7, 21 }, { -7, -17, 27 } }, { { 15, -7, 21 }, { 7, -17, 27 } } else tul, usta, bob = 12, 2, -.8 L, P = { { -13, -10, 15 }, { -9, -19, 13 } }, { { 13, -10, 15 }, { 9, -19, 13 } } end
+		kula = nil
 	elseif an == "serce" then oczy, tul = 2, -4 L, P = { { -14, 0, 18 }, { -17, -5, 25 + f } }, { { 14, 0, 18 }, { 17, -5, 25 + f } } kula = { 17, -6, 16 }
 	elseif an == "ryczy" then tul, usta = -9 - f * 2, 2 L, P = { { -14, 1, 20 }, { -16, -3, 29 + f * 2 } }, { { 14, 1, 20 }, { 16, -3, 29 + f * 2 } } kula = { 18, -2, 18 + f * 3 }
 	elseif an == "tuli" then tul, usta = 9, 1 L, P = { { -15, -6, 17 }, { -15, -17, 19 } }, { { 15, -6, 17 }, { 15, -17, 19 } } kula = { 15, -18, 9 }
@@ -70,7 +73,7 @@ function D.drapak(rot, an, f)
 	for _, q in { { -1.1, 3.4, 2.4, 2.2 }, { 1.1, 3.4, 2.4, 2.2 }, { 0, 2.2, 3.2, 2.2 }, { 0, 1.2, 1.6, 1.4 } } do b:m(q[1], gor and -5 or -4.6, q[2], q[3] * (gor and 1.2 or 1), .8, q[4], gor and (f % 2 == 0 and BL or PAP) or PAL.swiatlo) end
 	if gor then for i = 0, 4 do local a = -.2 + i * .85 b:m(cos(a) * 5.4, -5.2, 2.8 + sin(a) * 3.6, 1.1, .5, 1.1, PAL.zloto) end end
 	local t = b:at(0, 0, 0, sk) -- wszystko od szerokiej półki w górę skręca się w pasie
-	if n >= 1 and not nagi then polka(t, 7, 20, PAL.fiolet, FJ) kepa(t, -7, -5, 9.4, 3, KWI) kepa(t, 7.4, 4, 9.4, 3.4, ZIE) end
+	if n >= 1 then polka(t, 7, 20, PAL.fiolet, FJ) kepa(t, -7, -5, 9.4, 3, KWI) kepa(t, 7.4, 4, 9.4, 3.4, ZIE) end
 	if n >= 2 then zwoje(t, 8, 3, 6, 3)
 		-- budka: kocia głowa z wejściem zamiast pyska
 		t:m(0, 0, 10.4, 14, 11.6, 10, PAL.krem) t:m(0, 0, 11.6, 14.8, 10.4, 7.4, PAL.krem) t:m(0, 0, 20.2, 12.4, 10.2, 1.2, PAL.fiolet) t:m(0, 0, 9.8, 14.8, 12.4, 1.2, PAL.wieko)
@@ -87,10 +90,10 @@ function D.drapak(rot, an, f)
 		end
 	end
 	if n >= 3 then zwoje(t, 21, 7, 5, 5) end
-	if n >= 4 and not nagi then -- średnia półka wystaje w bok, a z niej zwisa hamak
+	if n >= 4 then -- średnia półka wystaje w bok, a z niej zwisa hamak
 		local h = t:at(-.42, .34, 0) polka(h, 24.6, 11, KWI, PAP) h:m(-2.4, -1.6, 27, 3.4, 2.6, 1.6, PAL.niebj) for q = -1, 1, 2 do h:m(q * 3.4, 3.6, 20, .5, .5, 5, INK) end h:m(0, 3.6, 19, 8, 4, 1.4, FJ)
 	end
-	if n >= 5 and not nagi then
+	if n >= 5 then
 		polka(t, 28, 13, PAL.fiolet, FJ) kr(t, 30.2, 10.4, 1.6, PAL.fioletc) kr(t, 31, 7, 1, PAL.krem)
 		-- korona z gałęzi w kwiatach
 		for q = -1, 1, 2 do
@@ -98,8 +101,9 @@ function D.drapak(rot, an, f)
 			kepa(t, q * 10.4, 2.4, 36.4, 5.2, KWI) kepa(t, q * 6.2, 1.6, 38, 4, q > 0 and FJ or PAL.chaosj) kepa(t, q * 14, .6, 35.4, 4.4, q > 0 and PAL.chaosj or ZIE) kepa(t, q * 8, 3.4, 33.4, 3.2, ZIE)
 		end
 	end
-	if n >= 6 and not nagi then ptak(t, 0, 0, 32 + (an == "stoi" and f % 2 * .5 or 0), oczy == 0) end
-	if nagi then t:m(0, 0, 28, 5.6, 5.6, 1, PAL.wieko) ptak(t, 0, 0, 29 + f, false) end
+	if n >= 6 then ptak(t, 0, 0, 32 + (an == "stoi" and f % 2 * .5 or 0), oczy == 0) end
+	if an == "rzuca" and f == 0 then t:m(0, -19, 18, 11, 9, 8, PAL.karton) t:m(0, -19, 20.6, 11.4, 9.4, 1.4, PAL.kartonc) t:m(0, -19, 26, 9.6, 7.6, .6, INK) for q = -1, 1, 2 do t:at(q * .55, -1.9, 2.6, 0, 1, 0, q * 40):m(0, 0, 0, .9, 8.6, 4, PAL.karton) end
+	elseif an == "rzuca" and f == 2 then t:m(0, -18.4, 18, 7.4, 6.4, 6, PAL.krem) t:m(0, -18.4, 18, 6, 7.6, 5.4, PAL.krem) t:m(0, -18.4, 24, 4, 4, 1.2, KWI) t:m(0, -18.4, 25.2, 6, 5.4, 2, ZIE) t:m(0, -22.4, 19.6, 3, .5, 2.6, PAL.zielj) end
 	-- łapy: słupki z sizalu, lewa kończy się poduszką z pazurami, na prawej wisi pompon
 	if n >= 6 then
 		for q = -1, 1, 2 do
@@ -138,17 +142,60 @@ function D.POC.l5pak(f)
 	if f == 0 then o:m(0, 0, 4.6, 3.6, 3.6, 4, KWI) o:m(0, 0, 8.4, 2, 2, 1.4, PAL.chaosj) else for i = 0, 5 do local a = i * pi / 3 o:m(cos(a) * 3, sin(a) * 3, 5, 3, 3, 1.6, i % 2 == 0 and KWI or PAL.chaosj) end o:m(0, 0, 5.4, 3, 3, 2.4, PAL.zloto) end
 	return R.duszek(o, { prog = .45 })
 end
+-- karton z dziurą z jednej strony; numer w nazwie = kierunek dziury co 45 stopni, ten sam kierunek pokazuje strzałka na klapach. f: 1 = w dziurze świecą oczy
+local function pudlo(r)
+	return D.pam(2, function(f)
+		local o = R.model(r * 45 + (f == 1 and 4 or 0), 2.1)
+		o:m(0, 0, 0, 13, 12, 10.6, PAL.karton) o:m(0, 0, 3.4, 13.4, 12.4, 1.2, PAL.kartonc) for q = -1, 1, 2 do o:m(q * 6.3, -5.8, 0, 1, 1, 10.7, PAL.kartonc) o:m(q * 6.3, 5.8, 0, 1, 1, 10.7, PAL.kartonc) end
+		o:m(0, -6.1, 1.6, 7.4, .6, 5.6, INK) o:m(0, -6.1, 1, 5.4, .6, 7, INK) for q = -1, 1, 2 do o:m(q * 4.6, -6.2, 6.6, 1.6, .5, .9, PAL.krem) if f == 1 then o:m(q * 1.7, -6.5, 4, 1.9, .5, 1.9, PAL.blyskj) o:m(q * 1.6, -6.8, 4.1, .7, .4, 1.6, INK) end end
+		-- klapy i różowa strzałka z łapką
+		o:m(0, 0, 10.6, 13, 12, .7, PAL.karton) o:m(0, 0, 11.3, .6, 12, .2, PAL.kartonc) o:m(0, 1.6, 11.3, 2.4, 6, .7, KWI) for i = 0, 3 do o:m(0, -1.4 - i * 1.1, 11.3, 7.4 - i * 2, 1.2, .7, KWI) end
+		o:at(0, -.6, 1.06, 0, 1, 30):m(0, -1.6, 0, 11, 3.6, .7, PAL.karton)
+		return R.duszek(o, { prog = .45 })
+	end)
+end
+-- wielka łapa, która wyskakuje z dziury w kartonie i pacą
+local function lapa(r)
+	return D.pam(1, function()
+		local o = R.model(r * 45, 2.1)
+		for i = 0, 5 do o:m(0, -7.4 - i * 2.8, 1.6 + (i % 2) * .2, 5.4 + i * .16, 3, 5, i % 2 == 0 and PAL.krem or PAP) end
+		o:m(0, -25, 1, 9.4, 6.6, 6.2, PAL.krem) o:m(0, -25, 1.6, 7.6, 8.6, 5, PAL.krem) o:m(0, -26, 7, 3.4, 3, .7, KWI)
+		for i = -1, 1 do o:m(i * 3, -29.4 + abs(i) * .8, 1, 2.9, 3, 4.4, PAL.krem) o:m(i * 3, -29 + abs(i) * .8, 5.3, 1.5, 1.6, .6, KWI) o:m(i * 3, -31.6 + abs(i) * .8, 1.4, 1, 1.8, 1.4, INK) end
+		for i = 0, 5 do local a = i * pi / 5 + pi o:m(cos(a) * 7, -26 + sin(a) * 6, 0, 2, 2, 1 + i % 2 * 1.4, i % 2 == 0 and PAL.l5sciol or PAL.krem) end
+		return R.duszek(o, { prog = .5 })
+	end)
+end
+D.GRP = { l5worek = 8, l5chmura = 3 } -- co policzyć zawczasu: nazwa = ile klatek
+for r = 0, 7 do D.POC["l5pud" .. r], D.POC["l5lap" .. r] = pudlo(r), lapa(r) D.GRP["l5pud" .. r], D.GRP["l5lap" .. r] = 2, 1 end
+-- woreczek kocimiętki w locie i chmura, która z niego zostaje: kłęby dookoła, środek pusty, żeby było widać kotka; f = 0..2 kłębi się
+D.POC.l5worek = D.pam(8, function(f) local o = R.model(45, 1.8) local b = o:at(0, 0, .5, f * 45, 1, f * 45) b:m(0, 0, -3, 7, 6, 6, PAL.krem) b:m(0, 0, -3, 5.6, 7.2, 5.4, PAL.krem) b:m(0, 0, 3, 3.6, 3.6, 1.2, KWI) b:m(0, 0, 4.2, 5.4, 4.8, 2, ZIE) b:m(0, -3.8, -1.4, 3, .5, 2.6, PAL.zielj) return R.duszek(o, { prog = .45 }) end)
+D.POC.l5chmura = D.pam(3, function(f)
+	local o = R.model(45, 2.2)
+	for i = 0, 8 do local a = i * 2 * pi / 9 + f * .12 local r, w = 9.6 + (i + f) % 3 * .7, 5.4 + (i * 5 + f * 2) % 4 * .7 kepa(o, cos(a) * r, sin(a) * r, .3 + (i + f) % 3 * .9, w, ({ PAL.zielj, ZIE, PAL.zielj, PAP })[(i + f) % 4 + 1]) end
+	for i = 0, 4 do local a = i * 1.26 + f * .5 local q = o:at(cos(a) * .62, sin(a) * .62, .7 + (i + f) % 3 * .5, i * 80 + f * 40, 1, 24) q:m(0, 0, 0, 2.4, 3.6, .6, PAL.ziel) q:m(0, 0, .5, .6, 3.6, .3, PAL.zielj) end
+	return R.duszek(o, { prog = .5, cien = false })
+end)
 
 -- ---------- walka ----------
-D.STANY = { "l5pacnij", "l5nogi", "l5mlyn", "l5klebki", "l5lina", "l5pietra", "l5uscisk", "l5tuli", "l5serce", "l5laka", "l5oglusz", "l5rosnie", "l5koniec" }
+D.STANY = { "l5pacnij", "l5nogi", "l5mlyn", "l5klebki", "l5lina", "l5pudla", "l5uscisk", "l5tuli", "l5mieta", "l5laka", "l5oglusz", "l5rosnie", "l5koniec" }
 local PAC = { { .75, .55, 2.5 }, { 1.2, .4, 2.5 }, { 2.3, .7, 3.4 } } -- uderzenia pomponem: chwila, ile wcześniej widać koło, promień; trzecie każe na siebie czekać
 local MLYN, KROK = .85, .15 -- kiedy pompon rusza w koło i ile sekund trwa ósma część obrotu
-local PIETRA = { .65, 1, 1.35 } -- chwile, w których odlatują półki
+local PUD = { { 4, .74, .66, 4 }, { 5, .52, .54, 7 } } -- kartony: ile spada, co ile sekund paca kolejna łapa, ile wcześniej widać jej pas, ile pacnięć razem
+-- serce na łące (w klockach, na ekranie stoi prosto): 16 pąków na obrysie i 9 w środku
+local SERCE = { {}, {} }
+do
+	local function pkt(t, k) return 16 * sin(t) ^ 3 * k, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t) + 2) * k end
+	local dl, lx, ly = {}, pkt(0, .62) local suma = 0
+	for i = 1, 240 do local x, y = pkt(i / 240 * 2 * pi, .62) suma += sqrt((x - lx) ^ 2 + (y - ly) ^ 2) dl[i] = suma lx, ly = x, y end
+	local n = 0 for i = 1, 240 do if dl[i] >= suma * n / 16 and n < 16 then n += 1 local x, y = pkt((i - 1) / 240 * 2 * pi, .62) SERCE[1][n] = { x, y } end end
+	for _, q in { { -5, 5.6 }, { 5, 5.6 }, { -5.6, 1.6 }, { 0, 3 }, { 5.6, 1.6 }, { -2.8, -1.4 }, { 2.8, -1.4 }, { 0, -5 }, { 0, .2 } } do table.insert(SERCE[2], q) end
+	for _, l in SERCE do for _, q in l do q[1], q[2] = (q[1] - q[2]) * .7071, (q[1] + q[2]) * .7071 end end -- z ekranu na ziemię
+end
 function D.start(N)
 	local G, kot, Be, poc = N.G, N.kot, N.Be, N.poc
 	local obrot, gonKota, nowyStan, los, sypnij = N.obrot, N.gonKota, N.nowyStan, N.los, N.sypnij
 	local function sila(w, a, b) return N.sila(w, a, b) * (w.fazaB == 2 and 1.8 or 1.65) end
-	local cROZ, cSIZ, cZLO = R.u32(R.hx(PAL.chaos)), R.u32(R.hx(PAL.kartonc)), R.u32(R.hx(PAL.zloto))
+	local cROZ, cSIZ, cMIE = R.u32(R.hx(PAL.chaos)), R.u32(R.hx(PAL.kartonc)), R.u32(R.hx(PAL.zielj))
 	local ODL, SIZ = { KWI, FJ, PAL.chaosj, PAL.zloto }, { PAL.karton, PAL.kartonc, PAL.krem }
 	local function pyl(x, y, ro, n, v, k) sypnij(x, y, ro, n, k or ODL, v) end
 	local function mozg(w) local q = w.wol if type(q) ~= "table" then q = { nr = 0, sp = 0, sek = {} } w.wol = q end return q end
@@ -162,7 +209,7 @@ function D.start(N)
 	function S.l5pacnij(w, dt, dx, dy, d, q)
 		if not w.bum then w.bum, q.ile = true, 0 end
 		local p = PAC[q.ile + 1]
-		if p and w.t < p[1] - p[2] then obrot(w, G.kat(dx, dy), 420 * dt)
+		if p and w.t < p[1] - p[2] then obrot(w, G.cel(w, dx, dy), 420 * dt)
 		elseif p then
 			q.ile += 1 local X, Y = przed(w, 5.6) local duzy = q.ile == 3
 			Be.strefa(X, Y, p[3], p[2], duzy and sila(w, 31, 37) or sila(w, 17, 22), w, function(x, y) pyl(x, y, p[3] * .7, duzy and 26 or 9, duzy and 8 or 5, { PAL.fiolet, FJ, KORJ }) G.wstrzas(duzy and 7 or 2.5) G.dzwiek(duzy and "wielkie" or "uderzenie", duzy and 1 or .7, duzy and 1.1 or 1.4) end)
@@ -182,7 +229,7 @@ function D.start(N)
 	-- cały drapak wiruje, a pompon zatacza koło: trzeba wejść pod półki, odskoczyć albo przeturlać się pod liną. Wściekły zawraca
 	function S.l5mlyn(w, dt, dx, dy, d, q, zly)
 		if not w.bum then
-			w.bum, q.str = true, g:NextInteger(0, 1) * 2 - 1 q.kat = G.kat(dx, dy) - q.str * 70 q.ile = 0
+			w.bum, q.str = true, g:NextInteger(0, 1) * 2 - 1 q.kat = G.cel(w, dx, dy) - q.str * 70 q.ile = 0
 			G.dzwiek("drewno", 1, .5)
 		end
 		local n = zly and 18 or 11
@@ -197,9 +244,9 @@ function D.start(N)
 	end
 	-- trzy kłębki włóczki odbijają się po polanie, a on w tym czasie walczy dalej
 	function S.l5klebki(w, dt, dx, dy, d, q, zly)
-		q.ile = w.bum and q.ile or 0 w.bum = true obrot(w, G.kat(dx, dy), 200 * dt)
+		q.ile = w.bum and q.ile or 0 w.bum = true obrot(w, G.cel(w, dx, dy), 200 * dt)
 		if q.ile < 3 and w.t > .6 + q.ile * .3 then
-			q.ile += 1 local a = G.kat(dx, dy) + ({ 0, 50, -50 })[q.ile] local x, y = G.kier(a) local X, Y = G.wolne(w.x + x * 2.8, w.y + y * 2.8)
+			q.ile += 1 local a = G.cel(w, dx, dy) + ({ 0, 50, -50 })[q.ile] local x, y = G.kier(a) local X, Y = G.wolne(w.x + x * 2.8, w.y + y * 2.8)
 			table.insert(poc, { typ = "l5klebek", x = X, y = Y, z = 0, vx = x * 8, vy = y * 8, t = 0, dl = zly and 9 or 7, dmg = sila(w, 15, 19), kto = w, odb = true, r = 1.4 }) G.dzwiek("rzut", 1, .6) pyl(X, Y, 1, 6, 4)
 		end
 		if w.t > 1.8 then wolny(w, .1) end
@@ -207,7 +254,7 @@ function D.start(N)
 	-- odwija z siebie sizal: trzy liny w stronę kotka, lepią się do futra. Potem szarpie wszystko do siebie i zatrzaskuje się półkami
 	function S.l5lina(w, dt, dx, dy, d, q, zly)
 		q.ile = w.bum and q.ile or 0 w.bum = true
-		if w.t < 1.7 then obrot(w, G.kat(dx, dy), 260 * dt) end
+		if w.t < 1.7 then obrot(w, G.cel(w, dx, dy), 260 * dt) end
 		if q.ile < 3 and w.t > .35 + q.ile * .5 then
 			q.ile += 1 local rot = w.rot
 			Be.pas(w.x, w.y, rot, 17, .95, .55, sila(w, 14, 18), w, function(x, y) local a, b = G.kier(rot) for i = 1, 4 do local X, Y = x + a * i * 3.8, y + b * i * 3.8 if not G.wysokie(X, Y) then table.insert(poc, { typ = "l5zwoj", x = X, y = Y, z = 0, t = 0, dl = 1.7, stoi = true, fr = function() return 0 end }) pyl(X, Y, .6, 3, 4, SIZ) end end G.dzwiek("rzut", .9, .7) end, { od = 2.4, kolor = cSIZ, ef = "lep" })
@@ -218,20 +265,42 @@ function D.start(N)
 		end
 		if w.t > 3.75 then okno(w, zly and 1.4 or 1.8) end
 	end
-	-- rzuca własnymi półkami: lecą jak talerze i wracają. Póki ich nie ma, stoi goły i zdziwiony
-	function S.l5pietra(w, dt, dx, dy, d, q, zly)
-		q.ile = w.bum and q.ile or 0 w.bum = true
-		if w.t < PIETRA[3] then obrot(w, G.kat(dx, dy), 260 * dt) end
-		if q.ile < 3 and w.t > PIETRA[q.ile + 1] then
-			q.ile += 1 local a = G.kat(dx + kot.vx * .2, dy + kot.vy * .2) + ({ 0, 24, -24 })[q.ile] local x, y = G.kier(a)
-			table.insert(poc, { typ = "l5polka", x = w.x + x * 2.4, y = w.y + y * 2.4, z = 1.1, vx = x * 13, vy = y * 13, t = 0, dl = 2.9, dmg = sila(w, 19, 24), kto = w, wraca = true, przez = true, r = 1.5 })
-			G.dzwiek("rzut", 1, .5 + q.ile * .1) G.wstrzas(2) pyl(w.x, w.y, 1.6, 8, 5)
+	-- KARTONY: spadają dookoła kotka, każdy ma dziurę z jednej strony (pokazuje ją też strzałka na klapach). Potem z każdego po kolei wyskakuje łapa i pacą w tę stronę
+	function S.l5pudla(w, dt, dx, dy, d, q, zly)
+		local P = PUD[zly and 2 or 1]
+		if not w.bum then w.bum, q.ile, q.pud = true, 0, nil end
+		if w.t < .4 then obrot(w, G.cel(w, dx, dy), 300 * dt)
+		elseif not q.pud then
+			q.pud = {} G.dzwiek("rzut", 1, .6)
+			local a0, X0, Y0 = los(0, 2 * pi), kot.x, kot.y
+			for i = 1, P[1] do
+				local a = a0 + i * 2 * pi / P[1] local X, Y = G.wolne(X0 + cos(a) * 4.7, Y0 + sin(a) * 4.7) local dl = .8 + i * .12
+				local r = floor(G.kat(X0 - X, Y0 - Y) / 45 + .5 + g:NextInteger(-1, 1) * .5) % 8 -- dziura mniej więcej w stronę kotka
+				q.pud[i] = { X, Y, r }
+				table.insert(poc, { typ = "l5pud" .. r, x = X, y = Y, z = 15, X0 = X, Y0 = Y, X = X, Y = Y, t = 0, dl = dl, spad = 15, kto = w })
+				local stoi = .8 + P[1] * .12 - dl + .3 + P[4] * P[2] + P[3] + .25 -- wszystkie znikają razem, po ostatniej łapie
+				Be.strefa(X, Y, 1.7, dl, sila(w, 17, 22), w, function(x, y)
+					G.wstrzas(2.5) G.dzwiek("karton", 1, .8) pyl(x, y, 1.2, 8, 5, { PAL.karton, PAL.kartonc, PAL.krem })
+					table.insert(poc, { typ = "l5pud" .. r, x = x, y = y, z = 0, t = 0, dl = stoi, stoi = true, kto = w, fr = function(p) return p.kiwa and p.t < p.kiwa and floor(p.t * 14) % 2 or 0 end }) q.pud[i][4] = poc[#poc]
+				end)
+			end
+		else
+			local n, od = q.ile, .4 + .8 + P[1] * .12 + .3
+			if n < P[4] and w.t > od + n * P[2] then
+				q.ile += 1 local k = q.pud[n % P[1] + 1] local X, Y, r = k[1], k[2], k[3] local x, y = G.kier(r * 45)
+				if k[4] then k[4].kiwa = k[4].t + P[3] end
+				Be.pas(X, Y, r * 45, 6.9, 1.35, P[3], sila(w, 20, 25), w, function()
+					table.insert(poc, { typ = "l5lap" .. r, x = X, y = Y, z = 0, t = 0, dl = .3, stoi = true, kto = w, fr = function() return 0 end })
+					G.wstrzas(2.5) G.dzwiek("przewrot", .8, 1.3) G.dzwiek("uderzenie", .8, 1.3) pyl(X + x * 5.6, Y + y * 5.6, 1, 9, 6, { PAL.l5sciol, PAL.krem, PAL.kartonc })
+				end, { od = 1.3 })
+			end
+			obrot(w, G.cel(w, dx, dy), 140 * dt)
+			if w.t > od + P[4] * P[2] + P[3] + .3 then q.pud = nil okno(w, 1.3) end
 		end
-		if w.t > 4.1 then G.dzwiek("drewno", 1, .8) G.wstrzas(3) wolny(w, .3) end
 	end
 	-- Król chce się przytulić: rozkłada łapy i biegnie. Kto się przeturla, ma czas na bicie
 	function S.l5uscisk(w, dt, dx, dy, d, q)
-		if w.t < .75 then obrot(w, G.kat(dx, dy), 320 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 19, 3, .45, 0, w, nil, { kolor = cROZ }) end
+		if w.t < .75 then obrot(w, G.cel(w, dx, dy), 320 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 19, 3, .45, 0, w, nil, { kolor = cROZ }) end
 		if w.t > 1.2 then w.bum = nil nowyStan(w, "l5tuli") q.sx, q.sy = G.kier(w.rot) q.traf = false G.dzwiek("przewrot", 1, .6) end
 	end
 	function S.l5tuli(w, dt, dx, dy, d, q, zly)
@@ -242,34 +311,47 @@ function D.start(N)
 			if q.ile > 0 and not q.traf then w.bum = nil nowyStan(w, "l5uscisk") w.t = .2 else q.ile = nil okno(w, q.traf and 1 or 2.4) end
 		end
 	end
-	-- z budki biją promienie serca: idzie się razem z nimi, a w połowie zawracają (nowy kierunek widać wcześniej)
-	function S.l5serce(w, dt, dx, dy, d, q)
-		if not w.bum then
-			w.bum = true q.kat, q.str = math.atan2(dy, dx) + pi / 3, g:NextInteger(0, 1) * 2 - 1 q.ile = 0
-			for i = 0, 2 do Be.promien({ x = w.x, y = w.y, a = q.kat + i * 2 * pi / 3, da = q.str * .72, od = 2.4, za = 28, uprz = 1.1, dl = 2.5, sz = .6, dmg = sila(w, 20, 25), kto = w }) end G.dzwiek("wielkie", .8, 1.4)
-		end
-		if q.ile == 0 and w.t > 3.6 then
-			q.ile = 1 local a = q.kat + q.str * .72 * 2.5 + q.str * .5
-			for i = 0, 2 do Be.promien({ x = w.x, y = w.y, a = a + i * 2 * pi / 3, da = -q.str * .85, od = 2.4, za = 28, uprz = .85, dl = 2.3, sz = .6, dmg = sila(w, 20, 25), kto = w }) end G.dzwiek("wielkie", .8, 1.6)
-		end
-		if w.t > 6.9 then q.ile = nil okno(w, 1.6) end
-	end
-	-- łąka: pąki wyrastają spiralą od środka polany i strzelają w tej samej kolejności, więc idzie się za wybuchami
-	function S.l5laka(w, dt, dx, dy, d, q, zly)
-		if not w.bum then w.bum, q.ile, q.kat, q.str = true, 0, los(0, 360), g:NextInteger(0, 1) * 2 - 1 end
-		obrot(w, G.kat(dx, dy), 120 * dt)
-		local n = 26
-		if q.ile < n and w.t > .3 + q.ile * .09 then
-			local i = q.ile q.ile += 1 local r = 2 + i * .68 local x, y = G.kier(q.kat + q.str * (i * 62 - i * i * .55)) local X, Y = w.dx + x * r, w.dy + y * r
-			if not G.wysokie(X, Y) then
-				table.insert(poc, { typ = "l5pak", x = X, y = Y, z = 0, t = 0, dl = 1.55, stoi = true, fr = function(p) return p.t > 1.2 and 1 or 0 end })
-				Be.strefa(X, Y, 2.7, 1.5, sila(w, 22, 27), w, function(u, v) pyl(u, v, 1.8, 9, 7) if i % 2 == 0 then G.dzwiek("pyk", .8, .8 + i * .02) G.wstrzas(2) end end, cROZ)
+	-- KOCIMIĘTKA: rzuca woreczki, a z każdego zostaje zielona chmura. Kto w nią wejdzie, przez chwilę chodzi na odwrót. Chmury leżą, a on walczy dalej
+	function S.l5mieta(w, dt, dx, dy, d, q, zly)
+		if w.t < .45 then obrot(w, G.cel(w, dx, dy), 300 * dt)
+		elseif not w.bum then
+			w.bum = true G.dzwiek("rzut", 1, .8) local n, a0 = zly and 5 or 4, los(0, 2 * pi)
+			for i = 1, n do
+				local a, r = a0 + i * 2 * pi / (n - 1), i == 1 and 0 or los(5, 6.5) local X, Y = G.wolne(kot.x + G.zx(w, i == 1 and .65 or 0) + cos(a) * r, kot.y + G.zy(w, i == 1 and .65 or 0) + sin(a) * r) local dl = .85 + i * .1 local x, y = przed(w, 2)
+				table.insert(poc, { typ = "l5worek", x = x, y = y, z = 5, X0 = x, Y0 = y, X = X, Y = Y, t = 0, dl = dl, kto = w })
+				Be.strefa(X, Y, 2.6, dl, sila(w, 8, 11), w, function(u, v)
+					G.dzwiek("mikstura", .7, .8) pyl(u, v, 1.8, 10, 5, { PAL.zielj, ZIE, PAL.ziel })
+					local k = Be.kaluza(u, v, 2.7, 6.5, { dmg = sila(w, 3, 4), ef = "mieta", kolor = cMIE }) k.kto = w
+					table.insert(poc, { typ = "l5chmura", x = u, y = v, z = 0, t = 0, dl = 6.4, stoi = true, kto = w, fr = function(p) return floor(p.t * 2.5) % 3 end })
+				end, cMIE, "mieta")
 			end
 		end
-		if w.t > .3 + n * .09 + 1.7 then okno(w, 1.3) end
+		if w.t > 1.5 then wolny(w, .2) end
+	end
+	-- ŁĄKA SERCE: pąki wyrastają w kształcie serca. Najpierw strzela obrys (wtedy bezpiecznie jest w środku), potem środek (wtedy trzeba wybiec). Wściekły na koniec strzela obrysem jeszcze raz
+	function S.l5laka(w, dt, dx, dy, d, q, zly)
+		local od, co = zly and 1.45 or 1.75, zly and 1 or 1.2 -- kiedy strzela obrys i ile później następna część
+		if not w.bum then
+			w.bum, q.ile = true, 0 local X, Y = kot.x - w.dx, kot.y - w.dy local e = sqrt(X * X + Y * Y) if e > 6 then X, Y = X / e * 6, Y / e * 6 end q.lx, q.ly = w.dx + X, w.dy + Y
+		end
+		obrot(w, G.cel(w, dx, dy), 120 * dt)
+		local n = zly and 3 or 2
+		if q.ile < n and w.t > .2 + (q.ile > 0 and od + (q.ile - 1) * co - .3 or 0) then
+			q.ile += 1 local k = q.ile local dl = k == 1 and od or co + .3
+			for i, p in SERCE[k == 2 and 2 or 1] do
+				local X, Y = q.lx + p[1], q.ly + p[2]
+				if not G.wysokie(X, Y) then
+					local T = dl + (k ~= 2 and i * .02 or 0)
+					table.insert(poc, { typ = "l5pak", x = X, y = Y, z = 0, t = 0, dl = T + .05, stoi = true, fr = function(b) return b.t > T - .25 and 1 or 0 end })
+					Be.strefa(X, Y, k == 2 and 2.6 or 1.9, T, sila(w, 22, 27), w, function(u, v) pyl(u, v, 1.6, 8, 7) if i % 4 == 0 then G.dzwiek("pyk", .9, k == 2 and .7 or 1 + i * .03) G.wstrzas(k == 2 and 5 or 2.5) end end, k ~= 2 and cROZ or nil)
+				end
+			end
+			G.dzwiek("g_liscie", .7, 1.2)
+		end
+		if w.t > .2 + od + (n - 1) * co + .4 then okno(w, 1.3) end
 	end
 	-- popisowe ataki po kolei; pierwszy raz zawsze w tej samej kolejności, żeby dało się ich nauczyć
-	local POPIS = { "l5pietra", "l5klebki", "l5uscisk", "l5laka", "l5lina", "l5serce" }
+	local POPIS = { "l5pudla", "l5klebki", "l5uscisk", "l5laka", "l5lina", "l5mieta" }
 	local SERIE = { { { "l5pacnij" }, { "l5mlyn" }, { "l5nogi", "l5pacnij" } }, { { "l5nogi", "l5pacnij" }, { "l5mlyn", "l5nogi" }, { "l5pacnij", "l5mlyn" } } }
 	return function(w, dt, dx, dy, d, gon)
 		w.t += dt
@@ -279,7 +361,7 @@ function D.start(N)
 		if S[w.stan] then S[w.stan](w, dt, dx, dy, d, q, zly) return end
 		if not gon then return true end
 		w.odp = max(0, (w.odp or .8) - dt)
-		local r = obrot(w, G.kat(dx, dy), (zly and 320 or 260) * dt)
+		local r = obrot(w, G.cel(w, dx, dy), (zly and 320 or 260) * dt)
 		if w.odp <= 0 then
 			q.nr += 1 w.bum = nil
 			if q.nr % 2 == 1 and d < 9.5 then
@@ -347,10 +429,10 @@ function D.poza(w, czas)
 	elseif st == "l5klebki" or st == "ryczy" then return "ryczy", f2
 	elseif st == "l5laka" then return "ryczy", floor(czas * 3) % 2
 	elseif st == "l5lina" then return "lina", t < 2.1 and 0 or 1
-	elseif st == "l5pietra" then return t < PIETRA[1] and "ryczy" or t < 3.9 and "nagi" or "stoi", t < PIETRA[1] and 0 or f2
+	elseif st == "l5pudla" then return t < .75 and "rzuca" or "ryczy", t < .4 and 0 or t < .75 and 1 or floor(czas * 3) % 2
+	elseif st == "l5mieta" then return t < .85 and "rzuca" or "stoi", t < .45 and 2 or t < .85 and 3 or f4
 	elseif st == "l5uscisk" then return "serce", f2
 	elseif st == "l5tuli" then return "tuli", 0
-	elseif st == "l5serce" then return "serce", f2
 	elseif st == "l5oglusz" then return "oglusz", floor(czas * 2.4) % 2
 	elseif st == "l5rosnie" then local n = D.pietro(t) if n < 6 then return "rosnie", n end return t < 2 and "rosnie" or "ryczy", t < 2 and 6 or f2
 	elseif st == "l5koniec" then
@@ -359,6 +441,6 @@ function D.poza(w, czas)
 	end
 	return "stoi", f4
 end
-D.OSIEM = { ryczy = true, serce = true, oglusz = true, nagi = true, lina = true, tuli = true, nogi = true, rosnie = true, pada = true } -- te pozy starczy mieć w ośmiu kierunkach
-D.GRZ = { { "idzie", 6 }, { "pac", 2 }, { "stoi", 4 }, { "mlyn", 1 } }
+D.OSIEM = { ryczy = true, serce = true, oglusz = true, rzuca = true, lina = true, tuli = true, nogi = true, rosnie = true, pada = true } -- te pozy starczy mieć w ośmiu kierunkach
+D.GRZ = { { "idzie", 6 }, { "pac", 2 }, { "stoi", 4 }, { "mlyn", 1 }, { "rzuca", 4 } }
 return D

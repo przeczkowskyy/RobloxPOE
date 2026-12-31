@@ -70,6 +70,7 @@ function Ce.rysuj(dt, czas, lewo, prawo, lewoZ, prawoZ)
 	-- zawieszka pod paskiem, co go chroni: pancerz na zwykłe ciosy i pancerze na żywioły, z procentem zatrzymanych obrażeń
 	local kl = ""
 	for _, z in OCH do z.p = floor(odpor(w, z[1]) + .5) if z.p > 0 then kl ..= `{z[2]}{z.p} ` end end
+	Ce.dol = max(0, y + (kl ~= "" and 71 + r or H)) + 5 -- odtąd w dół jest już wolne
 	if kl ~= "" then
 		if q.kl ~= kl then
 			local function szer(zn) local s = 7 for _, z in OCH do if z.p > 0 then s += 24 + O.szer(z.p .. zn) end end return s end

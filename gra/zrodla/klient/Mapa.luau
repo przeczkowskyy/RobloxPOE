@@ -4,6 +4,7 @@
 -- Nowa kraina to wpis w KRAJ i plansza w dane (jej obrazek robi narzedzia/pakuj.py); nowa strefa to wpis w Strefy.luau i tło: wyspy układają się same wzdłuż szlaku.
 local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
+local J = O.J -- tłumaczenie napisów
 local Sf, Tm = require(script.Parent.Strefy), require(script.Parent.TloMapy)
 require(script.Parent.ZnakiMapy)
 local floor, max, min, abs, sin, cos, pi, sqrt = math.floor, math.max, math.min, math.abs, math.sin, math.cos, math.pi, math.sqrt
@@ -22,7 +23,8 @@ Ma.KRAJ = {
 	muzeum1 = { n = "THE MUSEUM", znak = "muzeum", mini = "muzeum3" },
 	oboz = { n = "CAMP" }, karawan = { n = "CARAVAN" },
 }
-Ma.TLO = { "miasto", "las", "pustynia" } -- tło każdej strefy (TloMapy.luau)
+Ma.TLO = { "miasto", "las", "pustynia" } -- tło każdej strefy (TloMapy.luau); dalsze strefy rysują je same (pole MAPA w plikach Sre, Azt, Pie)
+for i = 3, #Sf.L do local b = Sf.L[i].baza Ma.KRAJ[b] = Ma.KRAJ[b] or { n = Sf.DOM[i]:gsub("^THE ", "") .. "" } end
 -- wyspy każdej strefy po kolei: baza, trening, krainy; z = skąd prowadzi szlak, gl = główny boss strefy
 local KOL = {}
 for i, s in Sf.L do
@@ -43,8 +45,23 @@ Ma.zamek = {} -- zamek[wyspa] = funkcja: dlaczego jeszcze nie wolno tam jechać 
 local function zamek(n) return Ma.zamek[n] and Ma.zamek[n]() or nil end
 -- czy boss krainy jest pokonany (Samouczek.luau podaje Ma.stan = Ka.st)
 local function zrobiona(n) local k, s = Ma.KRAJ[n], Ma.stan and Ma.stan() return k.mini ~= nil and s ~= nil and s.mini[k.mini] == true end
--- na której wyspie jest kotek (głębsze poziomy kanałów to ta sama wyspa)
-function Ma.kraj(m) m = Sf.rodzic(m) return m:sub(1, 5) == "kanal" and "kanal1" or m:sub(1, 6) == "muzeum" and "muzeum1" or m end
+-- ---------- poziomy krainy ----------
+-- pod wyspą krainy, która ma trzy poziomy, są trzy guziki; wyb = który gracz wybrał, bez wyboru najgłębszy otwarty
+local WYB = {}
+local function zamekP(n) return Ma.zamekP and Ma.zamekP(n) or nil end
+local function pokonany(n) local s = Ma.stan and Ma.stan() return s ~= nil and s.mini[n] == true end
+local function poziomy(k) local l = Sf.poziomy(k) return #l > 1 and l or nil end
+local function poziom(k)
+	local l = poziomy(k)
+	if not l then return nil end
+	if WYB[k] and not zamekP(l[WYB[k]]) then return WYB[k], l end
+	for i = 3, 1, -1 do if not zamekP(l[i]) then return i, l end end
+	return 1, l
+end
+local function cel(k) local i, l = poziom(k) return i and l[i] or Ma.dokad[k] and Ma.dokad[k]() or k end
+Ma.doKrainy = cel
+-- na której wyspie jest kotek (głębsze poziomy to ta sama wyspa)
+function Ma.kraj(m) m = Sf.kraj(Sf.rodzic(m)) return m:sub(1, 5) == "kanal" and "kanal1" or m:sub(1, 6) == "muzeum" and "muzeum1" or m:sub(1, 4) == "zlom" and "zlom1" or m end
 local function tu() return Ma.kraj(O.gdzie) end
 local function moja() return Sf.strefa(O.gdzie) end -- strefa, w której jest kotek
 -- z innej strefy najpierw jedzie się do bazy, a dopiero stamtąd idzie do krainy
@@ -174,7 +191,11 @@ function Ma.rozloz(p)
 	-- zakładki stref
 	local ile, hz = #Sf.L, HZ
 	local tw = min(262, (p.aw - 8 - (ile - 1) * 6) // ile)
-	for i = 1, ile do table.insert(p.st, { typ = "akt", id = i, x = AX + 8 + (i - 1) * (tw + 6), y = AY + 7, w = tw, h = hz }) end
+	-- przy wielu strefach pełną nazwę ma tylko otwarta zakładka, na pozostałych jest numer i łapki
+	local duza = max(tw, min(262, 60 + O.dlN(Sf.L[Ma.akt].n, 2)))
+	local mala = duza > tw and min(tw, (p.aw - 8 - (ile - 1) * 6 - duza) // (ile - 1)) or tw
+	local zx = AX + 8
+	for i = 1, ile do local sz = i == Ma.akt and duza or mala table.insert(p.st, { typ = "akt", id = i, x = zx, y = AY + 7, w = sz, h = hz }) zx += sz + 6 end
 	-- wyspy na przemian w dwóch rzędach
 	local ly, bh = tel and 24 or 30, tel and 28 or 30 -- wysokość wstążki z nazwą i przycisku
 	p.ly, p.bh = ly, bh
@@ -199,10 +220,21 @@ function Ma.rozloz(p)
 		local dl = max(O.dlN(k.n or "?", tel and 2 or 3) + (k.gl and (tel and 44 or 50) or 26), 116)
 		q.lw, q.lx = dl, math.clamp(q.sx, AX + 5 + dl // 2, p.w - AX - 5 - (dl + 1) // 2)
 		p.kr[n] = q
-		if n ~= tu() then
+		local po = poziomy(n)
+		if po and not zamek(n) and not obca(n) then
+			-- trzy guziki poziomów, a za nimi przycisk podróży
+			q.bw = tel and 84 or 100
+			local sz = 3 * (bh + 3) + q.bw
+			q.px = math.clamp(q.sx - sz // 2, AX + 4, p.w - AX - 4 - sz)
+			for i = 1, 3 do table.insert(p.st, { typ = "poz", id = n, i = i, x = q.px + (i - 1) * (bh + 3), y = q.by, w = bh, h = bh }) end
+			q.bx = q.px + 3 * (bh + 3)
+			table.insert(p.st, { typ = "jedz", id = n, x = q.bx, y = q.by, w = q.bw, h = bh })
+			table.insert(p.st, { typ = "kraj", id = n, x = q.x + 6, y = q.y + 6, w = s.w - 12, h = q.by - q.y - 7 })
+		elseif n ~= tu() then
 			-- przycisk leży pod nazwą, a klikać można też w samą wyspę
 			local bw = tel and 108 or 124
-			table.insert(p.st, { typ = "jedz", id = n, x = q.sx - bw // 2, y = q.by, w = bw, h = bh })
+			q.bw, q.bx = bw, q.sx - bw // 2
+			table.insert(p.st, { typ = "jedz", id = n, x = q.bx, y = q.by, w = bw, h = bh })
 			table.insert(p.st, { typ = "kraj", id = n, x = q.x + 6, y = q.y + 6, w = s.w - 12, h = q.by - q.y - 7 })
 		end
 	end
@@ -234,12 +266,16 @@ end
 function Ma.kluczR()
 	local t = { Ma.wersja or 0 }
 	for i in Sf.L do table.insert(t, zamekStrefy(i) and 1 or 0) end
-	for _, n in KOL[Ma.akt] do table.insert(t, (zamek(n) and 1 or 0) + (zrobiona(n) and 2 or 0)) end
+	for _, n in KOL[Ma.akt] do
+		table.insert(t, (zamek(n) and 1 or 0) + (zrobiona(n) and 2 or 0))
+		local i, l = poziom(n)
+		if i then table.insert(t, i) for _, q in l do table.insert(t, (zamekP(q) and 1 or 0) + (pokonany(q) and 2 or 0)) end end
+	end
 	return table.concat(t)
 end
 local function jedz(n)
 	local p = PAN.mapa
-	if p.jazda or n == tu() then return end
+	if p.jazda or n == tu() and (not poziomy(n) or cel(n) == O.gdzie) then return end
 	local z = zamek(n)
 	if z then H.nie(z, p) return end
 	-- z miasta nie wchodzi się prosto do leśnej krainy: miga przycisk bazy
@@ -247,7 +283,8 @@ local function jedz(n)
 	X.dzwiek("wezel")
 	-- droga znacznika: do bazy z innej strefy wchodzi się z brzegu obrazu, a w swojej idzie się szlakiem przez kolejne wyspy
 	local od, do_, a, b = {}, {}, tu(), n
-	if Ma.KRAJ[n].akt ~= moja() then do_ = { n }
+	if n == tu() then -- inny poziom tej samej krainy: znacznik podskakuje w miejscu
+	elseif Ma.KRAJ[n].akt ~= moja() then do_ = { n }
 	else
 		local przod = {}
 		while a do przod[a] = #od + 1 table.insert(od, a) a = Ma.KRAJ[a].z end
@@ -257,11 +294,21 @@ local function jedz(n)
 	local tr = {}
 	for _, q in od do local l = p.dr[q] for i = #l, 1, -1 do table.insert(tr, l[i]) end end
 	for _, q in do_ do for _, e in p.dr[q] do table.insert(tr, e) end end
+	if #tr == 0 then tr = { { p.kr[n].sx, p.kr[n].sy + 6 } } end
+	O.jest(cel(n)) -- kraina dojeżdża z serwera, więc prośba idzie już teraz
 	p.jazda, p.cel, p.trasa, p.ileJ = 0, n, tr, min(1.5, JAZDA * (.6 + .4 * (#od + #do_)))
 end
 function Ma.wcisk(s, prawy)
 	if PAN.mapa.jazda then return true end
 	if s.typ == "akt" then if not prawy and Ma.akt ~= s.id then H.odznacz() Ma.akt = s.id X.dzwiek("kartka", .8) H.ulozone() end return true end
+	if s.typ == "poz" then
+		if not prawy then
+			H.odznacz()
+			local z = zamekP(poziomy(s.id)[s.i])
+			if z then H.nie(z, PAN.mapa) else WYB[s.id] = s.i Ma.wersja = (Ma.wersja or 0) + 1 X.dzwiek("wezel") H.ulozone() end
+		end
+		return true
+	end
 	if s.typ == "jedz" or s.typ == "kraj" then if not prawy then H.odznacz() jedz(s.id) end return true end
 	return false
 end
@@ -282,7 +329,7 @@ local function tlo(p)
 		-- strumyk płynie między wyspami: u góry za pierwszą krainą, na dole za drugą
 		local function miedzy(a, d) a, d = p.kr[kr[a]], p.kr[kr[d]] return a and d and (a.x + a.w + d.x) / 2 - AX or p.aw / 2 end
 		local og = Ma.TLO[i] ~= "miasto" and a2 and { (b.lx + b.lw // 2 + a2.lx - a2.lw // 2) // 2 - AX, floor(p.ah * .88) } or nil -- ognisko między napisami obozu i drugiej krainy
-		TLA[i] = { kl = kl, og = og, b = Tm.rys(Ma.TLO[i] or "las", p.aw, p.ah, { drogi = dr, plac = pl, hz = hz, mx = floor(p.aw * (#Sf.L[i].kraje > 3 and .715 or .615)), my = floor(hz * .62), mr = p.tel and 11 or 17, sx = miedzy(1, 3), sx1 = miedzy(2, 4), og = og, ma = p.tel and .76 or 1 }) }
+		TLA[i] = { kl = kl, og = og, b = Tm.rys(Ma.TLO[i] or (require(script.Parent.Las).STREFA[Sf.L[i].pre] or {}).MAPA or "pustynia", p.aw, p.ah, { drogi = dr, plac = pl, hz = hz, mx = floor(p.aw * (#Sf.L[i].kraje > 3 and .715 or .615)), my = floor(hz * .62), mr = p.tel and 11 or 17, sx = miedzy(1, 3), sx1 = miedzy(2, 4), og = og, ma = p.tel and .76 or 1 }) }
 	end
 	return TLA[i]
 end
@@ -295,11 +342,12 @@ local function wstazka(q, t, gl, ly, k)
 end
 -- tabliczka z drobnym napisem, z kłódką albo bez; za długi napis idzie w dwa wiersze
 local function tabliczka(x, y, t, tlo_, kol, kl, maks)
+	t = J.t(t)
 	local l = { t }
 	if O.szer(t) + 36 > maks then
 		local sr, lep = #t / 2, nil
 		for i = 1, #t do if t:sub(i, i) == " " and (not lep or abs(i - sr) <= abs(lep - sr)) then lep = i end end
-		if lep then l = { t:sub(1, lep - 1), t:sub(lep + 1) } end
+		if lep then l = { J.got(t:sub(1, lep - 1)), J.got(t:sub(lep + 1)) } end
 	end
 	local w = 0
 	for _, e in l do w = max(w, O.szer(e)) end
@@ -315,7 +363,7 @@ function Ma.rys(p)
 	local i = Ma.akt
 	local s_ = Sf.L[i]
 	H.ramka(p.w, p.h, "MAP", PAL.ziel)
-	O.tekst(s_.pod, 66, 10, PAP)
+	O.tekst(s_.pod, max(66, O.dlN("MAP", 2) + 20), 10, PAP)
 	local T = tlo(p)
 	O.pkt(AX - 1, AY - 1, p.aw + 2, p.ah + 2, INK)
 	O.wklej(T.b, p.aw, p.ah, AX, AY)
@@ -350,7 +398,22 @@ function Ma.rys(p)
 		local ile = 0
 		for _, e in Ma.koty do if Ma.kraj(e.m) == n and ile < 3 then O.napisSr(e.n:upper():sub(1, 14), q.sx, q.ly - 12 - ile * 17, e.kol, 2) ile += 1 end end
 		-- pod nazwą: jesteś tu, przycisk, powód zamknięcia albo skąd się tam idzie
-		if n == tu() then tabliczka(q.sx, q.by, "You are here", PAP, c(PAL.zielc), false, 200)
+		local po = poziomy(n)
+		if po and not zam and not obca(n) then
+			-- guziki poziomów: złoty = boss pokonany, jasny = wybrany, ciemny z kłódką = zamknięty
+			local wy = poziom(n)
+			for j, m in po do
+				local x, zp, w = q.px + (j - 1) * (p.bh + 3), zamekP(m), j == wy
+				local f = R.farba(zp and PAL.mapac or w and PAL.czer or pokonany(m) and PAL.zlotoc or PAL.mapaj)
+				O.owal(x, q.by, p.bh, p.bh, 5, w and PAP or INK) O.owal(x + 1, q.by + 1, p.bh - 2, p.bh - 2, 5, INK) O.owal(x + 3, q.by + 3, p.bh - 6, p.bh - 6, 3, function(_, r) return r < 2 and f[1] or r > p.bh - 11 and f[4] or f[2] end)
+				if zp then O.znak("mp_klod", x + p.bh // 2 - 5, q.by + p.bh // 2 - 7) else O.napisSr(tostring(j), x + p.bh // 2, q.by + p.bh // 2 - 1, PAP, 2) end
+				if m == O.gdzie then O.pkt(x + p.bh // 2 - 4, q.by + p.bh + 2, 8, 3, INK) O.pkt(x + p.bh // 2 - 3, q.by + p.bh + 2, 6, 2, cZOL) end
+			end
+			local jest = cel(n) == O.gdzie
+			local f = R.farba(jest and PAL.szary or PAL.ziel)
+			O.owal(q.bx, q.by, q.bw, p.bh, 5, INK) O.owal(q.bx + 2, q.by + 2, q.bw - 4, p.bh - 4, 3, function(_, r) return r < 2 and f[1] or r > p.bh - 9 and f[4] or f[2] end)
+			O.napisSr(jest and "HERE" or "TRAVEL", q.bx + q.bw // 2, q.by + p.bh // 2 - 1, PAP, 2)
+		elseif n == tu() then tabliczka(q.sx, q.by, "You are here", PAP, c(PAL.zielc), false, 200)
 		elseif zam then if not zs then tabliczka(q.lx, q.by, zam, cMAPC, cJAS, true, maks) end
 		elseif obca(n) then tabliczka(q.sx, q.by, `Start from the {Ma.KRAJ[s_.baza].n}`, cMAPC, cJAS, false, (n == s_.trening or k.nr == 1) and mtr or maks)
 		else
@@ -373,7 +436,9 @@ function Ma.rys(p)
 			local miesci = s.w > O.dlN(a.n, 2) + #a.kraje * 13 + 42
 			local kr_ = miesci and 13 or 7 -- gdy łapki się nie mieszczą, zostają kropki
 			local sz = #a.kraje * kr_ + (miesci and 0 or 4)
-			O.napisSr(a.n, s.x + 32, s.y + s.h // 2 - 1, wl and PAP or c(zam and PAL.szaryj or PAL.fioletj), 2, true)
+			local pelna = s.w > O.dlN(a.n, 2) + 38
+			if pelna then O.napisSr(a.n, s.x + 32, s.y + s.h // 2 - 1, wl and PAP or c(zam and PAL.szaryj or PAL.fioletj), 2, true)
+			elseif not zam and s.w > 74 then for j, n in a.kraje do local x = s.x + 32 + (j - 1) * 7 O.owal(x - 1, s.y + s.h // 2 - 4, 7, 7, 3, INK) O.owal(x, s.y + s.h // 2 - 3, 5, 5, 3, zrobiona(n) and cZOL or f[4]) end end
 			if not miesci and not zam and s.w > O.dlN(a.n, 2) + sz + 38 then for j, n in a.kraje do local x = s.x + s.w - sz + (j - 1) * kr_ O.owal(x - 1, s.y + s.h // 2 - 4, 7, 7, 3, INK) O.owal(x, s.y + s.h // 2 - 3, 5, 5, 3, zrobiona(n) and cZOL or f[4]) end end
 			if miesci and not zam then for j, n in a.kraje do lapka(s.x + s.w - sz + (j - 1) * 13 + 2, s.y + s.h // 2 + 1, INK) lapka(s.x + s.w - sz + (j - 1) * 13 + 1, s.y + s.h // 2, zrobiona(n) and cZOL or f[4]) end end
 		end
@@ -419,7 +484,7 @@ function Ma.zywe(p, px, py, czas, dt)
 	for _, n in KOL[i] do
 		local q = p.kr[n]
 		local t, k = nil, nil
-		if q and n ~= tu() then t, k = require(script.Parent.Odnowa).napis(Ma.cel and Ma.cel[n] and Ma.cel[n]() or n) end
+		if q and n ~= tu() then t, k = require(script.Parent.Odnowa).napis(Ma.cel and Ma.cel[n] and Ma.cel[n]() or cel(n)) end
 		if t then
 			local sk = p.tel and 2 or 3
 			local w, h = O.dlN(t, sk) + 30, sk == 3 and 25 or 19
@@ -444,7 +509,7 @@ function Ma.zywe(p, px, py, czas, dt)
 		x, y = max(e[1], AX + 24), e[2] - 14
 		skok = abs(sin(p.jazda * 16)) * 9
 		local h = floor(p.jazda * 16 / pi) if p.hop ~= h then p.hop = h X.dzwiek("krok", 2, 1, .05) end
-		if p.jazda > p.ileJ + .12 then local n = p.cel p.jazda, p.cel, p.trasa = nil, nil, nil X.podroz(Ma.dokad[n] and Ma.dokad[n]() or n) end
+		if p.jazda > p.ileJ + .12 then local n = p.cel p.jazda, p.cel, p.trasa = nil, nil, nil X.podroz(cel(n)) end
 	else x, y = a.sx, a.sy - 8 end
 	x, y = floor(px + x), floor(py + y - skok)
 	O.owal(x - 21, y - 50, 42, 42, 7, PAP) O.owal(x - 20, y - 49, 40, 40, 7, INK) O.owal(x - 17, y - 46, 34, 34, 7, c(PAL.guzik))
@@ -454,6 +519,14 @@ end
 function Ma.karta(s, p)
 	if p.jazda then return end
 	if s.typ == "akt" then if s.id ~= Ma.akt then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, cZOL) end
+	elseif s.typ == "poz" then
+		O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, cZOL)
+		-- nazwa poziomu pod kursorem
+		local n = poziomy(s.id)[s.i]
+		local t = zamekP(n) or Ma.nazwaP and Ma.nazwaP(n) or ""
+		local w = O.szer(J.t(t)) + 18
+		local x, y = math.clamp(p.x + s.x + s.w // 2 - w // 2, p.x + AX, p.x + p.w - AX - w), p.y + s.y - 27
+		O.owal(x, y, w, 23, 5, INK) O.owal(x + 2, y + 2, w - 4, 19, 3, cMAPC) O.tekst(t, x + 9, y + 6, PAP, 1)
 	elseif s.typ == "jedz" or s.typ == "kraj" then
 		local q = p.kr[s.id]
 		O.zPamieci("mapob", `{s.id}{SK}`, q.w + 4, q.ly - q.y, p.x + q.x - 2, p.y + q.y - 2, function() O.plat(obrazek(s.id).ob, 0, 0) end)

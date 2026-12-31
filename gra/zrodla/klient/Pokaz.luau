@@ -142,6 +142,14 @@ local function pasek(rodz, nap, kol)
 		num(ukl(v), gx(), GY - 66, v < 0 and cCZJ or kol, 3) iskry(gx(), GY - 20, { kol, PAP }, 10) czek(1.6)
 	end
 end
+-- cechy: siła rośnie w życie, inteligencja w manę, a zręczność ubywa pudeł
+ST.str, ST.int = pasek("hp", "1 STRENGTH = 1 HEALTH", cCZJ), pasek("mp", "1 INTELLIGENCE = 1 MANA", cNIJ)
+function ST.cel()
+	if S.br == "rozdzka" then bron("luk") end
+	S.nap = "BEFORE" wrog(1) for i = 1, 2 do atak(function(w) if i == 1 then num("MISS", w.x, w.y - 50, cSTA, 2) else traf(w, "100", { zab = .08 }) end end) czek(.2) end czek(.3)
+	S.nap = "FEWER ATTACKS MISS" for _ = 1, 4 do atak(function(w) traf(w, "100", { zab = .08, kol = cZOL }) end) czek(.1) end czek(.6)
+end
+ST.dex = ST.cel
 ST.hp, ST.mp, ST.os = pasek("hp", "MORE HEALTH", cCZJ), pasek("mp", "MORE MANA", cNIJ), nil
 function ST.os(v) S.nap = "SHIELD TAKES THE HIT FIRST" S.os = 1 wrog(1) for _ = 1, 2 do skacze(function(w) S.osb = .2 num("-10", gx(), GY - 58, cNIJ, 2) iskry(gx() + 14, GY - 22, { cNIJ, PAP }, 8) end) czek(.4) end num("+" .. v, gx(), GY - 60, cNIJ, 3) czek(.8) end
 local function wraca(rodz, nap, kol)
@@ -227,6 +235,14 @@ function SP.rozped() S.nap = "CRITS SPEED UP YOUR ATTACKS" wrog(1) for i = 1, 6 
 SP.zar = plonie("8", false, 7, "ENEMIES BURN TWICE AS LONG")
 function SP.runy() if S.br == "rozdzka" then bron("miecz") end S.nap = "SPELL DAMAGE POWERS YOUR WEAPON" S.aur = c(PAL.fioletj) wrog(1) for _ = 1, 3 do atak(function(w) traf(w, "100", { plus = "+SPELL", pkol = c(PAL.fioletj) }) end) czek(.25) end czek(.4) end
 function SP.feniks() S.nap = "ONCE A MINUTE YOU RISE FROM DEATH" wrog(1) skacze(function() boli("99", { zab = 1, min = 0 }) end) S.pada = 0 czek(.95) S.feni = 0 for i = 1, 12 do S.feni = i / 12 czek(.04) end S.pada = nil S.hp = 1 iskry(gx(), GY - 24, { BARWA.ogien, cZOL, PAP }, 22) num("I LIVE!", gx() + 6, GY - 66, cZOL, 3) traf(S.w[1], "200", { el = "ogien", zab = 1, kol = BARWA.ogien, k = 3 }) czek(.4) S.feni = nil czek(1) end
+-- szczyty z wadą: najpierw moc, potem cena
+local function placi(nap, rodz, f) return function() f() S.nap = nap if rodz then S.pas = { rodz = rodz, ile = 1, dod = 0 } czek(.3) for i = 1, 10 do S.pas.ile = 1 - .4 * i / 10 czek(.03) end end czek(1.3) end end
+SP.umysl = placi("THE PRICE: LESS HEALTH", "hp", function() S.nap = "INTELLIGENCE POWERS YOUR SPELLS" wrog(1) for _ = 1, 2 do atak(function(w) traf(w, "100", { plus = "+INT", pkol = c(PAL.fioletj), k = 3 }) end) czek(.3) end end)
+SP.silacz = placi("THE PRICE: SLOWER PAWS", nil, function() S.nap = "STRENGTH POWERS YOUR HITS" wrog(1) for _ = 1, 3 do atak(function(w) traf(w, "100", { plus = "+STR", pkol = cCZJ, k = 3 }) end) czek(.25) end S.v, S.bieg = .5, 40 czek(1) S.v, S.bieg = 0, 0 end)
+SP.taniecl = placi("THE PRICE: NO ARMOR", nil, function() S.nap = "DEXTERITY SPEEDS UP ATTACKS" wrog(1) for _ = 1, 6 do atak(function(w) traf(w, "100", { zab = .05, kol = cZOL }) end, { te = 1.7 }) end czek(.3) skacze(function() boli("26", { plus = "+6", pkol = cCZJ }) end) end)
+SP.pewna = placi("THE PRICE: NO CRITS", nil, function() S.nap = "ATTACKS NEVER MISS" wrog(1) for _ = 1, 4 do atak(function(w) traf(w, "125", { zab = .08 }) end) czek(.15) end end)
+SP.duch = placi("THE PRICE: LESS HEALTH", "hp", function() S.nap = "ENERGY SHIELD IS DOUBLED" S.os = 1 wrog(1) for _ = 1, 2 do skacze(function(w) S.osb = .2 num("-10", gx(), GY - 58, cNIJ, 2) iskry(gx() + 14, GY - 22, { cNIJ, PAP }, 8) end) czek(.3) end end)
+SP.kamien = placi("THE PRICE: YOU NEVER DODGE", nil, function() S.nap = "30% MORE HEALTH" S.pas = { rodz = "hp", ile = 1, dod = 0 } czek(.3) for i = 1, 10 do S.pas.dod = .3 * i / 10 czek(.03) end wrog(1) czek(.5) skacze(function() boli("20", { zab = .1 }) end) end)
 -- wybór klasy: krótka walka bronią tej klasy
 local KL = {
 	function() S.nap = "STARS AND SPELLS FROM AFAR" wrog(1) for _ = 1, 3 do atak(function(w) traf(w, "100", { zab = .06 }) end) end for _, el in { "zimno", "ogien" } do skill(el, function(w) traf(w, "150", { k = 3, zab = .1 }) if el == "zimno" then w.lod = .5 end end) czek(.25) end czek(.6) end,
@@ -256,7 +272,7 @@ local function wybierz(e)
 	return nil
 end
 local function bronHeksu(e)
-	if e.br then return e.br end
+	if e.br then return Rz.B[e.gal.rz or e.br].typ end
 	return BRON[e.kl or e.s] or Po.klasa and BRON[Po.klasa] or "miecz"
 end
 function Pk.ma(e) return wybierz(e) ~= nil end

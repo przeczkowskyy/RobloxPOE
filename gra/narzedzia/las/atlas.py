@@ -1,11 +1,14 @@
 # Atlas krainy: wszystkie rzeczy osobno, na pustym tle. Z nich gra składa losową planszę (Skladak.luau).
-# blender -b --factory-startup -P las/atlas.py -- <folder warstw> <kraina 1..5>; spis rzeczy krainy jest niżej (SPIS), kształty w mapa_lasN.py.
+# blender -b --factory-startup -P las/atlas.py -- <folder warstw> <kraina: 1..5 = las, dalej nazwa, np. pus1, sre2>; kształty są w mapa_lasN.py albo mapa_<nazwa>.py.
+# Spis rzeczy: las 1..5 niżej, reszta w swoim pliku w funkcji atlas(rz); las też może tam coś dołożyć. W tej funkcji działają też: wys, obr, ile, ob3, R, los, KLODY, math.
 import os,sys,math,json,importlib
 sys.dont_write_bytecode=True; TU=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[TU,os.path.dirname(TU)]
-src=open(TU+'/las.py',encoding='utf8').read(); exec(src[src.index('from swiat import *'):src.index('# ---------- ziemia ----------')].replace("sys.argv[sys.argv.index('--')+2]","'mapa_las'+sys.argv[sys.argv.index('--')+2]"))
+NR=sys.argv[sys.argv.index('--')+2]; KRAJ_='las'+NR if NR.isdigit() else NR
+from uklad import Uklad; MALY=Uklad(12,10); MALY._d('a',5,5); MALY._d('a',6,5)
+src=open(TU+'/las.py',encoding='utf8').read(); exec(src[src.index('from swiat import *'):src.index('# ---------- ziemia ----------')].replace("sys.argv[sys.argv.index('--')+2]","'mapa_'+KRAJ_").replace('U=mapa.U','U=getattr(mapa,"U",None) or MALY'))
 exec(src[src.index('def wejscie(g,x,y):'):src.index("for x,y in g.miejsca('S')")])
 import swiat
-NR=int(sys.argv[sys.argv.index('--')+2]); m=mapa
+NR=sys.argv[sys.argv.index('--')+2]; NR=int(NR) if NR.isdigit() else NR; m=mapa
 for n in('wolno','blisko_wierzby','bliskoWiatraka'):
     if hasattr(m,n): setattr(m,n,(lambda *a:True) if n=='wolno' else (lambda *a:False))
 if NR==3: m.REZ=[]
@@ -108,6 +111,9 @@ elif NR==5:
             with g.at(x,y,0,r): g.b(0,0,0,.26,d,.06,m.GLOW,'glow')
         return f
     rz('kreska',*[kreska(i*15,1.5 if i%2 else .7) for i in range(12)])
+if hasattr(m,'atlas'):                    # krainy spoza lasu i dodatki do lasu
+    for n_ in('wys','obr','ile','ob3','R','los','KLODY','math'): m.__dict__.setdefault(n_,globals()[n_])
+    m.atlas(rz)
 # ---------- rozstawienie na arkuszu ----------
 KZ=15*2**.5*.8; SL=(.42/1.15,.95/1.15)
 for q in RZ:

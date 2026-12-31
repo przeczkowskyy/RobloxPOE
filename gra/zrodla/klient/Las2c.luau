@@ -4,7 +4,7 @@
 local PAL = require(script.Parent.Paleta)
 local R = require(script.Parent.Rysik)
 local M = {}
-local sin, cos, abs, pi, max, min = math.sin, math.cos, math.abs, math.pi, math.max, math.min
+local sin, cos, abs, pi, max, min, floor, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.sqrt
 local INK, PAP, SL = PAL.tusz, PAL.papier, PAL.l2sluz
 M.SK = 2.7 -- ile razy większy od zwykłych stworów
 local function owal(o, x, y, z, w, d, h, c) o:m(x, y, z, w, d * .52, h, c) o:m(x, y, z, w * .56, d, h, c) o:m(x, y, z, w * .84, d * .84, h, c) end
@@ -76,7 +76,7 @@ end
 
 -- ---------- żółw ----------
 -- an: spi 2, stoi 4, idzie 8, ryk 4, klap 4 (0-1 chowa głowę, 2 wystrzela, 3 zatrzaśnięty), ogon 5 (0-1 zamach, 2-4 omiata), kryje 2, wir 1,
--- staje 4 (3 leży płasko), bezgl 1 (głowa jest osobnym duszkiem na długiej szyi), wabi 5 (0-3 robak w pysku, 4 zatrzask), trzep 4, jaja 2, kwitnie 7 (pokonany zasypia i zarasta kwiatami), lyk 4 (0-2 wciąga powietrze, 3 kłapie), pluje 3, tupie 3 (0-1 unosi łapę, 2 wbija), plecy 4, skok 2, garb 4 (płynie; 4-7 = wystają ślepia), miota 3
+-- staje 4 (3 leży płasko), bezgl 1 (głowa jest osobnym duszkiem na długiej szyi), wabi 5 (0-3 robak w pysku, 4 zatrzask), trzep 4, curl 4 (0 zamach łapą, 1 pchnięcie, 2-3 zamiata tor miotłą), kwitnie 7 (pokonany zasypia i zarasta kwiatami), lyk 4 (0-2 wciąga powietrze, 3 kłapie), pluje 3, tupie 3 (0-1 unosi łapę, 2 wbija), plecy 4, skok 2, garb 4 (płynie; 4-7 = wystają ślepia), miota 3
 function M.zolw(rot, an, f, fa)
 	local o = R.model(rot, M.SK)
 	local z, prz, bok, szcz, oko, gy, gz, gt, gr, og, ogp, wyp = 3.6, 0, 0, 4, 2, 0, 0, 0, 0, 0, 0, 0
@@ -93,7 +93,7 @@ function M.zolw(rot, an, f, fa)
 	elseif an == "bezgl" then prz, z, og = 6, 3, f * 10 - 5 for i = 1, 2 do L[i][1] = 1.8 end
 	elseif an == "wabi" then z, rozkr, gz = .6, 1, .6 if f < 4 then szcz, gy, gt = 74, 1.4, -20 + f % 2 * 3 else szcz, gy, gt, prz = 0, 6, 10, 5 end
 	elseif an == "trzep" then local q = ({ -1, .3, 1, -.3 })[f + 1] bok, gr, og, szcz, oko, z = q * 17, -q * 26, -q * 40, 10, 0, 4.2 + abs(q) * .6
-	elseif an == "jaja" then prz, z, ogp, gt, szcz, oko, gy = -11, 3.4, 34, -14 + f * 6, f * 22, f == 0 and 1 or 0, 1 + f L[3], L[4] = { -1.6, 0 }, { -1.6, 0 }
+	elseif an == "curl" then prz, gr, gt, gz, szcz, og = ({ -6, 9, 5, 5 })[f + 1], ({ 18, -6, 20, -20 })[f + 1], ({ -6, 6, 8, 8 })[f + 1], f > 1 and -.8 or .4, ({ 8, 34, 5, 5 })[f + 1], ({ -14, 10, -8, 8 })[f + 1] L[2], L[1] = ({ { -2.6, 2.8 }, { 4.6, .6 }, { 1, 0 }, { 1, 0 } })[f + 1], { .8, 0 }
 	elseif an == "lyk" then if f < 3 then prz, szcz, gt, wyp, gy = 3, 62, -4, .06 + f * .1, 1.4 + f % 2 * .6 else prz, szcz, wyp, gy, gt = 7, 0, .34, 4, 8 end
 	elseif an == "pluje" then prz, gt, szcz, wyp, gy = ({ 2, -6, -12 })[f + 1], ({ 6, -20, -46 })[f + 1], ({ 0, 4, 54 })[f + 1], ({ .24, .34, .04 })[f + 1], f == 2 and 2 or -1
 	elseif an == "tupie" then z, prz = ({ 4.4, 5, 3 })[f + 1], ({ -7, -10, 4 })[f + 1] bok = ({ -6, -9, 0 })[f + 1] szcz = 20 L[1], L[2] = { f < 2 and 1.4 or 0, 0 }, { f < 2 and 2 or 1.4, f < 2 and 3.4 + f or 0 }
@@ -133,6 +133,7 @@ function M.zolw(rot, an, f, fa)
 	local b = o:at(0, an == "staje" and f < 3 and .3 + f * .12 or 0, z * .1, 0, 1, prz, bok)
 	owal(b, 0, .4, -1.2, 15, 17, 1.6, PAL.l2skorj) if an == "staje" or an == "skok" then owal(b, 0, .4, -1.7, 12, 14, .8, SL) for i = -1, 1 do b:m(0, .4 + i * 4.2, -2, 11, .6, .5, PAL.szlam) end end
 	skorupa(b, fa, f)
+	if an == "curl" and f > 1 then local m = o:at(f == 2 and .5 or -.5, -2.6, 0, f == 2 and 20 or -20) m:m(0, 0, 0, 7.6, 2.6, 1.5, PAL.karton) m:m(0, 0, 1.4, 6.4, 2.2, 1.3, PAL.czerc) m:at(0, .02, .24, 0, 1, -48):m(0, 0, 0, 1.1, 1.1, 9, PAL.pien) end -- miotła w pysku
 	if an == "bezgl" then ogon(b, og, ogp) owal(b, 0, -9.4, -.2, 6.6, 4, 4.2, PAL.koszc)
 	elseif not kryj then
 		-- szyja z fałdami, potem głowa
@@ -164,13 +165,20 @@ function M.leb(rot, f, fa) local o = R.model(rot, M.SK) glowa(o:at(0, 0, .1, 0, 
 function M.krag(rot, f) local o = R.model(rot, M.SK) owal(o, 0, 0, 0, 5.6, 4.6, 3.8, PAL.koszc) o:m(0, 0, -.2, 6.2, 1, 4.4, PAL.l2skorj) if f == 1 then o:m(0, 0, 3.8, 1.4, 1.6, 1.3, PAL.pazur) end return R.duszek(o, { prog = .7 }) end
 -- sucha kępa wynurzająca się z wody
 function M.kepa(f) local o = R.model(f * 40, 1) for _, q in { { 0, 0, 57, 1.6, PAL.l2skor }, { 2, 1, 47, 2.6, PAL.l2skorj }, { -4, 3, 22, 3.3, PAL.mechj }, { 9, -8, 16, 3.2, PAL.mechj } } do owal(o, q[1], q[2], -3, q[3], q[3], q[4] + 3, q[5]) end for i = 0, 6 do local a = i * .9 + f o:m(cos(a) * 23, sin(a) * 23, 1, 2, 2, 5 + i % 3 * 2, i % 2 == 0 and PAL.mech or PAL.l2lisc) end return R.duszek(o, { prog = 1 }) end
--- jajo: 0-1 leży, 2 pęka; maluch wiruje w skorupce: f = klatka obrotu
-function M.jajo(f) local o = R.model(20, 1.7) local b = o:at(0, 0, 0, 0, 1, 0, f == 1 and 8 or f == 2 and -8 or 0) owal(b, 0, 0, 0, 5.4, 5.4, 4.6, PAL.krem) owal(b, 0, 0, 4.4, 3.8, 3.8, 1.8, PAP) b:m(1.6, -2.7, 2.4, 1, .4, 1, PAL.l2skorj) b:m(-1.4, -2.7, 3.6, .8, .4, .8, PAL.l2skorj) if f == 2 then for i = -2, 2 do b:m(i, -2.8, 3 + i % 2 * .8, .9, .5, .6, INK) end end return R.duszek(o, { prog = .7 }) end
-function M.maly(f) local o = R.model(f * 45, 1.6) owal(o, 0, 0, .3, 8.6, 9.2, 1.6, PAL.mrok) owal(o, 0, 0, 1.6, 7.4, 8, 2, PAL.mrokj) owal(o, 0, 0, 3.4, 4.6, 5, 1.2, PAL.szary) for i = 0, 3 do local a = i * pi / 2 + .78 o:m(cos(a) * 4.2, sin(a) * 4.4, 0, 2.2, 2.2, 1.4, PAL.kosz) end o:m(0, -5, .8, 3, 2.4, 2.4, PAL.kosz) for q = -1, 1, 2 do o:m(q * 1, -6.2, 1.8, .7, .4, 1, PAL.blysk) end return R.duszek(o, { prog = .7 }) end
+-- maluch schowany w skorupie jak kamień do curlingu, z rączką w barwie drużyny: f = drużyna * 8 + klatka obrotu
+function M.maly(f) local o = R.model(f % 8 * 45, 1.8) owal(o, 0, 0, .3, 8.6, 9.2, 1.6, PAL.mrok) owal(o, 0, 0, 1.6, 7.4, 8, 2, PAL.mrokj) owal(o, 0, 0, 3.4, 4.6, 5, 1.2, PAL.szary) for i = 0, 3 do local a = i * pi / 2 + .78 o:m(cos(a) * 4.2, sin(a) * 4.4, 0, 2.2, 2.2, 1.4, PAL.kosz) end o:m(0, -5, .8, 3, 2.4, 2.4, PAL.kosz) for q = -1, 1, 2 do o:m(q * 1, -6.2, 1.8, .7, .4, 1, PAL.blysk) end local c = f > 7 and PAL.zloto or PAL.czer owal(o, 0, 0, 2.3, 9, 9.6, .8, c) o:m(0, 1.4, 4.4, 1.3, 1.3, 2.4, PAL.stalj) o:m(0, -.6, 6.4, 1.7, 5.4, 1.3, c) return R.duszek(o, { prog = .7 }) end
 -- co spada z wyspy na skorupie: latarnia, tabliczka, grzyb
 function M.latar(f) local o = R.model(f * 45, 1.7) local b = o:at(0, 0, .3, 0, 1, f * 45) b:m(0, 0, -2, 3.4, 3.4, 4.4, PAL.swiatlo) for _, z in { -2.6, 2.2 } do b:m(0, 0, z, 4.4, 4.4, 1, PAL.latarnia) end b:m(0, 0, 3.2, 1, 1, 2, PAL.latarnia) return R.duszek(o, { prog = .6 }) end
 function M.tabl(f) local o = R.model(f * 45, 1.9) local b = o:at(0, 0, .4, 0, 1, f * 45) b:m(0, 0, -6, 1.4, 1.4, 8, PAL.pien) b:m(0, -.6, 0, 9, 1.2, 5.4, PAL.wieko) b:m(0, -1.4, 1, 2.6, .4, 2, PAL.krem) for i = -1, 1 do b:m(i * 1.5, -1.4, 3.2, 1, .4, 1, PAL.krem) end return R.duszek(o, { prog = .7 }) end
 function M.grzyb(f) local o = R.model(f * 45, 1.7) local b = o:at(0, 0, .3, 0, 1, f * 45) b:m(0, 0, -3, 2.4, 2.4, 4, PAL.krem) owal(b, 0, 0, .6, 7, 7, 2.2, PAL.fiolet) owal(b, 0, 0, 2.6, 4, 4, 1.2, PAL.fioletj) for i = 0, 3 do local a = i * pi / 2 b:m(cos(a) * 2.4, sin(a) * 2.4, 2.4, 1.2, 1.2, .8, SL) end return R.duszek(o, { prog = .6 }) end
--- wyspa na niby (ta bez ślepi)
-function M.wyspa(f) return M.zolw(45, "garb", f % 4, min(3, f // 4 + 1)) end
+-- środek domu z curlingu: guzik wdeptany w błoto; obręcze dookoła rysuje podłoga w Las2d.luau, żeby nie zasłaniały torów
+function M.dom() local o = R.model(45, 1) owal(o, 0, 0, 0, 13, 13, .6, PAL.czer) owal(o, 0, 0, 0, 6, 6, 1, PAP) return R.duszek(o, { prog = 9, cien = false }) end
+-- gejzer błota: 0 wzbiera, 1-2 bije w górę, 3 opada
+function M.gejzer(f)
+	local o, h = R.model(20, 1), ({ 16, 58, 66, 26 })[f + 1]
+	for i = 0, 8 do local a = i * .7 local r = 11 + f * 2 o:at(cos(a) * r * .1, sin(a) * r * .1, 0, i * 40):m(0, 0, 0, 12, 10, 5 + i % 3 * 3, i % 2 == 0 and PAL.l2bloto or PAL.l2blotoc) end
+	owal(o, 0, 0, 0, 19, 19, h * .5, PAL.l2blotoc) owal(o, 0, 0, h * .4, 14, 14, h * .36, PAL.l2bloto) owal(o, 0, 0, h * .7, 9, 9, h * .3, PAL.skoraj)
+	if f > 0 then for i = 0, 11 do local a = i * 2.4 + f local r, z = 8 + i % 4 * 5 + f * 3, h * (.35 + i % 5 * .17) - (f == 3 and i or 0) o:at(cos(a) * r * .1, sin(a) * r * .1, max(0, z * .1), i * 33):m(0, 0, 0, 6 - i % 3, 6 - i % 3, 6 - i % 3, i % 4 == 0 and PAL.l2wodaj or i % 2 == 0 and PAL.l2bloto or PAL.l2blotoc) end end
+	return R.duszek(o, { prog = .9, hatch = true })
+end
 return M

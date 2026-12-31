@@ -4,20 +4,54 @@
 local UIS = game:GetService("UserInputService")
 local AssetService, Enc = game:GetService("AssetService"), game:GetService("EncodingService")
 local PAL = require(script.Parent.Paleta)
+local J = require(script.Parent.Jezyk) -- napisy po polsku: tłumaczenie tuż przed rysowaniem
 local R = require(script.Parent.Rysik)
 local dane = require(script.Parent.dane)
 local Sf, Lo, Sl = require(script.Parent.Strefy), require(script.Parent.Losuj), require(script.Parent.Skladak)
 local O = {}
+O.J = J
 local floor, min, max, abs, sin = math.floor, math.min, math.max, math.abs, math.sin
 local ru32, wu32, ru8, wu8, copy = buffer.readu32, buffer.writeu32, buffer.readu8, buffer.writeu8, buffer.copy
 
+-- Obrazy krain nie jadą do gracza przy wejściu do gry: serwer (Zapis/Mapy) wyjmuje je z paczki startowej i dosyła krainę, gdy kotek do niej rusza.
+-- W makiecie i w próbach poza grą wszystko leży na miejscu.
+local dosl = nil -- tu serwer wkłada dosłane krainy
+local function czesc(m, n)
+	m = Sf.plansza(m) -- sekretne miejsca kilku poziomów mają wspólny obraz
+	local c = script.Parent.dane:WaitForChild(m):FindFirstChild(n)
+	if c then return c end
+	dosl = dosl or O.gui and O.gui.Parent:FindFirstChild("Krainy")
+	local f = dosl and dosl:FindFirstChild(m)
+	return f and f:FindFirstChild(n)
+end
+-- O.jest(n): czy cała kraina jest już u gracza; jeśli nie, prosi o nią serwer
+local mam, prosba = {}, {}
+function O.jest(n)
+	n = Lo.jest(n) and Sl.atlas(n) or Sf.plansza(n)
+	if mam[n] then return true end
+	local q = require(script.Parent.dane:WaitForChild(n))
+	for _, k in { "kolor", "wys", "znak", "kolizje", "paleta", "obszary", "rzeczy" } do
+		for i = 1, k == "obszary" and (q.obcz or 0) or q.czesci[k] or 0 do
+			if not czesc(n, k .. i) then
+				local t = os.clock()
+				if t - (prosba[n] or -9) > 5 then
+					prosba[n] = t
+					local f = game:GetService("ReplicatedStorage"):FindFirstChild("Konto")
+					if f and f:FindFirstChild("Kraina") then f.Kraina:FireServer(n) end
+				end
+				return false
+			end
+		end
+	end
+	mam[n] = true
+	return true
+end
+function Sl.czesc(f, k) return czesc(f.Name, k) or f:WaitForChild(k) end
 -- m = nazwa planszy; bez niej dane interfejsu
 local function wczytaj(n, m)
-	local f = script.Parent.dane
-	if m then f = f:WaitForChild(Sf.plansza(m)) end
 	local t = {}
-	local q = m and require(f) or dane
-	for i = 1, n == "obszary" and q.obcz or q.czesci[n] do t[i] = require(f:WaitForChild(n .. i)) end
+	local q = m and require(script.Parent.dane:WaitForChild(Sf.plansza(m))) or dane
+	for i = 1, n == "obszary" and q.obcz or q.czesci[n] do t[i] = require(m and czesc(m, n .. i) or script.Parent.dane:WaitForChild(n .. i)) end
 	return Enc:DecompressBuffer(Enc:Base64Decode(buffer.fromstring(table.concat(t))), Enum.CompressionAlgorithm.Zstd)
 end
 require(script.Parent.Rzeczy).wczytajIkony(wczytaj("rzeczy"))
@@ -39,9 +73,11 @@ local STOP = 6 -- ile jest kroków jasności
 -- krainy leśne nie mają gotowej planszy: składa ją Skladak.luau, przy każdej wyprawie inną
 local ZLO = {} -- [kraina] = ostatnio złożona plansza
 O.ziarno = {} -- [kraina] = z jakiego ziarna jest jej układ
-function O.odswiez(n) PLA[n], KOLI[n] = nil, nil end -- stała plansza wraca do stanu z pliku (nowa wyprawa na pustynię)
+-- zwolniona plansza zostaje pusta: gdyby jakaś kraina jeszcze ją pamiętała, trzymałaby ponad 100 MB
+local function zwolnij(n) if PLA[n] then table.clear(PLA[n]) PLA[n] = nil end end
+function O.odswiez(n) zwolnij(n) KOLI[n] = nil end -- stała plansza wraca do stanu z pliku (nowa wyprawa na pustynię)
 -- ta = to ta sama mapa ułożona jeszcze raz, więc zostają też kolizje, które zmieniły się w czasie gry
-function O.wstaw(n, w, ziarno, ta) table.clear(ZLO) ZLO[n], O.ziarno[n], PLA[n], KOLI[n] = w, ziarno, nil, ta and KOLI[n] or w.kolizje end
+function O.wstaw(n, w, ziarno, ta) for _, q in ZLO do q.kol, q.wys, q.znak = nil, nil, nil end table.clear(ZLO) zwolnij(n) ZLO[n], O.ziarno[n], KOLI[n] = w, ziarno, ta and KOLI[n] or w.kolizje end
 function O.zlozona(n) return ZLO[n] end -- { u = układ, arena = sala bossa w klockach, gdzie = [rzecz] = lista miejsc }
 -- Stałe plansze mają dookoła ścian pas ciemnej ziemi. Otoczenie krainy podchodzi teraz pod same ściany, więc z odcinków pomieszczeń wypada ziemia spoza kratek układu.
 -- Obóz nie ma układu w kratkach (mg.u): tam wypada ziemia, na którą kotek nie wejdzie, z zapasem dookoła drzew. ko = kolizje, 340 na 340 po pół klocka od -85
@@ -86,7 +122,7 @@ end
 local function plansza(n)
 	local p = PLA[n]
 	if p then return p end
-	for q in PLA do if q ~= Sf.baza(n) and q ~= Sf.rodzic(n) then PLA[q] = nil end end -- z sekretnego miejsca wraca się zaraz do jego krainy
+	for q in PLA do if q ~= Sf.baza(n) and q ~= Sf.rodzic(n) then zwolnij(q) end end -- z sekretnego miejsca wraca się zaraz do jego krainy
 	if Lo.jest(n) and not ZLO[n] then local z = Sl.zacznij(n, O.ziarno[n] or 1) Sl.rob(z) O.wstaw(n, z.w, O.ziarno[n] or 1, true) end
 	local zl = ZLO[n]
 	local d = not zl and require(script.Parent.dane:WaitForChild(Sf.plansza(n))) or { W = zl.w, H = zl.h }
@@ -104,7 +140,8 @@ local function plansza(n)
 		-- wszystko ciemne; pomieszczenia zapalają się w całości (O.zapal)
 		for i = 0, w - 1 do wu32(ma, i * 4, CIEMNO) end
 		for r = 1, h - 1 do copy(ma, r * w * 4, ma, 0, w * 4) end
-		if O.tlo then O.tlo(n, ma, w, h, Sf.wNorze(n)) end -- otoczenie krainy zamiast pustki (Tlo.luau); wokół sekretnych miejsc jest lita skała
+		KOLI[n] = KOLI[n] or wczytaj("kolizje", n)
+		if O.tlo then O.tlo(n, ma, w, h, Sf.wNorze(n), KOLI[n]) end -- teren za ścianami zamiast pustki (Krance.luau); wokół sekretnych miejsc jest lita skała
 		for i = 0, w * h - 1 do if ru8(zn, i) == 5 then mokre += 1 end end
 	else
 		for i = 0, w * h - 1 do
@@ -214,6 +251,8 @@ O.wczytajPlansze = plansza
 -- mały obrazek miejsca na mapę krain, bez wczytywania całej planszy
 local MAPKI = {}
 function O.mapka(n)
+	n = Sf.kraj(n)
+	if not MAPKI[n] and not script.Parent.dane:FindFirstChild(n) then return O.mapka("las1") end -- kraina jeszcze bez obrazka
 	if not MAPKI[n] then local m = require(script.Parent.dane:WaitForChild(n)).mapka MAPKI[n] = { w = m[1], h = m[2], col = wczytaj("mapka", n) } end
 	return MAPKI[n]
 end
@@ -226,6 +265,7 @@ end
 local FW, FH, fb, zb, gui, sk = 0, 0, nil, nil, nil, 1
 local kafle = {} -- w grze jeden obraz ma najwyżej 1024 px, więc ekran składa się z kolumn
 local cx, cy = 0, 0
+O.cx, O.cy = cx, cy -- od razu, a nie dopiero po pierwszej klatce: kto ruszył myszką przy wczytywaniu, zostawał na zawsze na ekranie startowym
 function O.start(rodzic)
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Gra" gui.IgnoreGuiInset = true gui.ScreenInsets = Enum.ScreenInsets.None gui.ResetOnSpawn = false gui.DisplayOrder = 5
@@ -379,17 +419,23 @@ end
 function O.krag(X, Y, ro, f, kolor)
 	local rx, ry = ro * 21.21, ro * 12.73
 	X -= cx Y -= cy
+	if rx < 1 then return end
+	-- wierszami: pusty środek w ogóle nie jest odwiedzany
+	local g2, k2 = max(0, 1 - 3.2 / rx) ^ 2, max(0, 1 - 1.2 / rx) ^ 2
+	local w2 = min(f * f, g2)
 	for y = max(0, floor(Y - ry)), min(FH - 1, floor(Y + ry)) do
-		for x = max(0, floor(X - rx)), min(FW - 1, floor(X + rx)) do
-			local dx, dy = (x + .5 - X) / rx, (y + .5 - Y) / ry
-			local d = dx * dx + dy * dy
-			if d <= 1 then
-				local i = y * FW + x
-				if ru8(zb, i) < 21 then
-					local g = 1 - 3.2 / rx
-					if d > g * g then wu32(fb, i * 4, d > (1 - 1.2 / rx) ^ 2 and INK or kolor)
-					elseif d <= f * f and (x + cx - y - cy) % 4 < 2 then wu32(fb, i * 4, kolor) end
-				end
+		local v = ((y + .5 - Y) / ry) ^ 2
+		if v < 1 then
+			local w = y * FW
+			local a, c, e, h = rx * math.sqrt(1 - v), rx * math.sqrt(max(0, g2 - v)), rx * math.sqrt(max(0, k2 - v)), rx * math.sqrt(max(0, w2 - v))
+			local l, p = max(0, math.ceil(X - a - .5)), min(FW - 1, floor(X + a - .5))
+			local l1, p1 = l, p -- wnętrze ramki
+			if c > 0 then l1, p1 = math.ceil(X - c - .5), floor(X + c - .5) else l1 = p + 1 end
+			for x = l, min(p, l1 - 1) do if ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, (x + .5 < X - e or x + .5 > X + e) and INK or kolor) end end
+			if c > 0 then for x = max(l, p1 + 1), p do if ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, x + .5 > X + e and INK or kolor) end end end
+			if h > 0 then
+				local m = cx - y - cy
+				for x = max(l, math.ceil(X - h - .5)), min(p, floor(X + h - .5)) do if (x + m) % 4 < 2 and ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, kolor) end end
 			end
 		end
 	end
@@ -458,22 +504,70 @@ function O.luk(X, Y, rot, luk, od, za, f, kolor)
 		end
 		return
 	end
+	local od2, oi2, za2, zk2, g2, m = od * od, od > .3 and (od + .16) ^ 2 or 0, za * za, (za - .07) ^ 2, g > 0 and g * g or 0, cx - cy
+	local sl = sin(math.rad(luk))
+	if luk < 88 then
+		-- wycinek wierszami: dwie proste (boki) i dwa łuki dają początek i koniec wiersza, reszta koła nie jest odwiedzana
+		-- a * u + b * v = odległość od boku, dodatnia w środku
+		local a1, b1, a2, b2 = ku * sl - kv * cl, kv * sl + ku * cl, ku * sl + kv * cl, kv * sl - ku * cl
+		local rf2 = max(min(od + (za - od) * f, g), od > .3 and od + .16 or 0) ^ 2
+		for y = max(0, floor(Y - za * 12.73)), min(FH - 1, floor(Y + za * 12.73)) do
+			local v = (y + .5 - Y) / 12.73
+			local v2 = v * v
+			if v2 < za2 then
+				local z = math.sqrt(za2 - v2)
+				local l, p, l1, p1 = -z, z, -z, z -- wycinek i jego wnętrze bez ramki
+				for q = 1, 2 do
+					local a, b = q == 1 and a1 or a2, (q == 1 and b1 or b2) * v
+					if a > 1e-6 then l = max(l, -b / a) l1 = max(l1, (.16 - b) / a) elseif a < -1e-6 then p = min(p, -b / a) p1 = min(p1, (.16 - b) / a) else if b <= 0 then p = l - 1 end if b < .16 then p1 = l1 - 1 end end
+				end
+				if p > l then
+					local w = y * FW
+					local x0, x1 = max(0, math.ceil(X + l * 21.21 - .5)), min(FW - 1, floor(X + p * 21.21 - .5))
+					local c = g2 > v2 and math.sqrt(g2 - v2) or -1
+					l1, p1 = max(l1, -c), min(p1, c)
+					local s0, s1 = x1 + 1, x1 -- wnętrze w pikselach
+					if c > 0 and p1 >= l1 then s0, s1 = max(x0, math.ceil(X + l1 * 21.21 - .5)), min(x1, floor(X + p1 * 21.21 - .5)) if s1 < s0 then s0, s1 = x1 + 1, x1 end end
+					for q = 1, 2 do
+						for x = q == 1 and x0 or s1 + 1, q == 1 and s0 - 1 or x1 do
+							local u = (x + .5 - X) / 21.21
+							local d = u * u + v2
+							if d > od2 and d < za2 and ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, d > zk2 and INK or kolor) end
+						end
+					end
+					if rf2 > v2 and s1 >= s0 then
+						local h = math.sqrt(rf2 - v2)
+						local rf_ = (od + (za - od) * f) ^ 2
+						for x = max(s0, math.ceil(X - h * 21.21 - .5)), min(s1, floor(X + h * 21.21 - .5)) do
+							local kr = (x + m - y) % 4 < 2
+							if kr or oi2 > v2 then
+								local u = (x + .5 - X) / 21.21
+								local d = u * u + v2
+								if d > od2 and (d < oi2 or kr and d <= rf_) and ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, kolor) end
+							end
+						end
+					end
+				end
+			end
+		end
+		return
+	end
+	-- szeroki wycinek (na przykład pierścień z przerwą): puste koło w środku jest pomijane
+	local rf_ = (od + (za - od) * f) ^ 2
 	for y = max(0, floor(Y - za * 12.73)), min(FH - 1, floor(Y + za * 12.73)) do
 		local v = (y + .5 - Y) / 12.73
-		local s = za * za - v * v
-		if s > 0 then
-			s = math.sqrt(s)
-			for x = max(0, floor(X - s * 21.21)), min(FW - 1, floor(X + s * 21.21)) do
-				local u = (x + .5 - X) / 21.21
-				local d = math.sqrt(u * u + v * v)
-				if d > od and d < za then
-					local co = (u * ku + v * kv) / max(d, .01)
-					if co > cl then
-						local i = y * FW + x
-						if ru8(zb, i) < 21 then
-							local boki = luk < 179 and d * math.sqrt(max(0, 1 - co * co)) * math.cos(math.rad(luk)) - d * co * sin(math.rad(luk)) > -.16
-							if d > g or boki or od > .3 and d < od + .16 then wu32(fb, i * 4, (d > za - .07) and INK or kolor)
-							elseif d <= od + (za - od) * f and (x + cx - y - cy) % 4 < 2 then wu32(fb, i * 4, kolor) end
+		local v2, w = v * v, y * FW
+		if v2 < za2 then
+			local z, n = math.sqrt(za2 - v2) * 21.21, od2 > v2 and math.sqrt(od2 - v2) * 21.21 or 0
+			for q = 1, 2 do
+				for x = max(0, q == 1 and floor(X - z) or floor(X + n)), min(FW - 1, q == 1 and (n > 0 and floor(X - n) or floor(X) - 1) or floor(X + z)) do
+					local u = (x + .5 - X) / 21.21
+					local d2 = u * u + v2
+					if d2 > od2 and d2 < za2 then
+						local d, c = math.sqrt(d2), u * ku + v * kv
+						if c > cl * max(d, .01) and ru8(zb, w + x) < 21 then
+							if d2 > g2 or d2 < oi2 or math.sqrt(max(0, d2 - c * c)) * cl - c * sl > -.16 then wu32(fb, (w + x) * 4, d2 > zk2 and INK or kolor)
+							elseif d2 <= rf_ and (x + m - y) % 4 < 2 then wu32(fb, (w + x) * 4, kolor) end
 						end
 					end
 				end
@@ -598,12 +692,12 @@ end
 local function szerN(t, k)
 	local q = PIS[k]
 	local od, roz, w = q[1], 1 + q[2] * q[3], 0
-	for i = 1, #t do w += ru8(pismo, od + (t:byte(i) - 32) * roz) end
+	for i = 1, #t do local z = t:byte(i) w += ru8(pismo, od + (z > 135 and z - 72 or z - 32) * roz) end -- polskie wielkie litery stoją za 64 zwykłymi
 	return w
 end
 local NAP, ileNap = {}, 0
 local function napis(t, kolor, k)
-	t = t:upper() -- napisy mają tylko wielkie litery
+	t = J.gora(t) -- napisy mają tylko wielkie litery
 	k = math.clamp(k, 1, 6)
 	local key = t .. kolor .. k
 	local s = NAP[key]
@@ -618,7 +712,7 @@ local function napis(t, kolor, k)
 	for faza = 1, 2 do
 		local x = 2
 		for i = 1, #t do
-			local p = od + (t:byte(i) - 32) * roz
+			local p = t:byte(i) p = od + (p > 135 and p - 72 or p - 32) * roz
 			for r = 0, kh - 1 do
 				local Y = r + 4
 				if Y < H - 1 then
@@ -647,7 +741,13 @@ local function napis(t, kolor, k)
 	return s
 end
 -- szerokość napisu
-function O.dlN(t, k) return szerN(t:upper(), math.clamp(k, 1, 6)) + 4 end
+function O.dlN(t, k) return szerN(J.gora(J.t(t)), math.clamp(k, 1, 6)) + 4 end
+-- miejsce na tytuł karty (może mieć dwa wiersze)
+function O.szTyt(t)
+	local w = 0
+	for l in J.t(t):gmatch("[^\n]+") do w = max(w, J.pl and O.dlN(J.got(l), 2) + 24 or #l * 13 + 26) end
+	return w
+end
 function O.plat(s, x, y)
 	local o, w, col = s.odc or odcinki(s), s.w, s.col
 	x, y = floor(x), floor(y)
@@ -661,7 +761,7 @@ function O.plat(s, x, y)
 	end
 end
 function O.napis(t, x, y, kolor, k, lewo)
-	local s = napis(t, kolor, k or 1)
+	local s = napis(J.t(t), kolor, k or 1)
 	-- y = góra dawnej komórki pisma: środek liter wypada 2.5 k + 2 piksele niżej
 	O.plat(s, lewo and x or floor(x - s.w / 2 + .5), y + floor(3.5 * (k or 1) + 2) - s.sr)
 	return s.w
@@ -713,6 +813,13 @@ local function zPamieci(miejsce, klucz, w, h, x, y, rysuj, kl)
 		local Y, p, q = y + o[1], max(o[2], x0 - x), min(o[3], x1 - x)
 		if Y >= y0 and Y < y1 and q > p then copy(fb, (Y * FW + x + p) * 4, e.b, (o[1] * w + p) * 4, (q - p) * 4) end
 	end
+end
+-- zmiana języka: wszystko, co zapamiętane z napisami, rysuje się od nowa
+function O.jezyk(pl)
+	if J.pl == pl then return end
+	J.ustaw(pl)
+	table.clear(PAMUI)
+	O.poJezyku()
 end
 -- napis wyśrodkowany w pionie na wysokości sy
 function O.napisSr(t, x, sy, kolor, k, lewo) return O.napis(t, x, sy - floor(3.5 * k + 2), kolor, k, lewo) end
@@ -854,18 +961,20 @@ local function owal(x, y, w, h, rog, f)
 end
 O.owal, O.zPamieci = owal, zPamieci
 -- ---------- drugie pismo: karty i panele, bez obwódki (y = góra wielkich liter, ich wysokość to 10 px) ----------
-local ZN2 = 1 + 19 * 18
+local ZN2 = 1 + 19 * 20
 function O.szer(t)
+	t = J.t(t)
 	local w = 0
 	for i = 1, #t do w += ru8(pismo2, (t:byte(i) - 32) * ZN2) end
 	return w - 2
 end
-function O.tekst(t, x, y, kolor, str) -- str: nil od lewej, 1 środek, 2 do prawej
+function O.tekst(t, x, y, kolor, str, goly) -- str: nil od lewej, 1 środek, 2 do prawej; goly = kawałek już gotowego napisu, bez szukania w słowniku
+	if not goly then t = J.t(t) end
 	if str then x -= str == 1 and O.szer(t) // 2 or O.szer(t) end
-	y -= 2
+	y -= 4
 	for i = 1, #t do
 		local p = (t:byte(i) - 32) * ZN2
-		for r = max(0, -y), min(17, FH - 1 - y) do
+		for r = max(0, -y), min(19, FH - 1 - y) do
 			local w, z = (y + r) * FW + x, p + 1 + r * 19
 			for q = max(0, -x), min(18, FW - 1 - x) do
 				local a = ru8(pismo2, z + q)
@@ -999,6 +1108,7 @@ end
 local JAK, LUP, ileLup = nil, {}, 0
 local function ramkaLup(jak) return (jak == 1 or jak == 6) and 1 or jak == 2 and 2 or 3 end -- włóczki stylów (9 i dalej) mają ozdobną ramkę
 function O.wymLup(t, jak) local g = ramkaLup(jak) return O.szer(t) + 12 + 2 * g + (g > 2 and 10 or 0), 17 + 2 * g end
+function O.poJezyku() NAP, ileNap, TAB, ileTab, LUP, ileLup = {}, 0, {}, 0, {}, 0 end
 function O.tabLup(t, jak, x, y, czas, nad)
 	JAK = JAK or require(script.Parent.Rzeczy).JAK
 	local J = JAK[jak]

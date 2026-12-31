@@ -1,4 +1,4 @@
-# trudność bossów (KRAINA=1: zamiast bossa zwykłe potwory krainy): bot walczy z bossem krainy na podanym poziomie. python -B sucho/bossowie.py [ile naraz] kraina:poziom ... ; gracze: dobry, sredni, bezunikow
+# trudność bossów (KRAINA=1: zamiast bossa zwykłe potwory krainy): bot walczy z bossem krainy na podanym poziomie. python -B sucho/bossowie.py [ile naraz] kraina:poziom ... (np. las2p1:40; prawdziwa jest tylko ta kraina) ; gracze: dobry, sredni, bezunikow
 import os,subprocess,sys,time
 from concurrent.futures import ThreadPoolExecutor
 TU=os.path.dirname(os.path.abspath(__file__)); N=os.path.dirname(TU)
@@ -11,7 +11,7 @@ def gra(q):
     for a,v in (('@KRAJ',k),('@LV',lv),('@BLAD',b),('@REAK',r),('@UM',um),('@DRZ',os.environ.get('DRZ','true'))): s=s.replace(a,v,1)
     open(im+'.luau','w',encoding='utf8').write(s); t=time.time()
     try:
-        w=subprocess.run(['node','sucho/sucho.mjs',f'{im}.luau|{im}.png'],cwd=N,env=dict(os.environ,MIEJSCE='zaulek',ZIARNO=os.environ.get('ZIARNO','7')),capture_output=True,text=True,encoding='utf8',errors='replace',timeout=900)
+        w=subprocess.run(['node','sucho/sucho.mjs',f'{im}.luau|{im}.png'],cwd=N,env=dict(os.environ,MIEJSCE='zaulek',KRAJE=os.environ.get('KRAJE') or k[:4],ZIARNO=os.environ.get('ZIARNO','7')),capture_output=True,text=True,encoding='utf8',errors='replace',timeout=900)
         o=[x for x in (w.stdout+w.stderr).splitlines() if x.startswith('KOT') or 'WYGRANA' in x or 'PRZEGRANA' in x or 'CZAS' in x or 'rror' in x or 'BŁ' in x]
     except subprocess.TimeoutExpired: o=['za długo']
     print(f'{k} lv{lv} {g} um={um} [{time.time()-t:.0f}s] '+' || '.join(o)[:700],flush=True)

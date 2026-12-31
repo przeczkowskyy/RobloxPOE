@@ -154,14 +154,15 @@ D.ZNAJ = { n = "GOLDEN PAW MEDAL", rys = function(f)
 end }
 
 -- ---------- puste zastępstwo krainy ----------
--- żeby dało się pracować nad jedną krainą, gdy inne są jeszcze niegotowe (Strefy.luau: atrybut Pustynia)
-function Pu.pusta(i)
-	local ty = `p{i}pusty`
-	local L = { N = `LAND {i}`, MO = 4, MAPA = "ppiasek", BOSS = ty, WEJ = "not built yet", RU = {}, KTO = {} }
+-- żeby dało się pracować nad jedną krainą, gdy inne są jeszcze niegotowe (Strefy.luau: atrybut Kraje); n = nazwa krainy albo jej poziomu
+function Pu.pusta(n)
+	local ty = `{n}pusty`
+	local L = { N = `LAND {n:upper()}`, MO = 4, pusta = true, MAPA = "ppiasek", BOSS = ty, WEJ = "not built yet", RU = {} }
+	if not n:match("%dp%d$") then L.KTO = {} end -- poziom ma potwory swojej krainy
 	L.UKLAD = { bok = 4,
 		"                    ", "                    ", "  ......            ", "  .S....   .......  ", "  ................  ", "  ......   ...M...  ", "           .......  ", "                    ", "                    ",
 		pok = { "                    ", "                    ", "  aaaaaa            ", "  aaaaaa   ccccccc  ", "  aaaaaabbbccccccc  ", "  aaaaaa   ccccccc  ", "           ccccccc  ", "                    ", "                    " } }
-	L.T = { [ty] = { n = `BOSS {i}`, hp = 100, exp = 1, zl = { 1, 2 }, r = 1, wys = 2, pas = 4, prog = 9, hoj = 1, od = 10, odr = 0, boss = true, kol = { PAL.pskala } } }
+	L.T = { [ty] = { n = `BOSS {n:upper()}`, hp = 100, exp = 1, zl = { 1, 2 }, r = 1, wys = 2, pas = 4, prog = 9, hoj = 1, od = 10, odr = 0, boss = true, kol = { PAL.pskala } } }
 	L.RU[ty] = function() return true end
 	local s = nil
 	function L.rysuj() s = s or D.ZNAJ.rys(0) return s end

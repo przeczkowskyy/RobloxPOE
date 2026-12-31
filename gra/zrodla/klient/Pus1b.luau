@@ -225,7 +225,7 @@ function Bo.start(N)
 
 	-- ---------- głowa na wierzchu i nurkowanie ----------
 	function ATAK.p1gora(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 130 * dt)
+		obrot(w, G.cel(w, dx, dy), 130 * dt)
 		if w.t > (mozg(w).okno or 1.5) then stan(w, "p1nurek") end
 	end
 	function ATAK.p1nurek(w, dt, dx, dy, d, fa)
@@ -247,8 +247,8 @@ function Bo.start(N)
 	function ZACZNIJ.p1klap(w, fa) mozg(w).kl = ({ 2, 3, 3 })[fa] w.pod = true stan(w, "p1sunie") end
 	function ATAK.p1sunie(w, dt, dx, dy, d, fa)
 		w.pod = true
-		w.rot = G.kat(dx, dy)
-		local X, Y = dx + kot.vx * .3, dy + kot.vy * .3
+		w.rot = G.cel(w, dx, dy)
+		local X, Y = dx + G.zx(w, .6), dy + G.zy(w, .6)
 		if d > .5 then gonKota(w, X, Y, 10 + fa, dt) end
 		if g:NextNumber() < dt * 26 then G.kostka(w.x + los(-1, 1), w.y + los(-1, 1), .3, PYL[g:NextInteger(1, 4)], 4) end
 		if w.t > .3 and d < 1.4 or w.t > 1.5 then
@@ -351,9 +351,9 @@ function Bo.start(N)
 	end
 	function ATAK.p1kule(w, dt, dx, dy, d, fa)
 		local m = mozg(w)
-		if not w.bum then w.bum = true wynurz(w) G.dzwiek("grzeb", .9, .8) w.rot = G.kat(dx, dy) w.ileS = 0 m.ba = w.rot end
+		if not w.bum then w.bum = true wynurz(w) G.dzwiek("grzeb", .9, .8) w.rot = G.cel(w, dx, dy) w.ileS = 0 m.ba = w.rot end
 		w.gl = max(0, 1 - w.t / .3)
-		obrot(w, G.kat(dx, dy), 200 * dt)
+		obrot(w, G.cel(w, dx, dy), 200 * dt)
 		local n = 3 + fa
 		if w.ileS < n and w.t > .7 + w.ileS * .3 then
 			w.ileS += 1
@@ -375,7 +375,7 @@ function Bo.start(N)
 		local dl = ({ 1.9, 1.7, 1.55 })[fa]
 		if not w.bum then
 			-- uderza w całą arenę naraz, a schować się można tylko za kopczykiem (cienie liczy wCieniu, każdy gracz u siebie)
-			w.bum = true w.rot = G.kat(dx, dy) G.dzwiek("ogien", .9, .4)
+			w.bum = true w.rot = G.cel(w, dx, dy) G.dzwiek("ogien", .9, .4)
 			Be.stozek(w.x, w.y, 0, 180, ODDECH, dl, sila(w, 40, 46), w, nil)
 		end
 		if g:NextNumber() < dt * 60 then local x, y = w2(w.x, w.y, w.rot + los(-70, 70), los(5, 13)) G.kostka(x, y, los(.3, 2), PYL[g:NextInteger(1, 4)], 2) end
@@ -404,7 +404,7 @@ function Bo.start(N)
 		-- co jakiś czas odbija mu się wszystkim, co wciągnął: wachlarz z dziurą
 		if w.ileS < 3 and w.t > 1.7 + w.ileS * 1.75 then
 			w.ileS += 1
-			local a0, n, dz = G.kat(dx, dy), 6 + fa, g:NextInteger(-2, 2)
+			local a0, n, dz = G.cel(w, dx, dy), 6 + fa, g:NextInteger(-2, 2)
 			G.dzwiek("pyk", 1, .4) G.wstrzas(4) sypnij(w.x, w.y, 2.4, 20, PYL, 10)
 			for i = -n, n do if abs(i - dz) > 1 then
 				local u, v = G.kier(a0 + i * 13)
@@ -439,7 +439,7 @@ function Bo.start(N)
 	function ATAK.p1dwie(w, dt, dx, dy, d, fa)
 		local m = mozg(w)
 		if not w.bum then
-			w.bum = 0 wynurz(w, 5) w.rot = G.kat(dx, dy) G.dzwiek("grzeb", 1, .6)
+			w.bum = 0 wynurz(w, 5) w.rot = G.cel(w, dx, dy) G.dzwiek("grzeb", 1, .6)
 			m.ile = fa > 2 and 4 or 3 m.kto = g:NextInteger(0, 1)
 			sypnij(m.ox, m.oy, 2.2, 20, PYL, 8)
 			table.insert(poc, { typ = "p1udaje", x = m.ox, y = m.oy, z = 0, X = kot.x, Y = kot.y, t = 0, dl = .7 + m.ile * .8 + .75, stoi = true, dmg = 0, kto = w })
@@ -470,14 +470,14 @@ function Bo.start(N)
 	local TAKT = .8
 	function ATAK.p1rytm(w, dt, dx, dy, d, fa)
 		local m = mozg(w)
-		if not w.bum then w.bum = 0 wynurz(w, 5) m.os = G.kat(dx, dy) m.st = g:NextInteger(0, 1) * 2 - 1 w.rot = m.os end
+		if not w.bum then w.bum = 0 wynurz(w, 5) m.os = G.cel(w, dx, dy) m.st = g:NextInteger(0, 1) * 2 - 1 w.rot = m.os end
 		w.gl = max(0, 1 - w.t / .3)
 		-- takt: trzy uderzenia w połówki i jedno w całość; drugi takt odbity w lustrze
 		local n = w.bum
 		if n < 8 and w.t > .4 + n * TAKT then
 			w.bum += 1
 			local q, s = n % 4, n < 4 and m.st or -m.st
-			if q == 0 then m.os = G.kat(dx, dy) end
+			if q == 0 then m.os = G.cel(w, dx, dy) end
 			if q < 3 then
 				local bok = q % 2 == 0 and s or -s
 				w.rot = m.os
@@ -501,7 +501,7 @@ function Bo.start(N)
 		local prz = m.tun == 5 and .9 or .62
 		if not w.bum then
 			w.bum = 1
-			local a = G.kat(kot.x + kot.vx * .2 - w.x, kot.y + kot.vy * .2 - w.y) local n = max(5, min(25, brzeg(w.x, w.y, a, 25)))
+			local a = G.kat(kot.x + G.zx(w, .4) - w.x, kot.y + G.zy(w, .4) - w.y) local n = max(5, min(25, brzeg(w.x, w.y, a, 25)))
 			w.rot = a m.tx, m.ty = w2(w.x, w.y, a, n)
 			local x0, y0 = w.x, w.y m.sx, m.sy = x0, y0
 			Be.pas(x0, y0, a, n, 1.7, prz, sila(w, 29, 35), w, function()

@@ -139,7 +139,7 @@ function E.start(N)
 		w.t += dt w.k = 1.3 w.fazaB = w.hp < w.mhp * .5 and 2 or 1
 		if w.stan == "p5budzi" then
 			if not w.bum then w.bum = true G.dzwiek("rozpad", .9, .8) G.dzwiek("g_p5budzi", 1, 1) G.wstrzas(5) sypnij(w.x, w.y, 2, 22, KAM, 7) G.krag(w.x, w.y, 5, .5) end
-			obrot(w, G.kat(dx, dy), 200 * dt) if w.t > 1.1 then w.zbud = true odpocz(w, .1, .3) end return false
+			obrot(w, G.cel(w, dx, dy), 200 * dt) if w.t > 1.1 then w.zbud = true odpocz(w, .1, .3) end return false
 		elseif w.stan == "p5dyszy" then if w.t > (w.ileD or 1.5) then odpocz(w, .2, .4) end return false end
 		if w.stan ~= "stoi" and w.stan ~= "idzie" and w.stan ~= "p5czuwa" then return true end
 		if not gon then w.zbud = nil if (w.x - w.dx) ^ 2 + (w.y - w.dy) ^ 2 < 1 then w.stan, w.rot = "p5czuwa", 45 return false end return nil end
@@ -153,26 +153,26 @@ function E.start(N)
 		local q = wspolne(w, dt, dx, dy, d, gon) if q == nil then return true elseif not q then return end
 		local zla = w.fazaB == 2
 		if w.stan == "p5szpon" then
-			if not w.bum then w.bum = true w.rot = G.kat(dx, dy) local X, Y = przed(w, min(d, 4.6)) for _, a in { 45, -45 } do local r = w.rot + a local u, v = G.kier(r) Be.pas(X - u * 5, Y - v * 5, r, 10, .95, .62, sila(w, 17, 22), w, a > 0 and function() G.dzwiek("ciecie1", 1, .7) G.wstrzas(3) for i = -2, 2 do sypnij(X + u * i * 2, Y + v * i * 2, .6, 3, OGN, 5) end end or function(x, y) for i = 0, 4 do sypnij(x + u * i * 2, y + v * i * 2, .6, 3, OGN, 5) end end, { ef = "ogien" }) end end
+			if not w.bum then w.bum = true w.rot = G.cel(w, dx, dy) local X, Y = przed(w, min(d, 4.6)) for _, a in { 45, -45 } do local r = w.rot + a local u, v = G.kier(r) Be.pas(X - u * 5, Y - v * 5, r, 10, .95, .62, sila(w, 17, 22), w, a > 0 and function() G.dzwiek("ciecie1", 1, .7) G.wstrzas(3) for i = -2, 2 do sypnij(X + u * i * 2, Y + v * i * 2, .6, 3, OGN, 5) end end or function(x, y) for i = 0, 4 do sypnij(x + u * i * 2, y + v * i * 2, .6, 3, OGN, 5) end end, { ef = "ogien" }) end end
 			if w.t > .95 then w.ser = (w.ser or 0) + 1 if zla and w.ser % 2 == 1 then dalej(w, "p5szpon") else odpocz(w, .5, .9) end end
 		elseif w.stan == "p5dysk" then
-			if w.t < .55 then obrot(w, G.kat(dx, dy), 300 * dt) elseif not w.bum then
+			if w.t < .55 then obrot(w, G.cel(w, dx, dy), 300 * dt) elseif not w.bum then
 				w.bum = true local rot = w.rot
 				for _, a in zla and { -22, 22 } or { 0 } do local r = rot + a
 					Be.pas(w.x, w.y, r, 13, 1.1, .4, 0, w, function() local u, v = G.kier(r) table.insert(poc, { typ = "p5tarcza", x = w.x + u * 1.4, y = w.y + v * 1.4, z = .8, vx = u * 14, vy = v * 14, t = 0, dl = 2.3, dmg = sila(w, 20, 25), kto = w, ef = "ogien", r = 1.35, wraca = true, przez = true }) if a <= 0 then G.dzwiek("g_p5dysk", 1, 1) end end, { od = 1 }) end
 			end
 			if w.t > .98 then dalej(w, "p5pusta") end
-		elseif w.stan == "p5pusta" then obrot(w, G.kat(dx, dy), 120 * dt) if w.t > 2.1 then odpocz(w, .3, .5) G.dzwiek("bron", .7, .9) end
+		elseif w.stan == "p5pusta" then obrot(w, G.cel(w, dx, dy), 120 * dt) if w.t > 2.1 then odpocz(w, .3, .5) G.dzwiek("bron", .7, .9) end
 		elseif w.stan == "p5przysiad" then
-			obrot(w, G.kat(dx, dy), 360 * dt)
-			if w.t > .45 then w.x0, w.y0 = w.x, w.y w.cx, w.cy = G.wolne(kot.x + kot.vx * .2, kot.y + kot.vy * .2) dalej(w, "p5skok") G.dzwiek("zryw", .9, .7)
+			obrot(w, G.cel(w, dx, dy), 360 * dt)
+			if w.t > .45 then w.x0, w.y0 = w.x, w.y w.cx, w.cy = G.wolne(kot.x + G.zx(w, .5), kot.y + G.zy(w, .5)) dalej(w, "p5skok") G.dzwiek("zryw", .9, .7)
 				local a0 = G.kat(w.cx - w.x, w.cy - w.y)
 				Be.strefa(w.cx, w.cy, 2.7, .55, sila(w, 20, 26), w, function(x, y) sypnij(x, y, 2, 16, OGN, 7) G.wstrzas(5) G.dzwiek("wielkie", .8, 1.2) Be.kaluza(x, y, 1.7, 4.5, { dmg = sila(w, 4, 6), ef = "ogien", kolor = cR }) for i = -1.5, 1.5 do local u, v = G.kier(a0 + i * 30) Be.kaluza(x + u * 2.9, y + v * 2.9, .95, 4.5, { dmg = sila(w, 4, 6), ef = "ogien", kolor = cR }) end end) end
 		elseif w.stan == "p5skok" then
 			local e = min(1, w.t / .55) w.x, w.y, w.z = w.x0 + (w.cx - w.x0) * e, w.y0 + (w.cy - w.y0) * e, sin(e * pi) * 3.6
 			if e >= 1 then w.z = 0 w.ile_ = (w.ile_ or 1) - 1 if w.ile_ > 0 then dalej(w, "p5przysiad") w.t = .1 else dyszy(w, 1.5) end end
 		else
-			local r = obrot(w, G.kat(dx, dy), 260 * dt)
+			local r = obrot(w, G.cel(w, dx, dy), 260 * dt)
 			if w.odp <= 0 and abs(r) < 60 then w.nr = (w.nr or 0) + 1 local k = w.nr % 4 if k == 2 then dalej(w, "p5dysk") elseif k == 0 then w.ile_ = zla and 4 or 3 dalej(w, "p5przysiad") elseif d < 7 then dalej(w, "p5szpon") else w.nr -= 1 end if w.stan ~= "stoi" and w.stan ~= "idzie" then return end end
 			if d > 3.4 then w.stan = "idzie" gonKota(w, dx, dy, zla and 6.4 or 5.4, dt) else w.stan = "stoi" end
 		end
@@ -182,7 +182,7 @@ function E.start(N)
 		local q = wspolne(w, dt, dx, dy, d, gon) if q == nil then return true elseif not q then return end
 		local zla = w.fazaB == 2
 		if w.stan == "p5klap" then
-			if w.t < .3 then obrot(w, G.kat(dx, dy), 300 * dt) elseif not w.bum then
+			if w.t < .3 then obrot(w, G.cel(w, dx, dy), 300 * dt) elseif not w.bum then
 				w.bum = true local u, v = G.kier(w.rot) local rot = w.rot
 				local function zeby(b, z) for i = 1, 5 do local x, y = w.x + u * (i * 2.1) - v * b, w.y + v * (i * 2.1) + u * b table.insert(poc, { typ = "p5zab", x = x, y = y, z = 0, t = 0, dl = z + .5, stoi = true, zz = z, fr = function(p) return p.t < z - .1 and 0 or p.t < z and 1 or p.t < z + .25 and 2 or 3 end }) end end
 				for _, b in { -2.7, 2.7 } do Be.pas(w.x - v * b, w.y + u * b, rot, 11.4, 1.1, .5, sila(w, 18, 23), w, function() G.dzwiek("g_p5klap", .8, 1.1) G.wstrzas(2) end) zeby(b, .5) end
@@ -190,7 +190,7 @@ function E.start(N)
 			end
 			if w.t > 1.55 then w.ser = (w.ser or 0) + 1 if zla and w.ser % 2 == 1 then dalej(w, "p5klap") w.t = .1 else odpocz(w, .6, 1) end end
 		elseif w.stan == "p5walkuj" then -- celuje: szeroki tor
-			if w.t < .35 then obrot(w, G.kat(dx, dy), 420 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 15, 2.5, .55, 0, w, nil, { kolor = cS }) G.dzwiek("g_p5kro", .9, 1.1) end
+			if w.t < .35 then obrot(w, G.cel(w, dx, dy), 420 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 15, 2.5, .55, 0, w, nil, { kolor = cS }) G.dzwiek("g_p5kro", .9, 1.1) end
 			if w.t > .9 then dalej(w, "p5walek") w.sx, w.sy = G.kier(w.rot) w.traf = false end
 		elseif w.stan == "p5walek" then
 			local x, y = w.x, w.y G.rusz(w, w.sx * 17 * dt, w.sy * 17 * dt) w.faza += dt * 20
@@ -202,13 +202,13 @@ function E.start(N)
 			w.ile_ = w.bum and w.ile_ or 0 if not w.bum then w.bum = true G.dzwiek("g_p5placz", 1, .8) end
 			local n = zla and 16 or 11
 			if w.ile_ < n and w.t > .35 + w.ile_ * .16 then
-				w.ile_ += 1 local a, r = los(0, 6.28), w.ile_ % 3 == 1 and .3 or los(2, 6.5) local X, Y = G.wolne(kot.x + kot.vx * .5 + cos(a) * r, kot.y + kot.vy * .5 + sin(a) * r)
+				w.ile_ += 1 local a, r = los(0, 6.28), w.ile_ % 3 == 1 and .3 or los(2, 6.5) local X, Y = G.wolne(kot.x + G.zx(w, .7) + cos(a) * r, kot.y + G.zy(w, .7) + sin(a) * r)
 				table.insert(poc, { typ = "p5lza", x = X, y = Y, z = 12, X0 = X, Y0 = Y, X = X, Y = Y, spad = 12, t = 0, dl = .95 })
 				Be.strefa(X, Y, 1.6, .95, sila(w, 14, 18), w, function(x, y) sypnij(x, y, 1.1, 6, { PAL.zimnoj, PAL.niebj, PAP }, 5) G.dzwiek("g_p5kap", .6, los(.9, 1.3)) Be.kaluza(x, y, 1.5, 3.4, { dmg = sila(w, 3, 4), ef = "mroz", kolor = cN }) end, cS)
 			end
 			if w.t > .35 + n * .16 + .5 then dyszy(w, 1.2) end
 		else
-			local r = obrot(w, G.kat(dx, dy), 220 * dt)
+			local r = obrot(w, G.cel(w, dx, dy), 220 * dt)
 			if w.odp <= 0 and abs(r) < 60 then w.nr = (w.nr or 0) + 1 local k = w.nr % 4 if k == 2 then w.ile_ = zla and 3 or 2 dalej(w, "p5walkuj") elseif k == 0 then dalej(w, "p5placz") elseif d < 9.5 then dalej(w, "p5klap") else w.nr -= 1 end if w.stan ~= "stoi" and w.stan ~= "idzie" then return end end
 			if d > 4 then w.stan = "idzie" gonKota(w, dx, dy, zla and 5.4 or 4.6, dt) else w.stan = "stoi" end
 		end
@@ -219,11 +219,11 @@ function E.start(N)
 		local zla = w.fazaB == 2
 		if w.stan == "p5dziob" then
 			w.ile_ = w.bum and w.ile_ or 0
-			if not w.bum then w.bum = true w.rot = G.kat(dx, dy) local u, v = G.kier(w.rot) for i = 1, zla and 4 or 3 do local r = 1 + i * 1.9 local X, Y = w.x + u * r, w.y + v * r Be.strefa(X, Y, 1.55, .32 + i * .24, sila(w, 14, 18), w, function(x, y) sypnij(x, y, .9, 7, KAM, 6) G.dzwiek("g_p5stuk", .8, .9 + i * .1) end) end w.sx, w.sy = u, v end
+			if not w.bum then w.bum = true w.rot = G.cel(w, dx, dy) local u, v = G.kier(w.rot) for i = 1, zla and 4 or 3 do local r = 1 + i * 1.9 local X, Y = w.x + u * r, w.y + v * r Be.strefa(X, Y, 1.55, .32 + i * .24, sila(w, 14, 18), w, function(x, y) sypnij(x, y, .9, 7, KAM, 6) G.dzwiek("g_p5stuk", .8, .9 + i * .1) end) end w.sx, w.sy = u, v end
 			if w.t > .3 and w.t < 1.1 then G.rusz(w, w.sx * 5.5 * dt, w.sy * 5.5 * dt) end
 			if w.t > (zla and 1.6 or 1.35) then odpocz(w, .5, .8) end
 		elseif w.stan == "p5wach" then
-			if w.t < .5 then obrot(w, G.kat(dx, dy), 300 * dt) elseif not w.bum then
+			if w.t < .5 then obrot(w, G.cel(w, dx, dy), 300 * dt) elseif not w.bum then
 				w.bum = true local rot, n = w.rot, zla and 9 or 7 G.dzwiek("g_p5skrz", 1, .9)
 				w.pio = {}
 				for i = 1, n do
@@ -247,14 +247,14 @@ function E.start(N)
 		elseif w.stan == "p5krazy" then
 			-- cień krąży, a tor lotu wskazuje, skąd spadnie
 			w.pod = true w.z = 6
-			if not w.bum then w.bum = true local a = los(0, 360) local u, v = G.kier(a) local x, y = kot.x + kot.vx * .2, kot.y + kot.vy * .2 w.cx, w.cy, w.ca = x - u * 8, y - v * 8, a Be.pas(w.cx, w.cy, a, 16, 1.7, .72, sila(w, 20, 25), w, function() end, { kolor = cN }) end
+			if not w.bum then w.bum = true local a = los(0, 360) local u, v = G.kier(a) local x, y = kot.x + G.zx(w, .5), kot.y + G.zy(w, .5) w.cx, w.cy, w.ca = x - u * 8, y - v * 8, a Be.pas(w.cx, w.cy, a, 16, 1.7, .72, sila(w, 20, 25), w, function() end, { kolor = cN }) end
 			w.x += (w.cx - w.x) * min(1, dt * 9) w.y += (w.cy - w.y) * min(1, dt * 9)
 			if w.t > .55 then w.x, w.y, w.rot = w.cx, w.cy, w.ca w.x0, w.y0 = w.x, w.y dalej(w, "p5pikuje") w.pod = nil G.dzwiek("g_p5sok", 1, 1) end
 		elseif w.stan == "p5pikuje" then
 			local e = min(1, w.t / .36) local u, v = G.kier(w.rot) w.x, w.y = w.x0 + u * 16 * e, w.y0 + v * 16 * e w.z = 6 * abs(1 - 2 * e) ^ 1.6 + .3
 			if e >= 1 then w.ile_ = (w.ile_ or 1) - 1 if w.ile_ > 0 then dalej(w, "p5krazy") else local x, y = G.wolne(w.x, w.y) if (x - w.dx) ^ 2 + (y - w.dy) ^ 2 > 400 then x, y = G.wolne(kot.x - u * 4, kot.y - v * 4) end w.x, w.y = x, y sypnij(x, y, 1.4, 14, PIO, 6) G.wstrzas(4) G.dzwiek("uderzenie", .9, .9) dyszy(w, 1.7) end end
 		else
-			local r = obrot(w, G.kat(dx, dy), 280 * dt)
+			local r = obrot(w, G.cel(w, dx, dy), 280 * dt)
 			if w.odp <= 0 and abs(r) < 60 then w.nr = (w.nr or 0) + 1 local k = w.nr % 4 if k == 2 then dalej(w, "p5wach") elseif k == 0 then w.ile_ = zla and 4 or 3 dalej(w, "p5wzlot") elseif d < 7.5 then dalej(w, "p5dziob") else w.nr -= 1 end if w.stan ~= "stoi" and w.stan ~= "idzie" then return end end
 			if d > 4 then w.stan = "idzie" gonKota(w, dx, dy, zla and 6.6 or 5.8, dt) else w.stan = "stoi" end
 		end

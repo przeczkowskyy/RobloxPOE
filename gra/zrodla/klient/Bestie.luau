@@ -6,9 +6,11 @@ local PAL = require(script.Parent.Paleta)
 local R = require(script.Parent.Rysik)
 local Z = require(script.Parent.Zlom) -- mieszkańcy złomowiska
 local Mu = require(script.Parent.Muzeum) -- muzeum nocą
+local Zd = require(script.Parent.Zlom2) -- dalsze place złomowiska
 local Las = require(script.Parent.Las) -- krainy leśne
 local Kn = require(script.Parent.Kanaly) -- bossowie kanałów
 local El = require(script.Parent.Elity) -- ulepszone potwory
+local Mz = require(script.Parent.Mierz) -- celowanie i pogoń
 local Be = {}
 local sin, cos, abs, pi, max, min, floor, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.sqrt
 local INK, PAP, OG = PAL.tusz, PAL.papier, PAL.ogon
@@ -155,11 +157,12 @@ Be.T = {
 	szlamik = { n = "LITTLE SLUDGE", hp = 26, exp = 6, zl = { 1, 3 }, r = .55, wys = 1, pas = 1.7, prog = 5, hoj = 0, od = 14, go = 18, re = .1, skok = true, kol = { PAL.szlam, PAL.szlamj, PAL.zielc } },
 	gniazdo = { n = "RAT NEST", hp = 230, exp = 40, zl = { 14, 24 }, r = 1.35, wys = 2.2, pas = 3.4, prog = 99, hoj = 2, od = 15, go = 16, re = 0, odr = 0, stoi = true, dud = true, kol = { PAL.latarnia, PAL.karton, PAL.kartonc, PAL.papier } },
 	kopacz = { n = "GNAW THE DIGGER", hp = 3000, exp = 46, zl = { 24, 32 }, r = 1.3, wys = 4.8, pas = 6, prog = 20, hoj = 6, od = 15, odr = .05, panc = 25, zyw = 15, boss = true, dud = true, kol = { PAL.skala, PAL.piasek, PAL.zloto, PAL.nieb } },
-	szlamkrol = { n = "BIG GLOOP", hp = 5200, exp = 44, zl = { 34, 46 }, r = 1.9, wys = 3.6, pas = 5, prog = 20, hoj = 6, od = 16, odr = .03, panc = 45, zyw = 10, boss = true, kol = { PAL.szlam, PAL.szlamj, PAL.zielc } },
-	krol = { n = "THE RAT KING", hp = 9600, exp = 60, zl = { 90, 120 }, r = 1.7, wys = 6.6, pas = 8, prog = 26, hoj = 6, od = 26, odr = .02, panc = 30, zyw = 25, boss = true, dud = true, kol = { PAL.szczurc, PAL.czer, PAL.korona, PAL.szczurj } },
+	szlamkrol = { n = "BIG GLOOP", hp = 7500, exp = 44, zl = { 34, 46 }, r = 1.9, wys = 3.6, pas = 5, prog = 20, hoj = 6, od = 16, odr = .03, panc = 45, zyw = 10, boss = true, kol = { PAL.szlam, PAL.szlamj, PAL.zielc } },
+	krol = { n = "THE RAT KING", hp = 15000, exp = 60, zl = { 90, 120 }, r = 1.7, wys = 6.6, pas = 8, prog = 26, hoj = 6, od = 26, odr = .02, panc = 30, zyw = 25, boss = true, dud = true, kol = { PAL.szczurc, PAL.czer, PAL.korona, PAL.szczurj } },
 }
 for k, v in Z.T do Be.T[k] = v end
 for k, v in Mu.T do Be.T[k] = v end
+for k, v in Zd.T do Be.T[k] = v end
 for k, v in Las.T do Be.T[k] = v end
 for k, v in Las.POC do if Be[k] then error("pocisk o tej nazwie już jest: " .. k) end Be[k] = v end
 for k, v in Kn.POC do Be[k] = v end
@@ -167,7 +170,8 @@ for k, v in Z.POC do Be[k] = v end
 Be.rszczur = function(f) return Be.szczur(f // 4 * 45, 4 + f % 4 * 2) end -- szczur z królewskiej hordy: kierunek (8) * 4 + bieg
 Kn.kopiec = Be.kopiec
 Be.auto, Be.kosc = Z.auto, Z.kosc
-Be.mieczS, Be.dysk, Be.bandaz, Be.trumna = Mu.mieczS, Mu.dysk, Mu.bandaz, Mu.trumna
+Be.worek, Be.zlomek, Be.kubelS, Be.rpokrywa, Be.rkostka = Zd.worek, Zd.zlomek, Zd.kubelS, Zd.rpokrywa, Zd.rkostka Z.KL.rkostka = function() return 0 end for k, v in Zd.POC do Be[k] = v end for k, v in Zd.KL do Z.KL[k] = v end
+Be.bandaz, Be.trumna = Mu.bandaz, Mu.trumna
 local T = Be.T
 
 -- ---------- stan ----------
@@ -177,7 +181,7 @@ Be.strefy = strefy
 local prom = {} -- promienie leżące na ziemi: najpierw ostrzeżenie, potem parzą; mogą się obracać
 Be.prom, Be.poc, Be.kal = prom, poc, kal
 function Be.czysc() table.clear(poc) table.clear(strefy) table.clear(kal) table.clear(fale) table.clear(prom) table.clear(Be.cia) for _, n in Las.N do Las.hak(n, "czysc") end end
--- q: x, y, a = kąt, da = obrót na sekundę, od..za = odcinek w klockach, uprz = ostrzeżenie, dl = jak długo parzy, sz = połowa szerokości, dmg, kto
+-- q: x, y, a = kąt, da = obrót na sekundę, od..za = odcinek w klockach, uprz = ostrzeżenie, dl = jak długo parzy, sz = połowa szerokości, dmg, kto, ciag = z jaką siłą szarpie do źródła, kol = barwa (1 światło, 2 ogień, 3 magnes)
 function Be.promien(q) q.t = 0 table.insert(prom, q) return q end
 -- tarcza przeciwnika: cios od przodu prawie nic nie robi; dx, dy = kierunek ciosu
 function Be.blok(w, dx, dy)
@@ -215,6 +219,7 @@ end
 -- do celu omijając róg: gdy na wprost stoi mur, próbuje w bok
 local function gonKota(w, dx, dy, v, dt)
 	local x, y = w.x, w.y
+	dx, dy, v = Mz.gon(w, dx, dy, v)
 	idz(w, dx, dy, v, dt)
 	if abs(w.x - x) + abs(w.y - y) < v * dt * .3 then w.bok_ = w.bok_ or (g:NextInteger(0, 1) * 2 - 1) idz(w, -dy * w.bok_, dx * w.bok_, v, dt) w.utk = (w.utk or 0) + dt if w.utk > 1.2 then w.bok_, w.utk = nil, 0 end end
 end
@@ -242,7 +247,7 @@ local RU = {}
 function RU.szczur(w, dt, dx, dy, d, gon)
 	w.t += dt
 	if w.stan == "sklad" then
-		obrot(w, G.kat(dx, dy), 260 * dt)
+		obrot(w, G.cel(w, dx, dy), 260 * dt)
 		if w.t > .36 then nowyStan(w, "gryzie") w.sx, w.sy = G.kier(w.rot) w.traf = false if g:NextNumber() < .4 then G.dzwiek("pisk", .5, 1.1, .3) end end
 	elseif w.stan == "gryzie" then
 		if w.t < .2 then G.rusz(w, w.sx * 12 * dt, w.sy * 12 * dt) end
@@ -251,7 +256,7 @@ function RU.szczur(w, dt, dx, dy, d, gon)
 	elseif gon then
 		w.odp = max(0, (w.odp or 0) - dt)
 		if d < 2.5 and w.odp <= 0 then nowyStan(w, "sklad") return end
-		obrot(w, G.kat(dx, dy), 420 * dt)
+		obrot(w, G.cel(w, dx, dy), 420 * dt)
 		if d > 1.7 then w.stan = "idzie" local a = sin(G.czas() * 2 + w.x) * .35 gonKota(w, dx - dy * a, dy + dx * a, 6, dt) else w.stan = "stoi" end
 	else return true end
 end
@@ -259,7 +264,7 @@ end
 function RU.proca(w, dt, dx, dy, d, gon)
 	w.t += dt
 	if w.stan == "mierzy" then
-		obrot(w, G.kat(dx, dy), 200 * dt)
+		obrot(w, G.cel(w, dx, dy), 200 * dt)
 		if w.t > .7 then
 			local x, y = G.kier(w.rot)
 			table.insert(poc, { typ = "kamyk", x = w.x + x * .8, y = w.y + y * .8, z = 1.3, vx = x * 12, vy = y * 12, t = 0, dl = 1.6, dmg = sila(w, 11, 15), kto = w })
@@ -268,8 +273,8 @@ function RU.proca(w, dt, dx, dy, d, gon)
 	elseif gon then
 		w.odp = max(0, (w.odp or .4) - dt)
 		if d < 4.2 then w.rot = G.kat(-dx, -dy) w.stan = "idzie" gonKota(w, -dx, -dy, 4.6, dt)
-		elseif d > 9 then obrot(w, G.kat(dx, dy), 400 * dt) w.stan = "idzie" gonKota(w, dx, dy, 4.6, dt)
-		else obrot(w, G.kat(dx, dy), 400 * dt) w.stan = w.stan == "idzie" and "stoi" or w.stan if w.odp <= 0 then nowyStan(w, "mierzy") end end
+		elseif d > 9 then obrot(w, G.cel(w, dx, dy), 400 * dt) w.stan = "idzie" gonKota(w, dx, dy, 4.6, dt)
+		else obrot(w, G.cel(w, dx, dy), 400 * dt) w.stan = w.stan == "idzie" and "stoi" or w.stan if w.odp <= 0 then nowyStan(w, "mierzy") end end
 	else return true end
 end
 -- osiłek: wolny, macha maczugą w zaznaczone koło
@@ -288,7 +293,7 @@ function RU.osilek(w, dt, dx, dy, d, gon)
 	if w.stan == "bije" then if zamach(w, dt, .75, .45, 2.4, 2, 24, 32, 3.5) then nowyStan(w, "stoi") w.odp = .5 end return end
 	if not gon then return true end
 	w.odp = max(0, (w.odp or 0) - dt)
-	local r = obrot(w, G.kat(dx, dy), 220 * dt)
+	local r = obrot(w, G.cel(w, dx, dy), 220 * dt)
 	if d < 3 and w.odp <= 0 and abs(r) < 40 then nowyStan(w, "bije") return end
 	if d > 2.2 then w.stan = "idzie" gonKota(w, dx, dy, 3.4, dt) else w.stan = "stoi" end
 end
@@ -302,12 +307,13 @@ function RU.gniazdo(w, dt, dx, dy, d, gon)
 	end
 end
 function Be.start(x)
-	G = x kot = x.kot
+	G = x kot = x.kot Mz.start(x)
 	local N = { G = G, kot = kot, Be = Be, obrot = obrot, idz = idz, gonKota = gonKota, nowyStan = nowyStan, sila = sila, los = los, przywolaj = przywolaj, zamach = zamach, sypnij = sypnij, poc = poc, odlamki = odlamki, ZIEM = ZIEM, gniazdo = RU.gniazdo, dzieci = dzieci }
-	Z.start(N) Mu.start(N) Kn.start(N)
+	Z.start(N) Mu.start(N) Zd.start(N) Kn.start(N)
 	for k, f in Kn.RU do RU[k] = f end
 	for k, f in Z.RU do RU[k] = f end
 	for k, f in Mu.RU do RU[k] = f end
+	for k, f in Zd.RU do RU[k] = f end
 	for k, f in Las.start(N) do RU[k] = f end
 end
 -- skacz(w, dt, x, y, gon) = zwykły skok z głównej pętli; zwraca prawdę przy lądowaniu
@@ -319,10 +325,10 @@ function Be.ruch(w, dt, dx, dy, d, gon, skacz)
 			if lad and w.typ == "szlam" and gon and g:NextNumber() < .4 then Be.kaluza(w.x, w.y, 1.2, 3) end
 		return
 	end
-	if RU[w.typ](w, dt, dx, dy, d, gon) then
+	if RU[w.typ](w, dt, dx, dy, gon and Mz.blisko(w, d) or d, gon) then
 		-- nikogo nie widzi: wraca do siebie
 		local x, y = (w.wrX or w.dx) - w.x, (w.wrY or w.dy) - w.y
-		if x * x + y * y > .5 then w.rot = G.kat(x, y) w.stan = (w.typ == "wrona" or w.typ == "ptak") and "leci" or "idzie" idz(w, x, y, 3, dt) else w.stan = "stoi" end
+		if x * x + y * y > .5 then w.rot = G.kat(x, y) w.stan = (w.typ == "wrona" or w.typ == "ptak" or w.bt.lata) and "leci" or "idzie" idz(w, x, y, 3, dt) else w.stan = "stoi" end
 	end
 end
 -- boss wraca spać: znikają jego poddani i wszystko, co właśnie leci albo tyka
@@ -352,6 +358,7 @@ local function wKole(x, y, ro) return kot.hp > 0 and (kot.x - x) ^ 2 + (kot.y - 
 function Be.krok(dt)
 	for i = #strefy, 1, -1 do
 		local s = strefy[i]
+		if not s then continue end -- atak mógł w tej chwili skasować inne
 		s.t += dt
 		if s.t >= s.dl then
 			table.remove(strefy, i)
@@ -362,7 +369,9 @@ function Be.krok(dt)
 	end
 	for i = #poc, 1, -1 do
 		local p = poc[i]
+		if not p then continue end -- atak mógł w tej chwili skasować inne
 		p.t += dt
+		if p.t < 0 and not p.stoi then continue end -- czas poniżej zera = pocisk czeka na swój start
 		if p.stoi then if p.t > p.dl then table.remove(poc, i) end
 		elseif p.odb then
 			-- tarcza Clanksa: odbija się od ścian, dopóki nie wróci do właściciela
@@ -399,6 +408,7 @@ function Be.krok(dt)
 	end
 	for i = #prom, 1, -1 do
 		local q = prom[i]
+		if not q then continue end -- atak mógł w tej chwili skasować inne
 		q.t += dt
 		if q.t > q.uprz + q.dl or q.kto.hp <= 0 then table.remove(prom, i) continue end
 		if q.t > q.uprz then
@@ -406,23 +416,25 @@ function Be.krok(dt)
 			q.a += q.da * dt
 			local dx, dy, c, s = kot.x - q.x, kot.y - q.y, cos(q.a), sin(q.a)
 			local u = dx * c + dy * s
-			if u > q.od and u < q.dz and abs(dy * c - dx * s) < q.sz + .25 and kot.hp > 0 and kot.niet <= 0 and kot.zz < .9 then G.boli(q.dmg, -s, c, 8, q.kto, q.ef) end
+			if u > q.od and u < q.dz and abs(dy * c - dx * s) < q.sz + .25 and kot.hp > 0 and kot.niet <= 0 and kot.zz < .9 then if q.ciag then G.boli(q.dmg, -c, -s, q.ciag, q.kto, q.ef) else G.boli(q.dmg, -s, c, 8, q.kto, q.ef) end end
 		end
 		-- promień kończy się na ścianie
 		local n = q.od
 		local c, s = cos(q.a), sin(q.a)
 		while n < q.za and not G.wysokie(q.x + c * n, q.y + s * n) do n += .5 end
 		q.dz = n
-		if q.t > q.uprz and g:NextNumber() < dt * 40 then local r = los(q.od, n) G.kostka(q.x + c * r, q.y + s * r, .2, PAL.oslonaj, 2) end
+		if q.t > q.uprz and g:NextNumber() < dt * 40 then local r = los(q.od, n) G.kostka(q.x + c * r, q.y + s * r, .2, q.kol == 2 and PAL.ogienj or q.kol == 3 and PAL.fioletj or PAL.oslonaj, 2) end
 	end
 	for i = #kal, 1, -1 do
 		local k = kal[i]
+		if not k then continue end -- atak mógł w tej chwili skasować inne
 		k.t += dt
 		if k.t > k.dl then table.remove(kal, i)
 		elseif k.t > .35 and wKole(k.x, k.y, k.ro - .5) and kot.zz < .3 and kot.anim ~= "zryw" and kot.niet <= 0 then G.boli(k.dmg or 8, 0, 0, 0, nil, k.ef, k.moc) end
 	end
 	for i = #cia, 1, -1 do
 		local q = cia[i]
+		if not q then continue end -- atak mógł w tej chwili skasować inne
 		q.t += dt
 		if q.t > q.dl or q.kto and q.kto.hp and q.kto.hp <= 0 then table.remove(cia, i) continue end
 		local x, y = q.x - kot.x, q.y - kot.y
@@ -431,6 +443,7 @@ function Be.krok(dt)
 	end
 	for i = #fale, 1, -1 do
 		local f = fale[i]
+		if not f then continue end -- atak mógł w tej chwili skasować inne
 		f.r += f.v * dt
 		local d = sqrt((kot.x - f.x) ^ 2 + (kot.y - f.y) ^ 2)
 		if not f.traf and kot.hp > 0 and abs(d - f.r) < .55 and (not f.luk or abs((G.kat(kot.x - f.x, kot.y - f.y) - f.rot + 180) % 360 - 180) < f.luk) then
@@ -441,6 +454,7 @@ function Be.krok(dt)
 end
 -- ---------- rysowanie ----------
 local cSZ, cCZ = nil, nil
+local PROM = { { PAL.oslona, PAL.oslonaj }, { PAL.ogien, PAL.ogienj }, { PAL.fiolet, PAL.fioletj } }
 function Be.podloga(ekran, O)
 	cSZ = cSZ or O.c(PAL.szlamj) cCZ = cCZ or O.c(PAL.czer)
 	for _, k in kal do local X, Y = ekran(k.x, k.y) O.krag(X, Y, k.ro * min(1, k.t * 6) * min(1, (k.dl - k.t) * 2 + .3), 1, k.kolor or cSZ) end
@@ -449,7 +463,7 @@ function Be.podloga(ekran, O)
 	for _, q in prom do if q.dz then
 		local X, Y = ekran(q.x, q.y)
 		local c, s = cos(q.a) * .7071, sin(q.a) * .7071
-		O.pasmo(X, Y, c + s, c - s, q.od, q.dz, q.t > q.uprz and q.sz or q.sz * .8, q.t > q.uprz and 1 or q.t / q.uprz * .99, q.t > q.uprz and O.c(PAL.oslona) or cCZ, O.c(PAL.oslonaj))
+		O.pasmo(X, Y, c + s, c - s, q.od, q.dz, q.t > q.uprz and q.sz or q.sz * .8, q.t > q.uprz and 1 or q.t / q.uprz * .99, q.t > q.uprz and O.c(PROM[q.kol or 1][1]) or cCZ, O.c(PROM[q.kol or 1][2]))
 	end end
 	for _, s in strefy do
 		local X, Y = ekran(s.x, s.y)
@@ -471,7 +485,7 @@ function Be.duszki(dodaj, duszek, czas, gdzie)
 	Las.hak(gdzie, "duszki", dodaj, duszek, czas)
 	for _, p in poc do
 		local f = floor(czas * 14 + p.t * 3) % 8
-		if p.fr then f = p.fr(p) else local q = Kn.KL[p.typ] or Z.KL[p.typ] if q then f = q(p) end end
+		if p.fr then f = p.fr(p) else local q = Kn.KL[p.typ] or Z.KL[p.typ] or p.frZ if q then f = q(p) end end
 		dodaj(duszek("be" .. p.typ .. f, Be[p.typ], f), p, p.z)
 	end
 end
@@ -483,6 +497,7 @@ function Be.rysuj(w, duszek, czas, klS)
 	if Kn.TYP[ty] then return Kn.rysuj(w, duszek, czas, r) end
 	if Z.T[ty] then return Z.rysuj(w, duszek, czas, r) end
 	if Mu.T[ty] then return Mu.rysuj(w, duszek, czas, r) end
+	if Zd.T[ty] then return Zd.rysuj(w, duszek, czas, r) end
 	if Las.T[ty] then return Las.rysuj(w, duszek, czas, r) end
 	if ty == "szczur" then
 		local f = st == "idzie" and 4 + floor(w.faza) % 8 or st == "sklad" and 12 + min(2, floor(w.t / .12)) or st == "gryzie" and 15 + min(2, floor(w.t / .14)) or floor(czas * 5 + w.faza) % 4
@@ -506,7 +521,7 @@ function Be.rysuj(w, duszek, czas, klS)
 	return duszek(`B{ty}{an}{r}{f}`, stoj, r * 22.5, an, f, SKAL[ty], OPIS[ty])
 end
 -- co policzyć zawczasu, gdy kotek wchodzi do kanałów
-Be.zlom, Be.muzeum, Be.las = Z.zadania, Mu.zadania, Las.zadania
+Be.zlom, Be.zlom2, Be.muzeum, Be.las = Z.zadania, Zd.zadania, Mu.zadania, Las.zadania
 function Be.zadania(l, duszek)
 	for r = 0, 15 do
 		for f = 0, 17 do table.insert(l, function() duszek(`Bs{r}{f}`, Be.szczur, r * 22.5, f) end) end

@@ -4,7 +4,7 @@ local P = { MAKS = 4 }
 local POLA = 32 -- ile pól najwyżej ma jedna wiadomość (najdłuższy jest pocisk: 24)
 local CISZA = 3 -- po tylu sekundach ciszy gospodarza potwory przejmuje kto inny (telefon w kieszeni, zawieszona gra)
 -- kto może wysłać daną wiadomość: gospodarz do gości, gość do gospodarza, każdy do wszystkich
-local OD_GOSP = { zeg = true, sk = true, fz = true, czysc = true, n = true, gotowe = true, z = true, o = true, x = true, p = true, s = true, f = true, r = true, k = true, wej = true, b = true, zl = true, d = true, w = true, kr = true, cg = true }
+local OD_GOSP = { zeg = true, sk = true, fz = true, czysc = true, n = true, gotowe = true, z = true, o = true, x = true, p = true, s = true, f = true, r = true, k = true, wej = true, b = true, zl = true, d = true, w = true, kr = true, cg = true, zn = true }
 local DO_GOSP = { skp = true, c = true, zab = true, lod = true, stun = true, roz = true, bos = true, daj = true, wsk = true, wam = true }
 local WSP = { u = true, pok = true, mur = true }
 local CZESCI = { prawa = true, lewa = true, helm = true, zbroja = true, spodnie = true, rece = true, buty = true, amulet = true }

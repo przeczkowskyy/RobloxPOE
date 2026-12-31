@@ -16,7 +16,7 @@ local function zostaje(n) return O.ziarno[n] ~= nil and (Pt.wraca or Ka.byla(n) 
 local function znana() zad.stara = true if not O.zlozona(zad.n) then licz(O.ziarno[zad.n]) end end
 function Wy.krok(dt)
 	local n, ciemno = Mi.dokad()
-	if not n or not Lo.jest(n) then return end
+	if not n or not Lo.jest(n) or not O.jest(n) then return end -- atlas krainy może jeszcze jechać z serwera
 	if not zad or zad.n ~= n then
 		zad = { n = n, t = 0 }
 		if nast and nast.n == n then licz(nast.z) elseif Pt.wraca and O.ziarno[n] then znana() else Ra.prosZiarno(n) end
@@ -46,7 +46,7 @@ function Wy.wez(n)
 		-- miasto i pustynia mają stałe mapy: po odnowie wracają potwory, przeszkody i skarby, a ziarno tylko odróżnia nowy pokój od starego
 		if Pt.wraca then return false end
 		O.ziarno[n] = od
-		if not od and not Od.minelo(n) and not No.stara(n) and (n:sub(1, 3) ~= "pus" or Ka.byla(n)) then return false end
+		if not od and not Od.minelo(n) and not No.stara(n) and (n:sub(1, 3) == "las" or not n:match("^%a%a%a%d") or Ka.byla(n)) then return false end
 		O.odswiez(n) Ka.nowa(n)
 		return true
 	end

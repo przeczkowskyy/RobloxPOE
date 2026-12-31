@@ -176,7 +176,6 @@ function M.dynamit(f) -- laska z iskrzącym lontem; klatki 0..7 = obrót w locie
 	local e = 1.8 + f % 2 * .9 b:m(0, .4, 5.2, e, e, e, f % 2 == 0 and PAL.zloto or PAL.blyskj) b:m(0, .4, 5.6, e * .5, e * .5, e, PAP)
 	return R.duszek(o, { prog = .4 })
 end
-function M.kamien(f) local o = R.model(f * 45, 1.2) local b = o:at(0, 0, .5, 0, 1, f * 45, f * 20) b:m(0, 0, -2.6, 5.4, 4.6, 5, PAL.p3skala) b:m(.6, .4, 2, 3, 3, 1.2, PAL.p3skalaj) b:m(-2.6, 0, -1, 1, 3, 2.4, PAL.p3fio) return R.duszek(o, { prog = .5 }) end
 function M.kula(f) local o = R.model(0, 1.2) o:m(0, 0, 0, 2.4 + f % 2 * .5, 2.4 + f % 2 * .5, 2.4, PAL.zloto) o:m(0, 0, .5, 1.4, 1.4, 1.6, PAL.blyskj) return R.duszek(o, { prog = .4 }) end
 -- ściana kurzu za strusiem: kłąb dymu, rośnie i opada; f = 0..5
 function M.kurz(f)

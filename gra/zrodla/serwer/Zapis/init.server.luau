@@ -1,6 +1,11 @@
 -- Jedyny skrypt na serwerze: wczytuje i zapisuje postęp, liczy, dokąd gracze dochodzą, i łączy graczy we wspólnej grze (Pokoje). Walka i łupy dzieją się u graczy.
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local DataStoreService, AnalyticsService = game:GetService("DataStoreService"), game:GetService("AnalyticsService")
+local My = require(script.Mapy)
+-- najpierw to, zanim wejdzie pierwszy gracz
+local paczka = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Gra")
+local krainy = paczka and paczka:FindFirstChild("dane") and My.wyjmij(paczka.dane)
+if krainy then krainy.Parent = game:GetService("ServerStorage") end
 local Mg, Pk = require(script:WaitForChild("Magazyn")), require(script:WaitForChild("Pokoje"))
 
 local ok, sklep = pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and "BlockyPaws_Studio" or "BlockyPaws_1") end)
@@ -11,6 +16,7 @@ local F = Instance.new("Folder")
 F.Name = "Konto"
 local function rem(kl, n) local r = Instance.new(kl) r.Name = n r.Parent = F return r end
 local rWczytaj, rZapisz, rKrok = rem("RemoteFunction", "Wczytaj"), rem("RemoteEvent", "Zapisz"), rem("RemoteEvent", "Krok")
+local rKraina = rem("RemoteEvent", "Kraina")
 local rRazem, rKlatki = rem("RemoteEvent", "Razem"), rem("UnreliableRemoteEvent", "Klatki")
 F.Parent = game:GetService("ReplicatedStorage")
 
@@ -31,8 +37,9 @@ rZapisz.OnServerEvent:Connect(function(p, d)
 	ost[p] = t
 	M.przyjmij(p.UserId, d)
 end)
+rKraina.OnServerEvent:Connect(function(p, n) if krainy then My.daj(krainy, p:FindFirstChild("PlayerGui"), n) end end)
 -- kroki samouczka i większe osiągnięcia; każdy liczy się raz na wizytę
-local ZDARZENIA = { nora = true, szlam = true, krol = true, brutus = true, clanks = true, faraon = true, trex = true, sprzedaz = true, skipped = true }
+local ZDARZENIA = { nora = true, szlam = true, krol = true, brutus = true, racco = true, magnus = true, clanks = true, faraon = true, trex = true, sprzedaz = true, skipped = true }
 rKrok.OnServerEvent:Connect(function(p, nr, id)
 	local k = kroki[p]
 	if not k then k = {} kroki[p] = k end

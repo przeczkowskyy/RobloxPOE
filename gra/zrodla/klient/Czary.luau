@@ -209,6 +209,7 @@ local function pocisk(typ, kat_, k)
 	local jez = luk and not G.obcy and Po.S.moc.jez -- kołczan THE PORCUPINE: strzała leci przez wszystkich i z każdym trafieniem rośnie
 	leci({ typ = typ, el = el, od = trz == "dwie" and 1.9 or nil, rot = kot.cel + kat_, v = l.v or luk and 27 or 18, zyc = l.zyc or luk and .6 or .72, r = l.r or luk and .45 or .6, moc = jez and 99 or sp.przebicie and 2 or 1, traf = function(p, w)
 		local s = Po.S
+		if luk and G.pudlo(w) then return end
 		local ile = g:NextNumber(luk and s.amin or s.cmin, luk and s.amax or s.cmax) * k * (p.odb and .7 or 1)
 		if jez then p.nt = (p.nt or 0) + 1 ile *= 1 + .2 * min(5, p.nt - 1) end
 		-- kostur z żywiołem: cały strzał jest tym żywiołem, z premią do niego

@@ -20,7 +20,6 @@ local POZY = {
 	leci = function(f) return { prz = 40, szy = 18, gl = -34, og = -26, bob = ({ 0, .6, 1, .4 })[f + 1], sk = ({ { 34, 20, 0 }, { 8, 14, 4 }, { -20, -8, 8 }, { 6, -20, 4 } })[f + 1], nog = "luz" } end,
 	szpony = function(f) return { prz = -30, szy = 34, gl = 10, dz = 26, og = 30, bob = 1, sk = f == 0 and { 44, 26, 14 } or { 30, 40, 22 }, nog = "szpon" } end,
 	siada = function(f) return { bob = -3.6 - f * .4, szy = -6, gl = -10 + f * 8, sk = { -8 - f * 6, -34, 6 }, nog = "brak", oczy = "mruzy", dz = f * 10 } end,
-	wieje = function(f) return { prz = 4, szy = 6, gl = -8, dz = 16, sk = ({ { 26, 14, -34 }, { 20, 16, 6 }, { 10, 6, 44 }, { 30, 26, 0 } })[f + 1], bob = ({ 0, .4, .9, .3 })[f + 1], og = 10 } end,
 	oglusz = function(f) local e = ({ 0, 1, 0, -1 })[f + 1] return { bob = -3.4, prz = 12, szy = 52, gl = -30, bok = e * 5, krec = e * 12, sk = { -20, -20, 0 }, nog = "brak", oczy = "x", dz = 18, jez = true } end,
 	zadysz = function(f) return { bob = -1.2 + f * .6, prz = 14, szy = 26, gl = -8, dz = 16 + f * 12, sk = { -22, -26, 4 }, jez = true, oczy = "mruzy" } end,
 	prad = function(f) return { bob = .8, prz = -6, szy = -16, gl = -20, dz = 40, sk = { 34, 30, 0 }, og = 20, prad = f } end,
@@ -165,12 +164,27 @@ function M.szpon(rot)
 	c = R.duszek(c) s.sh, s.sw, s.shh, s.sx, s.sy = c.sh, c.sw, c.shh, c.sx, c.sy
 	return s
 end
--- wielki głaz, za którym chowa się przed wichurą; 0..1 stoi (kurz z prawej), 2 spada
-function M.oslona(f)
-	local o = R.model(16, 2)
-	kr(o, 0, 0, 0, 22, 4, PAL.p3skalac) kr(o, 0, 0, 4, 20, 5, PAL.p3fio) kr(o, 0, 0, 9, 21, 1.6, PAL.p3krem) kr(o, .6, 0, 10.6, 18, 6, PAL.p3skala) kr(o, 1.4, .6, 16.6, 13, 3, PAL.p3skalaj) kr(o, 1, .6, 19.6, 7, 1.4, PAL.p3skalaj)
-	for q = -1, 1, 2 do o:m(q * 9, -8, 0, 5, 4, 3 + q, PAL.p3skala) end if f < 2 then for i = 0, 3 do o:m(-12 - i % 2 * 2, -6 + i * 4, 3 + (i + f) % 3 * 3, 3, 1.4, 1, PAL.p3pyl) end end
-	return R.duszek(o, { prog = .5, hatch = true })
+-- ściana gniazda: kawał plecionki z gałęzi, wypukły bok patrzy na zewnątrz; f: 0 cała, 1 nadłamana, 2 zgnieciona (sam wianek na ziemi)
+local DR = { PAL.p3drew, PAL.p3drewc, PAL.p3drewj }
+function M.galaz(rot, f)
+	local o = R.model(rot, 2)
+	local w = Random.new(5 + f)
+	for p = 0, ({ 5, 3, 1 })[f + 1] do
+		for i = -1, 1 do
+			local t = o:at(i * .52, abs(i) * .14 + (p % 2 - .5) * .14, .05 + p * .2, i * 22 + w:NextNumber(-9, 9), 1, 0, w:NextNumber(-9, 9))
+			t:m(0, 0, 0, 8.4, 2, 2, DR[(p + i) % 3 + 1]) t:m(({ -4.6, 4.6 })[p % 2 + 1], 0, .2, 1, 1.5, 1.5, PAL.p3krem)
+		end
+	end
+	for i = 0, ({ 6, 5, 4 })[f + 1] do o:at((i - 2.5) * .26, w:NextNumber(-.2, .2), f == 2 and .1 or .3, w:NextNumber(0, 360), 1, 0, w:NextNumber(34, 62) * (i % 2 * 2 - 1)):m(0, 0, 0, .9, .9, f == 2 and 6 or 13 - f * 3 - i % 3 * 2, DR[i % 3 + 1]) end
+	o:at(.3, -.2, f == 2 and .3 or .8, 60, 1, 0, 50):m(0, 0, 0, 2.2, .7, 6, PAL.p3piok)
+	return R.duszek(o, { prog = .4, hatch = true })
+end
+-- wiązka gałęzi w locie, koziołkuje
+function M.wiazka(f)
+	local o = R.model(f * 45, 1.9)
+	local b = o:at(0, 0, .6, 0, 1, f * 45, 20)
+	for i = 0, 5 do local a = i * 1.05 b:at(cos(a) * .2, 0, sin(a) * .2, i % 3 * 9 - 9, 1, 0, i % 2 * 12 - 6):m(0, 0, -1, 12 - i % 3 * 2, 1.9, 1.9, DR[i % 3 + 1]) end b:m(0, 0, -3.2, 2, 6, 6, PAL.p3krem)
+	return R.duszek(o, { prog = .4 })
 end
 -- pióra fruwające po ciosach i przy wejściu
 function M.piorko(f) local o = R.model(f * 45, 1.6) local b = o:at(0, 0, .2, 0, 1, f % 2 == 0 and 24 or -20, f * 12 - 40) b:m(0, 0, 0, .7, 6.4, .6, PAL.p3piok) b:m(1, .4, 0, 1.6, 4.4, .5, PAL.p3pioj) b:m(-1, .6, 0, 1.6, 4, .5, PAL.p3pio) return R.duszek(o, { prog = .4 }) end

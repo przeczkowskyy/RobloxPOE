@@ -4,6 +4,7 @@
 -- To, co jest tylko w obozie (kto gdzie siedzi, ogień, lampki, taksówka na skraju lasu), opisuje Oboz.luau.
 local PAL = require(script.Parent.Paleta)
 local R, O, K = require(script.Parent.Rysik), require(script.Parent.Obraz), require(script.Parent.Kotek)
+local J = O.J -- tłumaczenie napisów
 local Rz, Ms, Tl = require(script.Parent.Rzeczy), require(script.Parent.Miasto), require(script.Parent.Tlo)
 local Pa, Lu, Ta, Qu = require(script.Parent.Panele), require(script.Parent.Lupy), require(script.Parent.Targ), require(script.Parent.Questy)
 local Po, Sf, Ob = require(script.Parent.Postac), require(script.Parent.Strefy), require(script.Parent.Oboz)
@@ -52,8 +53,21 @@ local BAZA = {
 	oboz = Ob.BAZA,
 }
 local OGN = BAZA.zaulek.ogn
-local BAZY = { oboz = Ob, karawan = Kw } -- bazy opisane w osobnych plikach
-if Kw then Mi.START.karawan, Mi.PORTAL.karawan, NAZWA.karawan, OB.karawan, BAZA.karawan = Kw.START, Kw.PORTAL, "THE CARAVAN", Kw.OB, Kw.BAZA end
+local BAZY = { oboz = Ob } -- bazy opisane w osobnych plikach (Oboz, Karawan, Wioska, Ruiny, Przystan); wszystkie mają te same pola
+Mi.BAZY = BAZY
+for i = 3, #Sf.L do
+	local id = Sf.L[i].baza
+	local f = script.Parent:FindFirstChild(id:sub(1, 1):upper() .. id:sub(2))
+	local B = f and require(f)
+	if not B then
+		-- bazy jeszcze nie ma: udaje ją obóz
+		B = setmetatable({ OB = {}, WROTA = Ob.PRZYST, DZIAD = { x = -5.9, y = -4.6, z = .86, rot = 72, st = { -7.2, -7.4 }, wz = 5.3 }, taxi = false }, { __index = Ob })
+		for _, o in Ob.OB do if o ~= Ob.taxi then table.insert(B.OB, table.clone(o)) end end
+		Sf.ZAST[id] = "oboz"
+	end
+	BAZY[id] = B
+	Mi.START[id], Mi.PORTAL[id], NAZWA[id], OB[id], BAZA[id] = B.START, B.PORTAL, Sf.DOM[i], B.OB, B.BAZA
+end
 -- pasy ruchu: y, w prawo czy w lewo
 local PASY = { { 22.3, true }, { 26.8, false } }
 
@@ -105,6 +119,7 @@ end
 
 -- ---------- przechodzenie między miejscami ----------
 local prz = nil -- { t, n, faza }: kółko zamyka się na kotku, w ciemności zmienia się plansza, kółko się otwiera
+local zator = 0 -- jak długo jeszcze widać, że droga jest zamknięta (kraina nie przyjechała z serwera)
 local napis = 9 -- jak dawno pokazała się nazwa miejsca
 local mowa, zywy, nad = nil, {}, nil -- rozmowa { o, t, txt, buy }, koty rysowane na żywo, przedmiot pod myszą
 local auta, nast = {}, 1.5
@@ -155,11 +170,16 @@ end
 -- z obozu do krainy: kotek wybiega pod łukiem na leśną ścieżkę
 local function szlak(n)
 	local dl, l, x, y = 0, {}, kot.x, kot.y
-	for _, q in Ob.SZLAK do
+	for _, q in BAZY[O.gdzie].SZLAK do
 		local d = sqrt((q[1] - x) ^ 2 + (q[2] - y) ^ 2)
 		if d > .3 then table.insert(l, { x, y, q[1], q[2], dl, d }) dl += d x, y = q[1], q[2] end
 	end
 	sc = { rodz = "szlak", t = 0, n = n, l = l, dl = dl }
+	kot.scena = { v = 1 }
+end
+-- z dalszych baz (wioska, ruiny, przystań) do innych stref wraca się przez świecące wrota, które zostawił Grimalkin: kotek wskakuje w sam środek
+local function wrota(n)
+	sc = { rodz = "wrota", t = 0, n = n, x0 = kot.x, y0 = kot.y }
 	kot.scena = { v = 1 }
 end
 -- z karawany wszędzie jedzie się wozem: kotek wskakuje do środka, drzwi się zamykają i wielbłąd rusza. To sama scenka: baza zawsze zostaje na miejscu
@@ -171,7 +191,9 @@ end
 local function skad(n)
 	if O.gdzie == "zaulek" then return 17, 14.6, 90, taxi end
 	if O.gdzie == "karawan" then return Kw.PRZYST[1], Kw.PRZYST[2], 170, karawana end
-	if Sf.strefa(n) == 2 then return Ob.SZLAK[1][1], Ob.SZLAK[1][2] - 1.5, 130, szlak end
+	local B = BAZY[O.gdzie]
+	if Sf.strefa(n) == Sf.strefa(O.gdzie) then return B.SZLAK[1][1], B.SZLAK[1][2] - 1.5, 130, szlak end
+	if O.gdzie ~= "oboz" then return B.WROTA[1], B.WROTA[2] - 3, 170, wrota end
 	return Ob.PRZYST[1], Ob.PRZYST[2], 170, kurs
 end
 -- drabina na dach treningowy: przy ścianie pod schodami pożarowymi; DRAB = gdzie kotek trzyma się szczebli, y zejścia = gdzie z niej zeskakuje
@@ -188,6 +210,7 @@ function Mi.podroz(n)
 	if Mi.zajety() or n == O.gdzie then return end
 	Pa.zamknijWszystko() Lu.stoj() mowa = nil
 	kot.anim, kot.t, kot.blok = "stoi", 0, false
+	O.jest(n) -- prośba idzie od razu, więc kraina zdąży przyjechać, zanim skończy się scenka z taksówką
 	if Sf.wBazie(O.gdzie) and n ~= "trening" then
 		local x, y, blisko, f = skad(n)
 		if (kot.x - x) ^ 2 + (kot.y - y) ^ 2 < blisko then f(n) else prz = { t = 0, n = n, faza = "zamyka", taxi = true, szlak = f == szlak or f == karawana } end
@@ -222,6 +245,7 @@ function Mi.wlaz(n, x, y)
 	if Mi.zajety() then return end
 	Pa.zamknijWszystko() Lu.stoj() mowa = nil
 	kot.anim, kot.t, kot.blok = "stoi", 0, false
+	O.jest(n)
 	sc = { rodz = "wlaz", t = 0, n = n, x0 = kot.x, y0 = kot.y, x = x, y = y }
 	kot.scena = { v = 0 } kot.cel = G.kat(x - kot.x, y - kot.y)
 	G.dzwiek("zryw", .9, 1.1)
@@ -355,6 +379,15 @@ local function scenka(dt)
 		if u > sc.dl - 3.6 and not prz then prz = { t = 0, n = sc.n, faza = "zamyka", szlak = true, wbiega = true } end
 		return
 	end
+	if sc.rodz == "wrota" then
+		local p = BAZY[O.gdzie].WROTA
+		local dl = max(.2, sqrt((p[1] - sc.x0) ^ 2 + (p[2] - sc.y0) ^ 2) / 9)
+		local e = min(1, t / dl)
+		kot.x, kot.y, kot.cel = sc.x0 + (p[1] - sc.x0) * e, sc.y0 + (p[2] - sc.y0) * e, G.kat(p[1] - sc.x0, p[2] - sc.y0)
+		kot.zz = max(0, sin(pi * math.clamp((t - dl + .45) / .9, 0, 1)) * 1.6)
+		if t > dl - .1 and not prz then prz = { t = 0, n = sc.n, faza = "zamyka", portal = true } G.dzwiek("zryw", .9, 1.3) for i = 0, 11 do G.kostka(p[1] + cos(i * pi / 6) * 1.6, p[2] + sin(i * pi / 6) * 1.6, 1, i % 2 == 0 and PAL.chaosj or PAL.fioletj, 4) end end
+		return
+	end
 	if sc.rodz == "woz" then
 		local a, p = Kw.DRZWI, Kw.PRZYST
 		local d = min(1, t / max(.2, sqrt((p[1] - sc.x0) ^ 2 + (p[2] - sc.y0) ^ 2) / 9))
@@ -455,7 +488,7 @@ local function pod(x, y, zap)
 	if not OB[O.gdzie] then return nil end
 	local naj, w = nil, -1e9
 	for _, o in OB[O.gdzie] do
-		if o.ukr or o.nie or o.rup or o.krata or o.zuz then continue end
+		if o.ukr or o.nie or o.rup or o.krata or o.pras or o.zuz then continue end
 		local t = false
 		if o.szyld then
 			-- deska szyldu: punkt ekranu zamieniony na miejsce na desce
@@ -482,6 +515,7 @@ end
 
 function Mi.mozna() return true end -- podłącza Wyprawa przez init
 function Mi.glosnosc(m, e) if D then D.glosnosc(m, e) end end
+function Mi.wczytaj(n) if D then D.wczytaj(n) end end -- nagrania krainy, do której wchodzi kotek
 -- ---------- upływ czasu ----------
 local GLOS = nil -- trzaskanie ogniska, bulgotanie w misce i muzyka zaułka
 local function dzwieki(dt)
@@ -492,9 +526,10 @@ local function dzwieki(dt)
 	local w = ba and max(0, 1 - odl(ba.ogn[1], ba.ogn[2]) / 17) or 0
 	if prz then w *= prz.faza == "zamyka" and max(0, 1 - prz.t / ZAM) or prz.faza == "otwiera" and min(1, prz.t / OTW) or 0 end
 	GLOS.ogien(w * w, dt) GLOS.woda(O.gdzie == "zaulek" and w * w or 0, dt)
+	local tu = D.tlo(O.gdzie)
 	for _, n in D.PETLE do
-		if n == O.gdzie and not GLOS[n] then GLOS[n] = D.petla(n) end
-		if GLOS[n] then GLOS[n](n == O.gdzie and not cis and 1 or 0, dt) end
+		if n == tu and not GLOS[n] then GLOS[n] = D.petla(n) end
+		if GLOS[n] then GLOS[n](n == tu and not cis and 1 or 0, dt) end
 	end
 	GLOS.muz(Mi.utwor and Mi.utwor() or O.gdzie, not cis and 1 or 0, dt)
 end
@@ -522,7 +557,7 @@ local function ruchAut(dt)
 	end
 end
 function Mi.krok(dt, czas)
-	napis += dt
+	napis += dt zator = max(0, zator - dt)
 	if prz then
 		prz.t += dt
 		if prz.faza == "zamyka" and prz.t >= ZAM then prz.faza = "ciemno" prz.t = 0
@@ -541,6 +576,14 @@ function Mi.krok(dt, czas)
 			elseif prz.lekko then kot.scena = { v = 0, spada = 6, t = -.12 } kot.zz = 6 kot.niet = max(kot.niet, 2)
 			else kot.scena = { v = 0, spada = 15, t = -.12 } kot.zz = 15 end
 			prz.faza, prz.t = "otwiera", -.1
+		elseif prz.faza == "ciemno" and prz.gotowe and not O.jest(prz.n) then
+			-- kraina jeszcze jedzie z serwera: czekamy w ciemności, a po 25 s bez skutku wracamy
+			kot.niet = max(kot.niet, .5)
+			if prz.t > 25 then
+				if Sf.wBazie(O.gdzie) and prz.n ~= "trening" then local x, y = skad(prz.n) kot.x, kot.y, kot.camx, kot.camy = x, y, nil, nil end
+				sc = nil kot.scena = nil kot.zz = 0 prz.faza, prz.t = "otwiera", -.1
+				zator = 4 G.dzwiek("nie")
+			end
 		elseif prz.faza == "ciemno" and prz.gotowe and not Mi.mozna(prz.n) then -- mapa jeszcze się układa
 		elseif prz.faza == "ciemno" and prz.gotowe then
 			-- pełna czerń jest już na ekranie, więc wczytywanie planszy nie będzie widoczne
@@ -556,9 +599,9 @@ function Mi.krok(dt, czas)
 				kot.rot, kot.cel, kot.rotp = G.kat(0, 1), G.kat(0, 1), G.kat(0, 1)
 			end
 			if prz.wpada then kot.scena = { v = 0, spada = 15, t = -.12 } kot.zz = 15 end
-			if prz.n == "oboz" and Sf.strefa(stad) == 2 and not prz.portal then
+			if BAZY[prz.n] and BAZY[prz.n].POWROT and Sf.strefa(stad) == Sf.strefa(prz.n) and not prz.portal then
 				-- z krainy wraca się tą samą ścieżką, spod łuku
-				local w = Ob.POWROT
+				local w = BAZY[prz.n].POWROT
 				kot.scena = { v = 1, t = -.12, wbiega = w } kot.x, kot.y = w[1], w[2]
 			end
 			if prz.n == "karawan" and not prz.portal and not prz.ulica then
@@ -606,7 +649,7 @@ function Mi.krok(dt, czas)
 		local o, m = mowa.o, mowa
 		m.t += dt
 		local q = zywy[o.id]
-		if not o.biega and not o.spi then
+		if o.rot and not o.biega and not o.spi then
 			if not q then q = { st = K.nowy() } zywy[o.id] = q for _ = 1, 60 do K.krok(q.st, 1 / 30, wejscie(o, czas)) end end
 			local w = wejscie(o, czas)
 			w.glowa = math.clamp((G.kat(kot.x - o.x, kot.y - o.y) - o.rot + 180) % 360 - 180, -55, 55)
@@ -680,8 +723,8 @@ local function strzalka(x, y, k)
 	for q = 0, 1 do local kk, o = q == 0 and INK or k, 2 - 2 * q O.pkt(x - 3 - o, y - 18 - o, 7 + 2 * o, 10 + 2 * o, kk) for i = 0, 8 do O.pkt(x - 8 + i - o, y - 9 + i, 17 - 2 * i + 2 * o, 1 + o, kk) end end
 end
 local function wymiary(m, X, Y)
-	local o, l, w = m.o, m.txt:split("\n"), 0
-	for _, t in l do w = max(w, O.szer(t)) end
+	local o, l, w = m.o, J.t(m.txt):split("\n"), 0
+	for _, t in l do w = max(w, O.szer(J.got(t))) end
 	w = max(w + 28, m.buy and O.dlN(m.buy, 3) + 74 or 0)
 	return l, w, #l * 18 + 16 + (m.buy and 40 or 0), math.clamp(X - w // 2, 6, max(6, O.FW - w - 6)), Y - floor((o.z + (o.siedzi and 2.5 or o.k and 2.2 or 2.9)) * R.KZ) - 8
 end
@@ -704,12 +747,12 @@ local function dymek(ekran, gora)
 	local e = 1 - (1 - min(1, m.t * 6)) ^ 3
 	local y = max(gora, Y - h) + floor((1 - e) * 10)
 	-- litery pojawiają się po kolei
-	O.zPamieci("dymek", `{o.id}{o.nr}{min(ile, #m.txt)}{x - X}`, w, h + 10, x, y, function()
+	O.zPamieci("dymek", `{o.id}{o.nr}{min(ile, #J.t(m.txt))}{x - X}`, w, h + 10, x, y, function()
 		O.owal(0, 0, w, h, 7, PAP) O.owal(1, 1, w - 2, h - 2, 7, INK) O.owal(3, 3, w - 6, h - 6, 5, PAP)
 		local dx = math.clamp(X - x, 16, w - 16)
 		for i = 0, 7 do O.pkt(dx - 8 + i, h - 3 + i, 17 - 2 * i, 1, INK) end for i = 0, 5 do O.pkt(dx - 6 + i, h - 4 + i, 13 - 2 * i, 1, PAP) end
 		local n = ile
-		for i, t in l do if n > 0 then O.tekst(t:sub(1, n), 14, 11 + (i - 1) * 18, INK) end n -= #t end
+		for i, t in l do if n > 0 then O.tekst(t:sub(1, n), 14, 11 + (i - 1) * 18, INK, nil, true) end n -= #t end
 	end)
 	if m.buy then
 		local bw = O.dlN(m.buy, 3) + 46
@@ -784,6 +827,7 @@ function Mi.napisy(ekran, czas, mx, my, zaj, gora)
 		table.insert(zaj, dymek(ekran, gora))
 		if mx and naBuy(mx, my, 0) then O.obrys(mowa.bx + 2, mowa.by + 2, mowa.bw - 4, mowa.bh - 4, 2, PAP) end
 	end
+	if zator > 0 then O.napisSr("ROAD BLOCKED, TRY AGAIN", O.FW // 2, floor(O.FH * .3), PAP, 3) end
 	-- nazwa miejsca po wejściu
 	if napis < 2.6 and not (prz and prz.faza ~= "otwiera") and (napis < 2.2 or napis % .1 < .06) then
 		local e = 1 - (1 - min(1, max(0, napis - .15) * 3)) ^ 3
@@ -813,5 +857,6 @@ function Mi.zaslona()
 		return
 	end
 	O.kolo(x, y, m * u, (ul or prz.taxi or not (Tl.jest(O.gdzie) and Tl.jest(prz.n))) and Tl.miasto(not ul and 0 or prz.faza == "jedzie" and min(prz.t, Tl.CZAS) or prz.byl and Tl.CZAS + 1 or 0, ul and prz.n or nil, function(rot) return K.rysuj(kot.st, rot, Po.wyglad) end) or Tl.zaKolem(prz.n))
+	if prz.faza == "ciemno" and prz.t > .4 and not prz.taxi then O.napisSr("ON THE WAY" .. ("."):rep(floor(prz.t * 3) % 4), O.FW // 2, O.FH // 2, PAP, 3) end
 end
 return Mi

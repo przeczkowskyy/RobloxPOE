@@ -9,18 +9,21 @@ local B = { RU = {} }
 local sin, cos, abs, pi, max, min, floor, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.sqrt
 local g = Random.new()
 local function kol(h) return R.u32(R.hx(h)) end
-local cSZP, cPIO, cISK, cJAJ, cWIA, cINK = kol(PAL.czerj), kol(PAL.blysk), kol(PAL.p3prad), kol(PAL.zloto), kol(PAL.p3fioj), kol(PAL.tusz)
+local cSZP, cPIO, cISK, cJAJ, cINK = kol(PAL.czerj), kol(PAL.blysk), kol(PAL.p3prad), kol(PAL.zloto), kol(PAL.tusz)
 local ISK, PIERZE, ZIEM, SKOR = { PAL.blysk, PAL.p3gromj, PAL.p3prad }, { PAL.p3pio, PAL.p3pioj, PAL.p3piok, PAL.stalj }, { PAL.p3skala, PAL.p3skalaj, PAL.p3pyl, PAL.p3fio }, { PAL.p3jajo, PAL.papier, PAL.zloto }
+local DREW = { PAL.p3drew, PAL.p3drewj, PAL.p3drewc, PAL.p3krem }
 B.PIERZE = PIERZE
 
 -- pociski: funkcje znoszą każdą klatkę 0..15, bo u gości kolegi klatkę wybiera zwykły zegar, dopóki B.pocisk jej nie ustawi
 B.POC = {
 	p3piorun = function(f) return M.piorun(f % 4) end, p3chmurka = function(f) return M.chmurka(f % 4) end, p3pioroL = function(f) return M.pioro(f % 8) end, p3pioroW = function() return M.pioro(8) end,
 	p3pioroN = function(f) return M.pioro(9 + f % 4) end, p3pioroS = function() return M.pioro(13) end, p3jajolot = function(f) return M.jajolot(f % 8) end, p3zoltko = function(f) return M.zoltko(min(1, f)) end,
-	p3szpon = function(f) return M.szpon(f % 16 * 22.5) end, p3oslona = function(f) return M.oslona(f % 2) end, p3oslonaL = function() return M.oslona(2) end, p3piorko = function(f) return M.piorko(f % 8) end,
+	p3szpon = function(f) return M.szpon(f % 16 * 22.5) end, p3piorko = function(f) return M.piorko(f % 8) end,
 	p3slad = function(f) local o = R.model(f % 16 * 22.5, 1.6) for i = -1, 1 do o:m(i * 4, 0, 0, 1.6, 21 - abs(i) * 4, .3, PAL.p3skalac) o:m(i * 4 + 1.2, abs(i) * 2, 0, .8, 17 - abs(i) * 4, .7, PAL.p3skalaj) end return R.duszek(o, { prog = .4, cien = false }) end,
 	p3ucieka = function(f) return M.piskle(f % 2 * 45, "wola", f % 2) end,
 }
+-- gałęzie na gniazdo lecą całym rojem, więc ich obrazki liczą się raz i zawczasu (B.zadania)
+for n, f in { p3galazL = M.wiazka, p3galazS = function(k) return M.galaz(k * 45, 2) end } do local go = {} B.POC[n] = function(k) k %= 8 go[k] = go[k] or f(k) return go[k] end end
 function B.pocisk(p)
 	local ty = p.typ p.p3 = true
 	if ty == "p3piorun" then p.fr = function(q) return q.t > .22 and 3 or floor(q.t * 18) % 3 end
@@ -28,26 +31,34 @@ function B.pocisk(p)
 	elseif ty == "p3zoltko" then p.fr = function(q) return q.t < .08 and 0 or 1 end
 	elseif ty == "p3szpon" then local f = floor(math.deg(math.atan2(p.vy or 0, p.vx or 1)) / 22.5 + 4.5) % 16 p.fr = function() return f end
 	elseif ty == "p3slad" then local f = floor((p.r or .25) * 4 - .5) % 16 p.fr = function() return f end
-	elseif ty:sub(1, 7) == "p3pioro" or ty:sub(1, 8) == "p3oslona" then p.fr = function(q) return floor(q.t * 11) % 8 end end
+	elseif ty == "p3galazS" then local f = floor((p.r or .25) * 4 - .5) % 8 p.fr = function() return f end
+	elseif ty:sub(1, 7) == "p3pioro" then p.fr = function(q) return floor(q.t * 11) % 8 end end
 end
 
-B.STANY = { "p3ryk", "p3dziob", "p3utkw", "p3piora", "p3jaja", "p3start", "p3cien", "p3laduje", "p3zbiera", "p3chmura", "p3lapie", "p3trzyma", "p3wichura", "p3zadysz", "p3prad", "p3oglusz", "p3wezwij", "p3czule", "p3peka", "p3wola", "p3wlot", "p3pada", "p3tuli", "p3odlot" }
+B.STANY = { "p3ryk", "p3dziob", "p3utkw", "p3piora", "p3jaja", "p3start", "p3cien", "p3laduje", "p3zbiera", "p3chmura", "p3lapie", "p3trzyma", "p3gniazdo", "p3prad", "p3oglusz", "p3wezwij", "p3czule", "p3peka", "p3wola", "p3wlot", "p3pada", "p3tuli", "p3odlot" }
 -- jaka poza do jakiego stanu; prawda w drugim polu = wystarczy osiem obrotów (mniej obrazków w pamięci)
 local POZA = {
-	p3ryk = "krzyk", p3chmura = "krzyk", p3utkw = "utkw", p3piora = "piora", p3jaja = "siada", p3start = "leci", p3laduje = "szpony", p3zbiera = "zadysz", p3lapie = "szpony", p3trzyma = "utkw", p3wichura = "wieje", p3zadysz = "zadysz",
+	p3ryk = "krzyk", p3chmura = "krzyk", p3utkw = "utkw", p3piora = "piora", p3jaja = "siada", p3start = "leci", p3laduje = "szpony", p3zbiera = "zadysz", p3lapie = "szpony", p3trzyma = "utkw",
 	p3prad = "prad", p3oglusz = "oglusz", p3wezwij = "szpony", p3czule = "tuli", p3wlot = "leci", p3pada = "lezy", p3tuli = "tuli", p3odlot = "leci", ryczy = "krzyk",
 }
 local TAKT = .56 -- jedno dziobnięcie
+-- gniazdo: promień ścianki i chwile: kiedy Mama wzlatuje, znika nad chmurami, wraca, siada, wstaje
+local GN, G1, G2, G3, G4, G5 = 4, 1.25, 1.95, 3.95, 4.35, 6.1
 function B.rysuj(w, duszek, czas, r)
 	local st, t = w.stan, w.t
 	if w.typ == "p3jajko" then local f = st == "p3peka" and 4 + floor(czas * 14) % 4 or floor(czas * (2 + t * .8)) % 4 return duszek("p3jj" .. f, M.jajo, f) end
 	if w.typ == "p3piskle" then local an = st == "p3wola" and "wola" or "biega" local f = an == "wola" and floor(czas * 12) % 2 or floor(czas * 9) % 4 return duszek(`p3ps{an}{r}{f}`, M.piskle, r * 22.5, an, f) end
-	if w.pod and (st == "p3cien" or st == "p3laduje") then return nil end -- jest nad chmurami: widać tylko cień i szpony
+	if w.typ == "p3galaz" then local f = w.hp < w.mhp * .6 and 1 or 0 return duszek(`p3gl{r}{f}`, M.galaz, r * 22.5, f) end
+	if w.pod and (st == "p3gniazdo" or st == "p3cien" or st == "p3laduje") then return nil end -- jest nad chmurami: widać tylko cień i szpony
 	local an, f = POZA[st] or "stoi", floor(czas * 4) % 4
 	if st == "idzie" then an, f = "idzie", floor(w.faza * .55) % 8
 	elseif st == "p3dziob" then local e = t % TAKT an, f = "dziob", e < .2 and 0 or e < .4 and 1 or 2
 	elseif st == "p3piora" then f = t < .5 and 0 or t < .62 and 1 or 2
-	elseif st == "p3wichura" then if t < .7 then an, f = "leci", floor(czas * 9) % 4 else f = floor(czas * (t > 2.5 and 11 or 6)) % 4 end
+	elseif st == "p3gniazdo" then
+		if t < G1 then an, f = "piora", t < .45 and 0 or 1 + floor(t * 9) % 2
+		elseif t < G2 then an, f = "leci", floor(czas * 8) % 4
+		elseif t < G4 then an, f = "szpony", floor(czas * 6) % 2
+		else an, f = "siada", floor(czas * 3) % 2 end
 	elseif an == "leci" then f = floor(czas * 8) % 4
 	elseif an == "prad" then f = floor(t * 16) % 2
 	elseif an == "oglusz" then f = floor(czas * 5) % 4
@@ -58,11 +69,13 @@ function B.rysuj(w, duszek, czas, r)
 end
 function B.zadania(l, duszek)
 	for r = 0, 15 do for an, n in { stoi = 4, idzie = 8, dziob = 3 } do for f = 0, n - 1 do table.insert(l, function() duszek(`p3r{an}{r}{f}`, M.roc, r * 22.5, an, f, false) end) end end end
+	for r = 0, 14, 2 do for f = 0, 1 do table.insert(l, function() duszek(`p3gl{r}{f}`, M.galaz, r * 22.5, f) end) end end
+	for f = 0, 7 do table.insert(l, function() B.POC.p3galazL(f) B.POC.p3galazS(f) end) end
 end
 
 local NN, G, kot, Be, poc = nil, nil, nil, nil, nil
 -- pierwsza liczba to waga, druga: od której części walki
-B.ATAK = { p3dziob = { 3, 1 }, p3piora = { 2.6, 1 }, p3jaja = { 1.7, 1 }, p3start = { 2, 1 }, p3chmura = { 2.4, 2 }, p3lapie = { 2, 2 }, p3wichura = { 2.2, 3 } }
+B.ATAK = { p3dziob = { 3, 1 }, p3piora = { 2.6, 1 }, p3jaja = { 1.7, 1 }, p3start = { 2, 1 }, p3chmura = { 2.4, 2 }, p3lapie = { 2, 2 }, p3gniazdo = { 3.4, 3 } }
 function B.start(N)
 	NN, G, kot, Be, poc = N, N.G, N.kot, N.Be, N.poc
 	local obrot, gonKota, nowyStan, sila, los, sypnij, przywolaj = N.obrot, N.gonKota, N.nowyStan, N.sila, N.los, N.sypnij, N.przywolaj
@@ -76,7 +89,7 @@ function B.start(N)
 	local function rzuc(p) p.t = p.t or 0 B.pocisk(p) table.insert(poc, p) return p end
 	-- gdzie był kotek przed chwilą (t sekund)
 	local function dawniej(q, t) local n = #q.slad local p = q.slad[max(1, n - floor(t / .05))] if p then return p[1], p[2] end return kot.x, kot.y end
-	local BEZ = { p3prad = true, p3oglusz = true, p3wichura = true, p3ryk = true, p3start = true, p3cien = true, p3laduje = true, p3wezwij = true }
+	local BEZ = { p3prad = true, p3oglusz = true, p3gniazdo = true, p3ryk = true, p3start = true, p3cien = true, p3laduje = true, p3wezwij = true }
 	local function porazona(w, q)
 		if q.odpr > 0 or BEZ[w.stan] or w.pod or (w.z or 0) > 1.2 or w.hp <= 0 then return end
 		q.odpr = 9 st(w, "p3prad") w.z = 0 G.dzwiek("grom", 1, .7) G.dzwiek("pisk", 1, .4) G.wstrzas(8) sypnij(w.x, w.y, 2.4, 22, ISK, 9)
@@ -117,7 +130,7 @@ function B.start(N)
 			c.t -= dt
 			if c.t <= 0 then
 				c.n -= 1 c.t = c.n % 3 == 0 and .95 or .6
-				local X, Y = naPol(w, kot.x + kot.vx * .1, kot.y + kot.vy * .1, 1.15)
+				local X, Y = naPol(w, kot.x + G.zx(w, .1), kot.y + G.zy(w, .1), 1.15)
 				rzuc({ typ = "p3chmurka", x = X, y = Y, z = 7.4, dl = .98, stoi = true, kto = w }) Be.strefa(X, Y, 2.1, .92, sila(w, 20, 26), w, function(x, y) piorun(w, x, y) end, cPIO)
 				if c.n <= 0 then q.chm = nil end
 			end
@@ -146,7 +159,7 @@ function B.start(N)
 	function S.p3utkw(w, dt, dx, dy, d, q, fa) if w.t > ({ 1.45, 1.25, 1.1 })[fa] then G.dzwiek("pyk", .8, .6) sypnij(w.x, w.y, 2, 6, ZIEM, 6) wolny(w, ({ .7, .55, .4 })[fa]) end end
 	-- ŻELAZNE PIÓRA: wbijają się wokół kotka, potem w każde bije piorun, a między nimi rozpina się sieć prądu
 	function S.p3piora(w, dt, dx, dy, d, q, fa)
-		if w.t < .5 then obrot(w, G.kat(dx, dy), 240 * dt) end
+		if w.t < .5 then obrot(w, G.cel(w, dx, dy), 240 * dt) end
 		if not w.s.r and w.t > .55 then
 			w.s.r = true
 			local n, a0 = ({ 4, 5, 6 })[fa], los(0, 2 * pi)
@@ -191,7 +204,7 @@ function B.start(N)
 			local a = floor(los(0, 16)) * 22.5
 			if s.a then a = (s.a + ({ 90, 45, 135 })[s.n]) % 360 end s.a = a
 			local x, y = G.kier(a)
-			local X, Y = naPol(w, kot.x + kot.vx * .35, kot.y + kot.vy * .35, .9)
+			local X, Y = naPol(w, kot.x + G.zx(w, .6), kot.y + G.zy(w, .6), .9)
 			s.x, s.y, s.X, s.Y = X - x * 15, Y - y * 15, x, y
 			for i = -1, 1, 2 do Be.pas(s.x - y * i * ROZ, s.y + x * i * ROZ, a, 30, i < 0 and 1.15 or 1.16, 1.1, sila(w, 25, 31), w, nil, { kolor = cSZP }) end
 			w.x, w.y = X, Y w.rot = a G.dzwiek("zryw", .8, .35)
@@ -216,7 +229,7 @@ function B.start(N)
 	end
 	function S.p3laduje(w, dt, dx, dy, d, q, fa)
 		local s = w.s
-		if not s.X then s.X, s.Y = naPol(w, kot.x + kot.vx * .3, kot.y + kot.vy * .3, 1) Be.strefa(s.X, s.Y, 3.5, 1.1, sila(w, 28, 34), w, function(x, y) lad(w, x, y, true) end) G.dzwiek("pisk", 1, .5) end
+		if not s.X then s.X, s.Y = naPol(w, kot.x + G.zx(w, .8), kot.y + G.zy(w, .8), 1) Be.strefa(s.X, s.Y, 3.5, 1.1, sila(w, 28, 34), w, function(x, y) lad(w, x, y, true) end) G.dzwiek("pisk", 1, .5) end
 		w.x, w.y = s.X, s.Y w.rot = G.kat(kot.x - w.x, kot.y - w.y)
 		w.pod = w.t < .55 or nil w.z = w.pod and 0 or max(0, 15 * (1 - ((w.t - .55) / .55) ^ 2))
 		if w.t > 1.1 then w.z, w.pod = 0, nil st(w, "p3zbiera") end
@@ -230,7 +243,7 @@ function B.start(N)
 	-- PORWANIE: niski lot szponami do przodu; złapany kotek musi się wyturlać, zanim Mama przysiądzie
 	function S.p3lapie(w, dt, dx, dy, d, q, fa)
 		local s = w.s
-		if w.t < .3 then obrot(w, G.kat(dx + kot.vx * .2, dy + kot.vy * .2), 620 * dt) w.z = w.t * 5
+		if w.t < .3 then obrot(w, G.kat(dx + G.zx(w, .4), dy + G.zy(w, .4)), 620 * dt) w.z = w.t * 5
 		elseif not s.r then s.r = true s.x, s.y = G.kier(w.rot) Be.pas(w.x, w.y, w.rot, 17, 1.7, .72, 0, w, nil, { kolor = cSZP }) G.dzwiek("pisk", 1, .55)
 		elseif w.t > 1.02 then
 			if not s.l then s.l = true G.dzwiek("zryw", 1, .5) end
@@ -246,33 +259,40 @@ function B.start(N)
 		if not s.X then s.X, s.Y = w.x + dx, w.y + dy local x, y = G.kier(w.rot) w.x, w.y = s.X - x * 3.4, s.Y - y * 3.4 Be.strefa(s.X, s.Y, 2.3, 1.15, sila(w, 34, 42), w, function(u, v) lad(w, u, v) end, cSZP) G.dzwiek("wbita", 1, .5) end
 		if w.t > 1.2 then st(w, "p3zbiera") end
 	end
-	-- WICHURA przez całą arenę: spada wielki głaz, za nim jest zacisze; reszta areny dostaje podmuchem, a potem lecą kamienie
-	function S.p3wichura(w, dt, dx, dy, d, q, fa)
-		local s = w.s
-		if not s.X then
-			local a = math.rad(los(95, 175)) s.X0, s.Y0, s.X, s.Y = w.x, w.y, G.wolne(w.dx + cos(a) * 13, w.dy + sin(a) * 9.5)
-			s.a = G.kat(w.dx - s.X, w.dy - s.Y) s.wx, s.wy = G.kier(s.a) G.dzwiek("zryw", 1, .5)
-		end
-		if w.t < .7 then local e = w.t / .7 w.x, w.y, w.z = s.X0 + (s.X - s.X0) * e, s.Y0 + (s.Y - s.Y0) * e, sin(e * pi) * 4 obrot(w, s.a, 700 * dt) return end
-		w.x, w.y, w.z, w.rot = s.X, s.Y, 0, s.a
-		if not s.r then
-			s.r = true
-			local a, r = los(0, 2 * pi), los(3, 5.6) local X, Y = naPol(w, kot.x + cos(a) * r, kot.y + sin(a) * r, .8) s.gx, s.gy = X, Y
-			rzuc({ typ = "p3oslonaL", x = X, y = Y, z = 15, X0 = X, Y0 = Y, X = X, Y = Y, spad = 15, dl = .42, dmg = 0, kto = w, po = function() rzuc({ typ = "p3oslona", x = X, y = Y, z = 0, dl = 4.3, stoi = true, kto = w }) lad(w, X, Y) end })
-			Be.stozek(X + s.wx * 3.1, Y + s.wy * 3.1, 0, 180, 25, 2, sila(w, 36, 44), w, function() G.dzwiek("wielkie", 1, 1.2) G.dzwiek("zryw", 1, .3) G.wstrzas(8) end, { od = 2.5, kolor = cWIA })
-			G.dzwiek("chaos", .6, .5)
-		end
-		if w.t > 2.7 and w.t < 4.6 then
-			s.k = (s.k or 0) - dt
-			if s.k <= 0 then
-				s.k = fa == 3 and .15 or .2
-				local b = los(3.2, 13) * (g:NextInteger(0, 1) * 2 - 1) local x, y = s.gx - s.wx * 17 - s.wy * b, s.gy - s.wy * 17 + s.wx * b
-				rzuc({ typ = "p3kamien", x = x, y = y, z = 1, vx = s.wx * 17, vy = s.wy * 17, dl = 1.8, dmg = sila(w, 13, 17), przez = true, r = .95, kto = w })
+	-- GNIAZDO: obrzuca kotka gałęziami, wokół niego staje plecionka, a Mama wzlatuje i zaraz na niej siada; trzeba rozbić kawałek ścianki i wyjść z cienia
+	function S.p3gniazdo(w, dt, dx, dy, d, q, fa)
+		local s, t = w.s, w.t
+		if t < .45 then obrot(w, G.cel(w, dx, dy), 500 * dt) return end
+		if not s.X then s.n, s.X, s.Y = 0, naPol(w, kot.x + G.zx(w, .65), kot.y + G.zy(w, .65), .72) G.dzwiek("zryw", 1, .5) G.dzwiek("drewno", .9, .7) end
+		while s.n < 8 and t > .45 + s.n * .06 do
+			local a = s.n * 135 % 360 s.n += 1 -- na przemian z różnych stron, więc chwilę widać jeszcze luki
+			local x, y = G.kier(a) local X, Y = s.X + x * GN, s.Y + y * GN
+			if not G.wysokie(X, Y) then
+				Be.strefa(X, Y, 1.4, .75, sila(w, 12, 16), w)
+				rzuc({ typ = "p3galazL", x = w.x, y = w.y, z = 4, X0 = w.x, Y0 = w.y, X = X, Y = Y, dl = .75, dmg = 0, kto = w, po = function()
+					if w.hp <= 0 or w.stan ~= "p3gniazdo" then return end
+					local v = przywolaj(w, 1, "p3galaz") if v then v.x, v.y, v.dx, v.dy, v.rot, v.jalowy, v.t = X, Y, X, Y, a, true, 0 v.el = nil end
+					G.dzwiek("wbita", .5, .7) sypnij(X, Y, 1.1, 6, DREW, 6)
+				end })
 			end
 		end
-		if w.t > 4.9 then st(w, "p3zadysz") end
+		if t < G1 then return end
+		if t < G2 then
+			if not s.w then s.w = true G.dzwiek("zryw", 1, .45) sypnij(w.x, w.y, 2.6, 18, ZIEM, 8) end
+			w.z = (t - G1) ^ 2 * 34
+		elseif t < G4 then
+			if not s.c then s.c = true w.rot = floor(los(0, 8)) * 45 Be.strefa(s.X, s.Y, GN + 1.6, G4 - G2, sila(w, 34, 42), w, function(x, y) lad(w, x, y) end, cSZP) end
+			w.x, w.y, w.pod = s.X, s.Y, t < G3 or nil w.z = w.pod and 0 or 15 * (1 - ((t - G3) / (G4 - G3)) ^ 2)
+			if t > G3 - .2 and not s.k then s.k = true G.dzwiek("pisk", 1, .5) end
+		else
+			w.z, w.pod = 0, nil
+			if not s.g then -- ścianka idzie w drzazgi, zostaje wianek
+				s.g = true G.dzwiek("rozpad", 1, .7)
+				for _, v in G.wrogowie do if v.typ == "p3galaz" and v.pan == w and v.hp > 0 then rzuc({ typ = "p3galazS", x = v.x, y = v.y, z = 0, r = (v.rot / 45 + 1) / 4, dl = G5 - G4 + 1, stoi = true, kto = w }) B.znika(v, DREW) end end
+			end
+			if t > G5 then wolny(w, .4) end
+		end
 	end
-	function S.p3zadysz(w, dt, dx, dy, d, q, fa) if w.t > 2.4 then wolny(w, .4) end end
 	-- porażona: najpierw widać kości, potem siedzi oszołomiona; to jest najlepsza chwila na bicie
 	function S.p3prad(w) w.z = 0 if g:NextNumber() < .3 then sypnij(w.x, w.y, 2, 1, ISK, 7) end if w.t > .75 then st(w, "p3oglusz") G.dzwiek("wielkie", .8, .6) sypnij(w.x, w.y, 2.4, 16, PIERZE, 7) end end
 	function S.p3oglusz(w, dt, dx, dy, d, q, fa) if w.t > ({ 4.2, 3.8, 3.4 })[fa] then wolny(w, .3) end end
@@ -287,14 +307,14 @@ function B.start(N)
 	end
 	function S.p3czule(w) if not w.s.r then w.s.r = true G.dzwiek("pisk", .6, 1.4) end if w.t > 1.9 then wolny(w, .4) end end
 
-	function B.znika(v) if G.znikl then G.znikl(v) end v.hp, v.umar, v.t = 0, true, 0 sypnij(v.x, v.y, .8, 8, SKOR, 5) end
+	function B.znika(v, k) if G.znikl then G.znikl(v) end v.hp, v.umar, v.t = 0, true, 0 sypnij(v.x, v.y, .8, 8, k or SKOR, 5) end
 	local function wybierz(w, q, fa, d)
 		local l, suma = {}, 0
 		for id, a in B.ATAK do
 			local m = a[2] <= fa and id ~= q.ost and a[1] or 0
 			if (id == "p3piora" or id == "p3chmura") and (q.burza or q.chm) or id == "p3jaja" and N.dzieci(w) > 0 or id == "p3lapie" and d < 5 then m = 0 end
 			if q.odpr <= 0 and (id == "p3piora" or id == "p3chmura") then m *= 1.7 end -- burza wraca, gdy znowu może porazić Mamę
-			if (q.burza or q.chm) and (id == "p3start" or id == "p3wichura") then m = 0 end -- póki trwa burza, zostaje na ziemi
+			if (q.burza or q.chm) and (id == "p3start" or id == "p3gniazdo") then m = 0 end -- póki trwa burza, zostaje na ziemi
 			if m > 0 then suma += m table.insert(l, { id, m }) end
 		end
 		table.sort(l, function(a, b) return a[1] < b[1] end)
@@ -315,8 +335,8 @@ function B.start(N)
 		if cz > fa then w.fazaB = cz q.ost = "" st(w, "p3ryk") return end
 		if q.wola then if q.wola.hp > 0 then st(w, "p3wezwij") return end q.wola = nil end
 		w.odp = (w.odp or 1) - dt
-		local r = obrot(w, G.kat(dx, dy), 210 * dt)
-		if w.odp <= 0 and (abs(r) < 60 or w.odp < -1) then local id = wybierz(w, q, fa, d) q.ost = id st(w, id) return end
+		local r = obrot(w, G.cel(w, dx, dy), 210 * dt)
+		if w.odp <= 0 and (abs(r) < 60 or w.odp < -1) then local id = fa == 3 and not q.gn and not q.burza and not q.chm and "p3gniazdo" or wybierz(w, q, fa, d) q.gn = q.gn or id == "p3gniazdo" q.ost = id st(w, id) return end
 		if d > 4 then w.stan = "idzie" gonKota(w, dx, dy, 4.8 + fa * .5, dt) else w.stan = "stoi" end
 	end
 	-- jajko: kiwa się coraz szybciej, pęka, wychodzi pisklę
@@ -328,11 +348,16 @@ function B.start(N)
 			if p and p.hp > 0 then local v = przywolaj(p, 1, "p3piskle") if v then v.x, v.y, v.dx, v.dy, v.jalowy, v.t, v.wo = w.x, w.y, w.x, w.y, true, 0, .5 v.el = nil end end
 		end
 	end
+	-- ścianka gniazda: stoi jak wbita; znika razem z atakiem
+	function B.RU.p3galaz(w, dt)
+		w.t += dt w.x, w.y, w.kx, w.ky, w.stan = w.dx, w.dy, 0, 0, "stoi"
+		if not w.pan or w.pan.hp <= 0 or w.pan.stan ~= "p3gniazdo" then B.znika(w, DREW) end
+	end
 	-- pisklę: biega w kółko, co chwilę staje i woła mamę
 	function B.RU.p3piskle(w, dt, dx, dy, d)
 		w.t += dt w.wo = (w.wo or 1) - dt
 		if w.stan == "p3wola" then
-			obrot(w, G.kat(dx, dy), 500 * dt)
+			obrot(w, G.cel(w, dx, dy), 500 * dt)
 			if w.t > .5 and not w.krz then w.krz = true G.dzwiek("pisk", 1, 1.9) G.krag(w.x, w.y, 2.4, .4) local q = w.pan and w.pan.wol if q and w.pan.hp > 0 and not q.wola then q.wola = w end end
 			if w.t > 1.1 then w.krz = nil nowyStan(w, "idzie") w.wo = 2.6 end
 		elseif w.wo <= 0 then nowyStan(w, "p3wola")
@@ -346,7 +371,8 @@ function B.start(N)
 end
 -- rozbite jajko zostawia śliskie żółtko, trafione pisklę odlatuje z piskiem do gniazda (nic mu nie jest)
 function B.zginal(w)
-	if w.typ == "p3jajko" and not (G.gosc and G.gosc()) then table.insert(poc, { typ = "p3zoltko", x = w.x, y = w.y, z = 0, t = 0, dl = 9, stoi = true, kto = w.pan }) G.dzwiek("rozbicie", .7, 1.3) G.dzwiek("mikstura", .6, .7)
+	if w.typ == "p3galaz" then G.dzwiek("drewno", 1, .7) G.dzwiek("rozbicie", .5, .8)
+	elseif w.typ == "p3jajko" and not (G.gosc and G.gosc()) then table.insert(poc, { typ = "p3zoltko", x = w.x, y = w.y, z = 0, t = 0, dl = 9, stoi = true, kto = w.pan }) G.dzwiek("rozbicie", .7, 1.3) G.dzwiek("mikstura", .6, .7)
 	elseif w.typ == "p3piskle" and w.pan then local p = { typ = "p3ucieka", x = w.x, y = w.y, z = 1, t = 0, dl = 1.5, dmg = 0, r = 0, przez = true, vx = (w.pan.dx - 14 - w.x) / 1.5, vy = (w.pan.dy + 16 - w.y) / 1.5, kto = w.pan } table.insert(poc, p) G.dzwiek("pisk", 1, 2) end
 end
 
@@ -364,15 +390,14 @@ function B.krok(dt)
 			-- ślisko: łapy jadą dalej, niż się chciało
 			local x, y = kot.x - p.x, kot.y - p.y
 			if x * x + y * y < 3 and kot.zz < .3 then local v = sqrt(kot.vx * kot.vx + kot.vy * kot.vy) if v > 2 then kot.kx, kot.ky = kot.vx * .85, kot.vy * .85 end end
-		elseif p.typ == "p3oslona" and kot.hp > 0 then
-			-- głaz jest twardy: wypycha kotka na bok
-			local x, y = kot.x - p.x, kot.y - p.y local d = max(.05, sqrt(x * x + y * y)) if d < 2.35 then G.rusz(kot, x / d * (2.35 - d), y / d * (2.35 - d)) end
 		end
 	end
-	if boss and boss.stan == "p3wichura" and boss.t > 1 and boss.t < 4.7 and kot.hp > 0 and kot.anim ~= "zryw" then
-		local x, y = G.kier(boss.rot) local v = boss.t > 2.7 and 4.6 or 1.6
-		for _, p in poc do if p.typ == "p3oslona" then local a, b = kot.x - p.x, kot.y - p.y local u = a * x + b * y if u > 0 and u < 7 and abs(a * y - b * x) < 2.4 then v = 0 end end end
-		if v > 0 then G.rusz(kot, x * v * dt, y * v * dt) end
+	-- plecionki nie da się przejść ani przeturlać: kotek zostaje po tej stronie, po której był
+	for _, w in G.wrogowie do
+		if w.typ == "p3galaz" and w.hp > 0 and kot.hp > 0 and kot.zz < 1.4 then
+			local ox, oy = G.kier(w.rot) local x, y = kot.x - w.x, kot.y - w.y local a, b = x * ox + y * oy, x * oy - y * ox
+			if abs(b) < 1.75 and abs(a) < 1 then local k = (w.str or a < 0 and -1 or 1) - a G.rusz(kot, ox * k, oy * k) else w.str = a < 0 and -1 or 1 end
+		end
 	end
 end
 function B.czysc() boss = nil end
@@ -387,6 +412,8 @@ local function cien(O, ekran, x, y, rot, k)
 	O.tor(X, Y, rot + 180, 1, 3.6 * k, .9 * k, 1, cINK) O.tor(X, Y, rot, 1, 2.6 * k, .7 * k, 1, cINK)
 end
 B.cien = cien
+-- środek gniazda bierze się z zapowiedzi lądowania: u gościa Mama dopiero tam dojeżdża
+local function srodek() for _, s in Be.strefy do if not s.ks and abs(s.ro - GN - 1.6) < .05 then return s.x, s.y end end return boss.x, boss.y end
 function B.podloga(ekran, O)
 	if not NN then return end
 	local cz = G.czas()
@@ -396,16 +423,18 @@ function B.podloga(ekran, O)
 	local st, t = boss.stan, boss.t
 	if st == "p3wlot" then cien(O, ekran, boss.x, boss.y, boss.rot, 1.05) end
 	if st == "p3laduje" then cien(O, ekran, boss.x, boss.y, boss.rot, .5 + min(1, t / 1.1) * .7) end
+	if st == "p3gniazdo" and boss.pod then
+		local u, v = srodek()
+		cien(O, ekran, u, v, boss.rot, .6 + min(1, (t - G2) / (G4 - G2)) * .8)
+		if (kot.x - u) ^ 2 + (kot.y - v) ^ 2 < (GN - .5) ^ 2 and kot.hp > 0 and floor(cz * 8) % 3 > 0 then local X, Y = ekran(kot.x, kot.y) O.napisSr("BREAK OUT!", X - O.cx, Y - O.cy - 142, O.c(PAL.zloto), 3) end
+	end
 	if st == "p3trzyma" and require(script.Parent.Efekty).ma("korzen") and floor(cz * 8) % 3 > 0 then local X, Y = ekran(kot.x, kot.y) O.napisSr("ROLL!", X - O.cx, Y - O.cy - 62, O.c(PAL.zloto), 3) end
 end
--- smugi wichury
-function B.duszki(dodaj, duszek, czas, W)
-	if not boss or boss.stan ~= "p3wichura" or boss.t < .8 then return end
-	local x, y = G.kier(boss.rot) local n = boss.t > 2.7 and 26 or 12
-	for i = 1, n do
-		local v = 1.1 + i % 5 * .16 local e = (czas * v * (n > 12 and 1.5 or .9) + i * .377) % 1 local b = (i * 7.31 % 1 - .5) * 34 local u = (e - .5) * 40
-		local f, r = i % 3, floor(boss.rot / 22.5 + .5) % 16 dodaj(duszek(`p3wi{f}r{r}`, W.wiatr, f, r * 22.5 - 90), { x = kot.x + x * u - y * b, y = kot.y + y * u + x * b }, .6 + i % 4 * .9)
-	end
+-- pióra opadają z góry na gniazdo, zanim spadnie na nie Mama
+function B.duszki(dodaj, duszek, czas)
+	if not boss or boss.stan ~= "p3gniazdo" or not boss.pod then return end
+	local t, u, v = boss.t - G2, srodek()
+	for i = 0, 7 do local a, z = i * 2.4 + t * 1.3, 9 + i % 4 * 1.6 - t * 5.5 if z > .2 and z < 9.5 then local f = floor(czas * 5 + i) % 8 dodaj(duszek("p3pg" .. f, M.piorko, f), { x = u + cos(a) * (1 + i % 3), y = v + sin(a) * (1 + i % 3) }, z) end end
 end
 
 -- ---------- wejście: ciemny cień krąży nad areną, bije piorun, Mama ląduje obok i krzyczy na całe gardło ----------

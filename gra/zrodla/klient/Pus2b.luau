@@ -2,8 +2,8 @@
 --!optimize 2
 -- Walka z PURRKHANEM, dżinem trzech życzeń. Wygląd jest w Pus2d.luau.
 -- Runda: krótki pojedynek z dżinem (dymne pięści wychodzą z dywaników po bokach kotka i klaszczą) -> życzenie, które zmienia całą arenę -> lampa wsysa go z powrotem -> trzy lampy mieszają się jak kubki -> trafiona prawdziwa wypluwa oszołomionego dżina.
--- 1 „I WISH FOR RAIN”: arena pod wodą, bańki łapią kotka (przewrót uwalnia), dżin pływa i wyskakuje, na koniec idzie ściana fali z jedną dziurą.
--- 2 „I WISH FOR GOLD”: kaskady monet, złote koty skaczą po szachownicy w stałym rytmie, po torach toczą się wielkie monety.
+-- 1 „I WISH FOR RAIN”: arena pod wodą, bańki łapią kotka (przewrót uwalnia), dżin pływa i wyskakuje, na koniec idzie fala od brzegu do brzegu: trzeba wejść do bańki i przelecieć nad nią.
+-- 2 „I WISH FOR GOLD”: kaskady monet, złote koty skaczą po szachownicy w stałym rytmie, z lampy toczą się po spirali wielkie monety.
 -- 3 „I WISH TO BE HUGE”: arena robi się stołem, zza krawędzi patrzy ogromna twarz, a dwie dłonie klaszczą, pstrykają, bębnią palcami i zgarniają okruchy.
 -- fazaB = numer rundy (od 1), życzenie = (fazaB - 1) % 3 + 1; każda następna trójka życzeń jest trudniejsza.
 local PAL = require(script.Parent.Paleta)
@@ -25,6 +25,7 @@ local ZYCZ = { p2zycz = true, p2nurek = true, p2plynie = true, p2chlup = true, p
 local MOKRO = { p2nurek = true, p2plynie = true, p2chlup = true, p2skacze = true, p2lezy = true }
 local KUBKI = { p2kubki = true, p2wybor = true }
 local N, G, Be, kot
+local wo = {} -- pamięć tego komputera: w = dżin, st = jego poprzedni stan, dx, dy = ostatnie dobre miejsce, kx, ky = gdzie jest własny kotek
 
 -- ---------- arena ----------
 local POK, SX, SY, POL, NRP, ktory = {}, 0, 0, "", 0, nil
@@ -81,7 +82,7 @@ end
 -- ---------- życzenie 2: złoto. Wszystko wynika z czasu stanu, więc szachownicę każdy gracz liczy sobie sam ----------
 local function zlotoCz(k) -- { początek szachownicy, ile uderzeń, co ile sekund, początek monet, koniec }
 	local od, n, be = 5, ({ 7, 9, 10 })[k], ({ 1.2, 1.02, .9 })[k]
-	return od, n, be, od + n * be + .3, od + n * be + ({ 3.2, 3.4, 4.2 })[k]
+	return od, n, be, od + n * be + .3, od + n * be + ({ 7.3, 7, 9 })[k]
 end
 Bo.zlotoCz = zlotoCz
 local PAD = .72 -- w której części uderzenia posągi spadają
@@ -100,44 +101,80 @@ local function kaskada(w, kx, ky, nr)
 	end
 	G.dzwiek("exp", .6, .6)
 end
--- wielka moneta na torze
-local function kolo(w, x, y, a, dl)
-	local u, v = G.kier(a) local s0, s1 = odcinek(x, y, u, v)
-	if not s0 then return end
-	local X, Y = x + u * s0, y + v * s0
-	Be.pas(X, Y, a, s1 - s0, 1.5, dl, 0, w, function()
-		table.insert(N.poc, { typ = "p2kolo", x = X, y = Y, z = 0, vx = u * 17, vy = v * 17, t = 0, dl = (s1 - s0) / 17, dmg = N.sila(w, 24, 30), kto = w, r = 1.55, przez = true })
-		G.dzwiek("puszka", 1, .5) G.wstrzas(2)
-	end)
+-- COIN SPIRAL: z lampy wychodzą ramiona spirali, a po każdym toczy się kilka monet, jedna za drugą. Bezpiecznie jest między ramionami; następna spirala kręci się w drugą stronę.
+-- Miejsce monety wynika z jej czasu, więc każdy gracz liczy je sobie sam. n = ile ramion, b = o ile się rozwijają, v = klocków na sekundę, m = monet na ramieniu, ile = ile spiral, co = co ile sekund
+local SPI = { { n = 3, b = 3.2, v = 14, m = 2, ile = 2, co = 2.3 }, { n = 4, b = 3.8, v = 16, m = 3, ile = 2, co = 2.4 }, { n = 5, b = 4.4, v = 18, m = 3, ile = 3, co = 2.5 } }
+local SR, SZAP, SCO = 2.4, .95, .4 -- jak daleko od lampy ruszają, ile wcześniej widać tor, co ile sekund rusza następna
+local function naSpirali(q, a, s, r) local e = a + s * (r - SR) / q.b return cos(e) * r, sin(e) * r end
+local function kresSpirali(w, q, a, s) -- dokąd ramię biegnie po arenie
+	local r = SR
+	while r < 30 do local x, y = naSpirali(q, a, s, r + .5) if not swoja(w.dx + x, w.dy + y) and not swoja(w.dx + x * .9, w.dy + y * .9) then break end r += .5 end
+	return r
+end
+local function spirala(w, nr, k)
+	local q = SPI[k] local s, a0 = nr % 2 == 0 and -1 or 1, N.los(0, 2 * pi)
+	for i = 1, q.n do
+		local a = a0 + i * 2 * pi / q.n local r = kresSpirali(w, q, a, s)
+		local x, y, u, v = w.dx + cos(a) * SR, w.dy + sin(a) * SR, -sin(a) * s * q.v, cos(a) * s * q.v
+		-- ta moneta kręci się przy lampie i pokazuje tor; toczą się następne
+		table.insert(N.poc, { typ = "p2kolo", x = x, y = y, z = 0, vx = u, vy = v, t = 0, dl = SZAP + (q.m - 1) * SCO, stoi = true, kto = w })
+		for j = 0, q.m - 1 do table.insert(w.mon, { t = w.t + SZAP + j * SCO, x = x, y = y, u = u, v = v, dl = (r * r - SR * SR) / (2 * q.b * q.v), gra = i == 1 }) end
+	end
+	G.dzwiek("g_p2monety", .9, .7)
+end
+local function monety(w)
+	for i = #w.mon, 1, -1 do local m = w.mon[i] if w.t >= m.t then
+		table.remove(w.mon, i) table.insert(N.poc, { typ = "p2kolo", x = m.x, y = m.y, z = 0, vx = m.u, vy = m.v, t = 0, dl = m.dl, dmg = N.sila(w, 24, 30), kto = w, r = 1.55, przez = true })
+		if m.gra then G.dzwiek("puszka", 1, .5) G.dzwiek("g_turla", .5, 1.3) G.wstrzas(2) end
+	end end
 end
 
 -- ---------- życzenie 1: deszcz ----------
-local function sciana(w, kx, ky, a)
-	-- rząd słupów wody od brzegu do brzegu z dziurą na dwa słupy
-	local u, v = G.kier(a) local p, q = -v, u
-	local moj = floor(((kx - w.dx) * p + (ky - w.dy) * q) / 2.5 + .5)
-	local gap = math.clamp(moj + (g:NextInteger(0, 1) * 2 - 1) * g:NextInteger(2, 3), -4, 3)
-	-- ostrzeżenie: dwa szerokie pasy po bokach, a między nimi wolna droga
-	for bok = -1, 1, 2 do
-		local tu, a0, a1, i0, i1 = {}, 1e9, -1e9, nil, nil
-		for i = bok < 0 and -10 or gap + 2, bok < 0 and gap - 1 or 10 do
-			local x, y = w.dx + p * i * 2.5, w.dy + q * i * 2.5 local s0, s1 = odcinek(x, y, u, v)
-			if s0 then
-				table.insert(tu, { x + u * s0, y + v * s0, (s1 - s0) / 12 }) a0, a1, i0, i1 = min(a0, s0), max(a1, s1), i0 or i, i
-				table.insert(N.poc, { typ = "p2fala", x = x + u * s0, y = y + v * s0, z = 0, vx = 0, vy = 0, t = 0, dl = 1.05, stoi = true, kto = w })
-			end
-		end
-		if i0 then
-			local sr = (i0 + i1) * 1.25
-			Be.pas(w.dx + p * sr + u * a0, w.dy + q * sr + v * a0, a, a1 - a0, (i1 - i0 + 1) * 1.25, 1.05, 0, w, function()
-				for _, f in tu do table.insert(N.poc, { typ = "p2fala", x = f[1], y = f[2], z = 0, vx = u * 12, vy = v * 12, t = 0, dl = f[3], dmg = N.sila(w, 24, 30), kto = w, r = 1.4, przez = true }) end
-			end, { kolor = cW })
+-- wszyscy kotkowie na arenie (kot to w tej chwili tylko cel dżina)
+local function koty()
+	local l = {}
+	if wo.kx and swoja(wo.kx, wo.ky) then table.insert(l, { wo.kx, wo.ky }) end
+	for _, q in require(script.Parent.Razem).inni do if q.gotowy and q.hp > 0 and swoja(q.x, q.y) then table.insert(l, { q.x, q.y }) end end
+	return l
+end
+-- BUBBLE LIFT: fala od brzegu do brzegu, bez dziury i za gruba na przewrót. Zanim ruszy, spadają bańki i czekają na ziemi: kto w którąś wejdzie, przelatuje nad wodą (Bo.krok)
+local FV = 11 -- jak szybko biegnie fala
+local ZAP, BLI = { 2.3, 2, 1.8 }, { 2.6, 3.4, 4.2 } -- ile sekund fala się zbiera; jak daleko od kotka spada najbliższa bańka
+local function sciana(w, a, k)
+	local u, v = G.kier(a) local p, q = -v, u local dl = ZAP[k]
+	local tu, naT = {}, {}
+	for i = -10, 10 do
+		local x, y = w.dx + p * i * 2.5, w.dy + q * i * 2.5 local s0, s1 = odcinek(x, y, u, v)
+		if s0 then
+			local f = { x = x, y = y, i = i, s0 = s0, s1 = s1 } table.insert(tu, f) naT[i + 11] = f
+			table.insert(N.poc, { typ = "p2fala", x = x + u * s0, y = y + v * s0, z = 0, vx = u * FV, vy = v * FV, t = 0, dl = dl + .3, stoi = true, kto = w }) -- strużki przed falą rysuje Bo.podloga
 		end
 	end
-	G.dzwiek("g_p2fala", 1, 1)
+	w.fal = { w.t + dl, function()
+		for _, f in tu do
+			table.insert(N.poc, { typ = "p2fala", x = f.x + u * f.s0, y = f.y + v * f.s0, z = 0, vx = u * FV, vy = v * FV, t = 0, dl = (f.s1 - f.s0) / FV, dmg = N.sila(w, 24, 30), kto = w, r = 1.6, przez = true })
+			-- za grzywą płynie jeszcze niska woda
+			if f.i % 2 == 0 then for j = 1, 2 do local s = f.s0 - .3 - j * 3.3 table.insert(N.poc, { typ = "p2piana", x = f.x + u * s, y = f.y + v * s, z = 0, vx = u * FV, vy = v * FV, t = 0, dl = (f.s1 - s) / FV, dmg = N.sila(w, 24, 30), kto = w, r = 3, przez = true }) end end
+		end
+		G.dzwiek("g_p2fala", 1, .8) G.wstrzas(5)
+	end }
+	-- bańki czekają, aż dojdzie do nich woda: przy każdym kotku jedna blisko i jedna dalej, reszta po całej arenie
+	local jest = {}
+	local function winda(x, y)
+		x, y = wArenie(w, x, y)
+		if (x - w.dx) ^ 2 + (y - w.dy) ^ 2 < 7 then return false end
+		for _, b in jest do if (b[1] - x) ^ 2 + (b[2] - y) ^ 2 < 8 then return false end end
+		local f = naT[floor(((x - w.dx) * p + (y - w.dy) * q) / 2.5 + .5) + 11] if not f then return false end
+		local do_ = dl + ((x - w.dx) * u + (y - w.dy) * v - f.s0 - 1.6) / FV if do_ < 1.6 then return false end
+		table.insert(jest, { x, y }) table.insert(N.poc, { typ = "p2winda", x = x, y = y, z = 11, vx = 0, vy = 0, t = 0, dl = do_, stoi = true, kto = w })
+		return true
+	end
+	for _, c in koty() do for j = 0, 1 do local b = N.los(0, 360) for i = 0, 11 do local x, y = G.kier(b + i * 30) local r = BLI[k] + j * 3.2 if winda(c[1] + x * r, c[2] + y * r) then break end end end end
+	for _ = 1, 5 - k do local x, y = G.kier(N.los(0, 360)) local r = N.los(5, 14) winda(w.dx + x * r, w.dy + y * r) end
+	G.dzwiek("g_p2fala", .7, 1.3) G.dzwiek("g_babelki", .8, 1.1)
 end
 local function banka(w, kx, ky)
-	local a, r = N.los(0, 360), N.los(0, 4.5) local x, y = G.kier(a) local X, Y = wArenie(w, kx + kot.vx * .4 + x * r, ky + kot.vy * .4 + y * r)
+	local a, r = N.los(0, 360), N.los(0, 4.5) local x, y = G.kier(a) local X, Y = wArenie(w, kx + G.zx(w, .65) + x * r, ky + G.zy(w, .65) + y * r)
 	table.insert(N.poc, { typ = "p2banka", x = X, y = Y, z = 11, X0 = X, Y0 = Y, X = X, Y = Y, spad = 11, t = 0, dl = 1.25, kto = w })
 	Be.strefa(X, Y, 1.9, 1.25, 0, w, function(p, q) N.sypnij(p, q, 1.2, 6, WODA, 4) G.dzwiek("g_babelki", .5, 1.3) end, cW)
 end
@@ -188,7 +225,7 @@ function HU.bebni(w, t, dt, l, p, kx, ky, k)
 	if n < ile then
 		if w.pn ~= n then
 			w.pn = n local a = N.los(0, 360) local x, y = G.kier(a) local v = n % 2 == 0 and l or p
-			w.hx, w.hy = wArenie(w, kx + kot.vx * .35, ky + kot.vy * .35)
+			w.hx, w.hy = wArenie(w, kx + G.zx(w, .6), ky + G.zy(w, .6))
 			v.hx, v.hy = w.hx, w.hy
 			for i = -1, 1 do local X, Y = w.hx + Q * i * 2.7, w.hy + Q * i * 2.7 Be.strefa(X, Y, 1.55, .66 + (i + 1) * .13, N.sila(w, 17, 22), w, function(q, r) G.dzwiek("drewno", .9, .7 + i * .12) G.wstrzas(2) N.sypnij(q, r, .8, 5, DYM, 5) end) end
 		end
@@ -240,21 +277,21 @@ function Bo.start(n, RU)
 		-- oszołomiony dostaje mocniej: to jest nagroda za znalezienie prawdziwej lampy
 		if st == "oglusz" and w.hpP and w.hp < w.hpP then w.hp = max(1, w.hp - (w.hpP - w.hp) * MOCNIEJ) end
 		-- każde życzenie musi się wydarzyć: dopóki dżin nie dostał w prawdziwej lampie, nie schodzi poniżej progu, a przy progu życzenie kończy się wcześniej
-		local pr = PROG[w.fazaB] pr = pr and not (w.fazaB == 3 and (st == "p2wielki" or st == "p2ssie" or KUBKI[st])) and pr[st == "oglusz" and 2 or 1] * w.mhp
-		if pr and w.hpP and w.hp < w.hpP and w.hp > 0 then w.hp = max(pr + 1, w.hpP - (w.hpP - w.hp) * math.clamp((w.hpP - pr) / (w.mhp * .1), .02, 1)) end -- im bliżej progu, tym słabiej boli
+		local pr = PROG[w.fazaB] pr = pr and not (w.fazaB == 3 and (st == "p2wielki" or st == "p2ssie" or st == "oglusz" or KUBKI[st])) and pr[st == "oglusz" and 2 or 1] * w.mhp
+		if pr and w.hpP and w.hpP > pr and w.hp < w.hpP and w.hp > 0 then w.hp = max(pr + 1, w.hpP - (w.hpP - w.hp) * math.clamp((w.hpP - pr) / (w.mhp * .1), .02, 1)) end -- im bliżej progu, tym słabiej boli
 		local dno = pr and w.hp < pr + w.mhp * .02
 		w.hpP = w.hp
 		if st == "p2piesc" then
-			N.obrot(w, G.kat(dx, dy), 300 * dt) w.z = .5 + sin(t * 4) * .15
+			N.obrot(w, G.cel(w, dx, dy), 300 * dt) w.z = .5 + sin(t * 4) * .15
 			local prz = ({ .72, .62, .54 })[k]
 			if w.kl > 0 and t > (w.kn or 0) then
 				w.kl -= 1 w.kn = t + prz w.ka = (w.ka or 135) + (w.kl % 2 == 0 and 90 or 45)
-				local X, Y = wArenie(w, kx + kot.vx * .25, ky + kot.vy * .25) klaszcz(w, X, Y, w.ka, PD)
+				local X, Y = wArenie(w, kx + G.zx(w, .5), ky + G.zy(w, .5)) klaszcz(w, X, Y, w.ka, PD)
 			end
 			if w.kl <= 0 and t > w.kn - prz + PD + .3 then stan(w, "stoi") w.odp = .5 end
 		elseif st == "p2spod" then
-			N.obrot(w, G.kat(dx, dy), 300 * dt) w.z = .5 + sin(t * 4) * .15
-			if w.kl > 0 and t > w.kn then w.kl -= 1 w.kn = t + .48 local X, Y = wArenie(w, kx + kot.vx * .3, ky + kot.vy * .3) spod(w, X, Y, .74) end
+			N.obrot(w, G.cel(w, dx, dy), 300 * dt) w.z = .5 + sin(t * 4) * .15
+			if w.kl > 0 and t > w.kn then w.kl -= 1 w.kn = t + .48 local X, Y = wArenie(w, kx + G.zx(w, .6), ky + G.zy(w, .6)) spod(w, X, Y, .74) end
 			if w.kl <= 0 and t > w.kn + .5 then stan(w, "stoi") w.odp = .5 end
 		elseif st == "p2wiruje" then
 			w.rot += min(1, t / .5) * 900 * dt
@@ -267,7 +304,7 @@ function Bo.start(n, RU)
 			if t > 2.1 then
 				w.z = 0
 				if zy == 1 then stan(w, "p2nurek") w.skoki, w.bn = ({ 2, 3, 3 })[k], .4
-				elseif zy == 2 then stan(w, "p2macha") w.nrk, w.kn = 0, 0
+				elseif zy == 2 then stan(w, "p2macha") w.nrk, w.kn, w.mon = 0, 0, {}
 				else
 					stan(w, "p2wielki") w.pod = true naLampe(w) N.sypnij(w.x, w.y, 3, 50, DYM, 12) G.dzwiek("wielkie", 1, .5) G.wstrzas(12)
 					local l, p = wezwij(w, "p2dlon", w.dx - Q * 9, w.dy - Q * 9), wezwij(w, "p2dlon", w.dx + Q * 9, w.dy + Q * 9)
@@ -279,15 +316,15 @@ function Bo.start(n, RU)
 		elseif st == "p2nurek" then
 			w.gl = nil w.z = max(-3.2, .8 - t * 9)
 			if not w.bum then w.bum = true G.dzwiek("g_plusk", 1, .7) N.sypnij(w.x, w.y, 2, 24, WODA, 8) G.krag(w.x, w.y, 3.4, .4, cW) end
-			if t > .5 then w.pod = true w.z = 0 stan(w, w.skoki > 0 and "p2plynie" or "p2sciana") w.kl = 0 end
+			if t > .5 then w.pod = true w.z = 0 stan(w, w.skoki > 0 and "p2plynie" or "p2sciana") w.kl, w.fal = 0, nil end
 		elseif st == "p2plynie" then
 			-- krąży pod wodą, widać tylko uszy, gogle i fale
 			w.pod = true
-			N.obrot(w, G.kat(dx, dy) + sin(t * 3) * 50, 260 * dt) local x, y = G.kier(w.rot)
+			N.obrot(w, G.cel(w, dx, dy) + sin(t * 3) * 50, 260 * dt) local x, y = G.kier(w.rot)
 			local X, Y = w.x + x * 8 * dt, w.y + y * 8 * dt if swoja(X + x, Y + y) then w.x, w.y = X, Y else w.rot += 200 * dt end
 			if g:NextNumber() < dt * 14 then N.sypnij(w.x, w.y, .6, 1, WODA, 4) end
 			if t > 1.9 or t > .9 and d < 3.4 then
-				stan(w, "p2chlup") local a, b = wArenie(w, kx + kot.vx * .55, ky + kot.vy * .55) w.sx, w.sy, w.x0, w.y0 = a, b, w.x, w.y
+				stan(w, "p2chlup") local a, b = wArenie(w, kx + G.zx(w, .75), ky + G.zy(w, .75)) w.sx, w.sy, w.x0, w.y0 = a, b, w.x, w.y
 				Be.strefa(a, b, 2.9, 1, N.sila(w, 28, 35), w, function(X_, Y_) G.dzwiek("g_p2chlup", 1, 1) G.dzwiek("wielkie", .8, 1) G.wstrzas(6) N.sypnij(X_, Y_, 2.2, 34, WODA, 11) end)
 			end
 		elseif st == "p2chlup" then
@@ -303,20 +340,19 @@ function Bo.start(n, RU)
 			if t > ({ 1.9, 1.6, 1.4 })[k] then w.skoki = dno and 0 or w.skoki - 1 stan(w, "p2nurek") end
 		elseif st == "p2sciana" then
 			w.pod = true lec(w, w.dx, w.dy, 0, dt, 2) w.rot = 45
-			local ile = ({ 1, 2, 2 })[k]
-			if w.kl < ile and t > .3 + w.kl * 2.3 then sciana(w, kx, ky, ({ 135, 315, 45, 225 })[g:NextInteger(1, w.kl > 0 and 4 or 2)]) w.kl += 1 end
-			if t > .3 + ile * 2.3 + 1.1 then stan(w, "p2ssie") w.x0, w.y0 = w.x, w.y end
+			local ile, co = ({ 1, 2, 2 })[k], ({ 0, 5, 4.6 })[k]
+			if w.kl < ile and t > .3 + w.kl * co then sciana(w, ({ 135, 315, 45, 225 })[g:NextInteger(1, w.kl > 0 and 4 or 2)], k) w.kl += 1 end
+			if w.fal and t >= w.fal[1] then local f = w.fal[2] w.fal = nil f() end
+			if t > .3 + (ile - 1) * co + ZAP[k] + 4.2 then stan(w, "p2ssie") w.x0, w.y0 = w.x, w.y end
 		-- ---------- złoto ----------
 		elseif st == "p2macha" then
 			N.obrot(w, 45, 240 * dt) lec(w, w.dx - Q * 1.5, w.dy + Q * 1.5, .6 + sin(t * 3) * .2, dt, 3)
 			local od, n, be, ko, kon = zlotoCz(k)
 			local bi = floor((t - od) / be) local cel = n - 1 - (n - 1 - bi) % 2 -- po dojściu do progu posągi przeskakują do ostatnich uderzeń (na te same pola)
 			if dno and bi > 1 and bi < cel and (t - od) / be % 1 < .08 then w.t += (cel - bi) * be t = w.t end
-			if w.nrk < 3 and t > .4 + w.nrk * 1.25 then w.nrk += 1 local X, Y = wArenie(w, kx + kot.vx * .3, ky + kot.vy * .3) kaskada(w, X, Y, w.nrk) end
-			if t > ko and w.kn < ({ 2, 3, 4 })[k] and t > ko + w.kn * .75 then
-				w.kn += 1 local a = w.kn % 2 == 0 and 45 or 135 local u, v = G.kier(a) local p, q = -v, u
-				for i = -1, 1 do local r = i * 5 + (i == 0 and 0 or N.los(-.6, .6)) kolo(w, kx + p * r, ky + q * r, i % 2 == 0 and a or a + 180, .85) end
-			end
+			if w.nrk < 3 and t > .4 + w.nrk * 1.25 then w.nrk += 1 local X, Y = wArenie(w, kx + G.zx(w, .6), ky + G.zy(w, .6)) kaskada(w, X, Y, w.nrk) end
+			if t > ko + w.kn * SPI[k].co and w.kn < SPI[k].ile then w.kn += 1 spirala(w, w.kn, k) end
+			monety(w)
 			if t > kon then stan(w, "p2ssie") w.x0, w.y0 = w.x, w.y end
 		-- ---------- ogromny ----------
 		elseif st == "p2wielki" then
@@ -389,7 +425,7 @@ function Bo.start(n, RU)
 			end
 		elseif st == "oglusz" then w.z = 0 if t > w.kn then w.fazaB = min(240, w.fazaB + 1) stan(w, "p2wyskok") N.sypnij(w.x, w.y, 2, 20, DYM, 8) end
 		elseif st == "p2wyskok" then -- otrząsa się i śmieje; to samo, gdy nikt nie wybrał lampy
-			w.pod = nil w.z = min(.5, t) N.obrot(w, G.kat(dx, dy), 300 * dt)
+			w.pod = nil w.z = min(.5, t) N.obrot(w, G.cel(w, dx, dy), 300 * dt)
 			if w.blad == nil then w.blad = 0 end
 			if t > 1 then if w.lam == nil and w.blad and w.hpP and w.nast_ then w.nast_ = nil end stan(w, "stoi") w.odp, w.ile = .3, ({ 2, 3, 3 })[k] end
 		elseif st == "ryczy" then if t > .6 then stan(w, "stoi") end
@@ -398,7 +434,7 @@ function Bo.start(n, RU)
 			w.pod = nil w.z = .5 + sin(G.czas() * 2.4) * .25
 			if not gon then w.stan = "stoi" return end
 			w.odp = max(0, (w.odp or .5) - dt)
-			N.obrot(w, G.kat(dx, dy), 260 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 260 * dt)
 			if w.odp <= 0 then
 				if w.ile <= 0 or dno then stan(w, "p2zycz") G.dzwiek("g_gong", 1, .8) return end
 				w.ile -= 1
@@ -494,8 +530,7 @@ Bo.podl = pl
 local MAXR = 40
 
 -- ---------- co klatkę u każdego gracza ----------
-local wo = {} -- w = dżin, st = jego poprzedni stan, dx, dy = ostatnie dobre miejsce
-local ba = nil -- bańka dookoła własnego kotka: { t, x, y }
+local ba = nil -- bańka dookoła własnego kotka: { t, x, y }; win = ta, która przenosi nad falą, h = jak wysoko, pek = od kiedy pękła
 local sz = nil -- które uderzenie szachownicy już ma swoje pola
 local st_ = { r = {} } -- rzeczy na stole: r[i] = { t, x, y } od chwili, gdy zgarnęła je dłoń
 local tw = { x = 0, y = 0, z = -9 } -- ogromna twarz
@@ -515,10 +550,12 @@ function Bo.krok(dt)
 	local w = szukaj()
 	local zywy = w and w.hp > 0 and not w.czeka
 	local st = zywy and w.stan or nil
+	wo.kx, wo.ky = kot.x, kot.y if kot.hp <= 0 then wo.kx = nil end
 	if zywy and not (G.gosc and G.gosc()) then if swoja(w.x, w.y) then wo.dx, wo.dy = w.x, w.y elseif wo.dx then w.x, w.y = wo.dx, wo.dy end end
 	local zy, k = 1, 1 if zywy then zy, k = runda(w) end
 	if st ~= wo.st then
 		if st == "p2zycz" then pcall(function() require(script.Parent.Kampania).baner(BAN[zy][k > 1 and 2 or 1], BAN[zy][3], ({ cW, cZ, cD })[zy]) end)
+		elseif st == "p2sciana" then pcall(function() require(script.Parent.Kampania).napis("BIG WAVE! HOP IN A BUBBLE!", cW) end)
 		elseif st == "p2kubki" then pcall(function() require(script.Parent.Kampania).baner("WHICH LAMP?", "follow the shaking one", cZ) end)
 		elseif st == "oglusz" then pcall(function() require(script.Parent.Kampania).napis("DIZZY DJINN!", cZ) end) end
 		if st == "p2wielki" then table.clear(st_.r) end
@@ -537,7 +574,40 @@ function Bo.krok(dt)
 		q.byl = true
 		if not ba and kot.hp > 0 and kot.niet <= 0 and kot.anim ~= "zryw" and (kot.x - q.X) ^ 2 + (kot.y - q.Y) ^ 2 < 4.4 then ba = { t = 0, x = kot.x, y = kot.y } G.dzwiek("g_babelki", 1, .8) if not wo.rada then wo.rada = true pcall(function() require(script.Parent.Kampania).napis("ROLL TO POP IT!", cW) end) end end
 	end end
-	if ba then
+	-- jedna fala uderza raz: kogo już zmoczyła, tego reszta wody tylko opływa
+	if st == "p2sciana" and (kot.mig or 0) > .75 then wo.mokry = 1.1 end
+	if (wo.mokry or 0) > 0 then wo.mokry -= dt kot.niet = max(kot.niet, .1) end
+	-- bańka, która czeka na falę: wystarczy w nią wejść
+	if not ba and kot.hp > 0 and kot.zz <= 0 and not kot.scena and kot.anim ~= "skill" then for _, q in Be.poc do if q.typ == "p2winda" and q.t > .6 and (kot.x - q.x) ^ 2 + (kot.y - q.y) ^ 2 < 3 then
+		ba = { t = 0, x = q.x, y = q.y, win = true, h = 0 } q.dl = 0 if kot.anim ~= "tnie" then kot.anim, kot.t = "stoi", 0 end
+		G.dzwiek("g_babelki", 1, 1.2) N.sypnij(q.x, q.y, 1, 10, WODA, 5) break
+	end end end
+	if ba and not ba.win and st == "p2sciana" then ba.win, ba.t, ba.h = true, 0, 0 end -- zwykła bańka też zabiera nad falę i już nie boli
+	if ba and ba.win then
+		ba.t += dt
+		if kot.hp <= 0 or kot.scena or not zywy then ba, kot.zz = nil, 0
+		elseif ba.pek then -- pękła za falą: kotek spada na cztery łapy
+			ba.pek += dt kot.zz = max(0, ba.h * (1 - (ba.pek / .24) ^ 2))
+			if ba.pek > .24 then ba, kot.zz = nil, 0 G.dzwiek("krok", 1, .7) N.sypnij(kot.x, kot.y, .8, 8, WODA, 4) end
+		else
+			-- czy fala dopiero nadciąga; leci się jej naprzeciw
+			local nad = false
+			for _, q in Be.poc do
+				if q.typ == "p2fala" and q.stoi then if q.t > ba.t + .3 then nad = true end
+				elseif q.typ == "p2fala" or q.typ == "p2piana" then
+					local s = (kot.x - q.x) * q.vx / FV + (kot.y - q.y) * q.vy / FV
+					if abs((kot.x - q.x) * q.vy / FV - (kot.y - q.y) * q.vx / FV) < 3.4 and s > -q.r - .7 then
+						nad = true
+						if s < 9 and not ba.ruch then ba.ruch = true local X, Y = ba.x - q.vx / FV * 3 * dt, ba.y - q.vy / FV * 3 * dt if swoja(X, Y) and not G.zajete(X, Y) then ba.x, ba.y = X, Y end end
+					end
+				end
+			end
+			ba.ruch = nil
+			ba.h = (1 - (1 - min(1, ba.t / .4)) ^ 2) * 2.6 + sin(ba.t * 4) * .14
+			local e = 1 - math.exp(-14 * dt) kot.x += (ba.x - kot.x) * e kot.y += (ba.y - kot.y) * e kot.vx, kot.vy, kot.zz, kot.niet = 0, 0, ba.h, max(kot.niet, .12)
+			if not nad and ba.t > .5 or ba.t > 8 then ba.pek = 0 G.dzwiek("pyk", 1, 1) N.sypnij(kot.x, kot.y, 1.2, 22, WODA, 7) end
+		end
+	elseif ba then
 		ba.t += dt
 		if kot.hp <= 0 or kot.scena or not zywy then ba = nil
 		elseif kot.anim == "zryw" then ba = nil G.dzwiek("pyk", 1, 1.2) N.sypnij(kot.x, kot.y, 1, 16, WODA, 7)
@@ -550,6 +620,18 @@ function Bo.krok(dt)
 		end
 	end
 	Bo.ba = ba
+	-- monety jadą po spirali: skąd wyszły i w którą stronę skręcają, widać z miejsca i kierunku, w jakim ruszyły
+	if w then for _, m in Be.poc do if m.typ == "p2kolo" then
+		local q = SPI[k]
+		if not m.sp then
+			local x, y = m.x - w.dx, m.y - w.dy local r = max(SR, sqrt(x * x + y * y)) local s = x * m.vy - y * m.vx > 0 and 1 or -1
+			m.sp = { a = math.atan2(y, x) - s * (r - SR) / q.b, s = s } m.sp.r = kresSpirali(w, q, m.sp.a, s) Bo.pocisk(m)
+		end
+		if not m.stoi then
+			local r, s = sqrt(SR * SR + 2 * q.b * q.v * m.t), m.sp.s local e = m.sp.a + s * (r - SR) / q.b local c, i = cos(e), sin(e) local n = q.v / sqrt(r * r + q.b * q.b)
+			m.x, m.y, m.vx, m.vy, m.sr = w.dx + c * r, w.dy + i * r, (c * q.b - s * i * r) * n, (i * q.b + s * c * r) * n, r
+		end
+	end end end
 	-- szachownica: pola, na które za chwilę spadną posągi
 	if st == "p2macha" then
 		local od, n, be = zlotoCz(k) local b = floor((w.t - od) / be)
@@ -587,7 +669,7 @@ function Bo.krok(dt)
 		tw.x, tw.y = w.dx + tw.b * Q - tw.g * Q, w.dy + tw.b * Q + tw.g * Q
 	end
 end
-function Bo.czysc() oddaj() if pl.co ~= 0 then pl.co, pl.r = -1, 0 end ba, sz = nil, nil wo.dx, wo.dy = nil, nil table.clear(st_.r) end
+function Bo.czysc() if ba and ba.win and kot then kot.zz = 0 end oddaj() if pl.co ~= 0 then pl.co, pl.r = -1, 0 end ba, sz = nil, nil wo.dx, wo.dy, wo.kx = nil, nil, nil table.clear(st_.r) end
 -- ruch pocisków liczony u każdego: pięści wysuwają się z dywanika i zderzają
 function Bo.pocisk(p)
 	if p.typ == "p2piesc" then
@@ -596,13 +678,18 @@ function Bo.pocisk(p)
 		p.fr = function() return r end
 	elseif p.typ == "p2dywan" or p.typ == "p2kurz" then p.fr = function(q) return floor(q.t * 9) % 4 end
 	elseif p.typ == "p2moneta" then p.fr = function(q) return floor(q.t * 12 + p.x) % 8 end
-	elseif p.typ == "p2kolo" then local r = floor((G.kat(p.vx, p.vy) % 180) / 45 + .5) % 4 p.fr = function(q) return r * 4 + floor(q.t * 14) % 4 end
+	elseif p.typ == "p2kolo" then p.fr = function(q) return floor((G.kat(q.vx or 0, q.vy or 1) % 180) / 45 + .5) % 4 * 4 + floor(q.t * 14) % 4 end -- sieć pyta o klatkę samym czasem, bez kierunku
+	elseif p.typ == "p2winda" or p.typ == "p2piana" then p.fr = function(q) return floor(q.t * 7) % 4 end
 	elseif p.typ == "p2banka" then p.fr = function(q) return floor(q.t * 7) % 4 end
-	elseif p.typ == "p2fala" then p.fr = p.stoi and function(q) return min(3, floor(q.t / q.dl * 4)) end or function(q) return 4 + floor(q.t * 9) % 4 end
+	elseif p.typ == "p2fala" then p.fr = p.stoi and function(q) return min(3, floor(q.t / p.dl * 4)) end or function(q) return 4 + floor(q.t * 9) % 4 end
 	elseif p.typ == "p2cukier" then p.fr = function() return 2 end end
 end
-function Bo.piesci() -- położenie pięści w tej klatce
-	for _, p in Be.poc do if p.typ == "p2piesc" and p.X0 then
+function Bo.piesci() -- położenie pięści i baniek w tej klatce
+	for _, p in Be.poc do if p.typ == "p2winda" then
+		if not p.moj then p.moj = true Bo.pocisk(p) end
+		p.z = p.t < .6 and 11 * (1 - (p.t / .6) ^ 2) or .3 + abs(sin((p.t - .6) * 3)) * .35
+	elseif p.typ == "p2kolo" and p.stoi then p.z = p.t < .3 and sin(p.t / .3 * pi) * 2 or 0
+	elseif p.typ == "p2piesc" and p.X0 then
 		local ud = p.r or .9 -- chwila ciosu
 		if p.X == p.X0 and p.Y == p.Y0 then p.z = p.t < ud - .14 and -3.4 + p.t / (ud - .14) * 1.4 or min(1.8, -2 + (p.t - ud + .14) / .14 * 3.8)
 		else local e = p.t < ud - .16 and -.05 * sin(p.t * 20) or min(1, (p.t - ud + .16) / .16) p.x, p.y, p.z = p.X0 + (p.X - p.X0) * e, p.Y0 + (p.Y - p.Y0) * e, p.t < .28 and -2.4 + p.t / .28 * 2.6 or .2 end
@@ -610,7 +697,7 @@ function Bo.piesci() -- położenie pięści w tej klatce
 end
 local PUSTY = { col = buffer.create(4), z = buffer.create(1), w = 1, h = 1, ox = 0, oy = 0 }
 Bo.PUSTY = PUSTY
-Bo.POC = { p2piesc = D.piesc, p2dywan = D.dywanik, p2moneta = D.moneta, p2kolo = D.kolo, p2banka = D.banka, p2fala = D.fala, p2cukier = function() return D.zeStolu(2) end, p2kurz = function(f) return D.dym(f, 2, 0) end }
+Bo.POC = { p2piesc = D.piesc, p2dywan = D.dywanik, p2moneta = D.moneta, p2kolo = D.kolo, p2banka = D.banka, p2fala = D.fala, p2piana = D.piana, p2winda = D.winda, p2cukier = function() return D.zeStolu(2) end, p2kurz = function(f) return D.dym(f, 2, 0) end }
 
 -- ---------- na ziemi i dookoła ----------
 function Bo.podloga(ekran, O_)
@@ -622,6 +709,27 @@ function Bo.podloga(ekran, O_)
 		-- krople robią kręgi na wodzie
 		for i = 0, 9 do local e = (t * .9 + i * .37) % 1 local n = floor(t * .9 + i * .37) local x, y = kot.x + sin(n * 12.9 + i * 7.1) * 11, kot.y + cos(n * 7.7 + i * 3.3) * 11 if swoja(x, y) then local X, Y = ekran(x, y) O_.krag(X, Y, .3 + e * 1.3, 0, cP) end end
 		if w.pod then local X, Y = ekran(w.x, w.y) for i = 0, 1 do O_.krag(X, Y, 1.8 + (t * 1.6 + i * .8) % 1.6, 0, cP) end end
+	end
+	-- zanim ruszy fala, po podłodze biegną od brzegu strużki wody: widać, skąd przyjdzie i dokąd
+	if st == "p2sciana" then for _, m in Be.poc do if m.typ == "p2fala" and m.stoi then
+		local u, v = m.vx / FV, m.vy / FV
+		if not m.kon then local n = 0 for s = 1, 60 do if swoja(m.x + u * s, m.y + v * s) then n = s end end m.kon = n end
+		local X, Y = ekran(m.x, m.y) O_.pasmo(X, Y, (u + v) * Q, (u - v) * Q, 0, m.kon * min(1, m.t / (m.dl - .5)), .5, 1, cW, cP)
+	end end end
+	-- tor spirali: najpierw całe ramię, potem kawałek przed każdą monetą (chyba że już widać tor następnej spirali)
+	if st == "p2macha" then
+		local _, k = runda(w) local q = SPI[k] local cale = false
+		for _, m in Be.poc do if m.typ == "p2kolo" and m.stoi then cale = true break end end
+		for _, m in Be.poc do if m.typ == "p2kolo" and m.sp and (m.stoi or not cale) then
+			local r, kon = m.stoi and SR or m.sr or SR, m.sp.r local f = m.stoi and min(.95, m.t / SZAP) or .95
+			if not m.stoi then kon = min(kon, r + 4) end
+			while r < kon do
+				local d = min(kon - r, 1.7 * q.b / sqrt(r * r + q.b * q.b))
+				local x, y = naSpirali(q, m.sp.a, m.sp.s, r) local x1, y1 = naSpirali(q, m.sp.a, m.sp.s, r + d) local a, b = x1 - x, y1 - y local n = sqrt(a * a + b * b) if n < .05 then break end
+				local X, Y = ekran(w.dx + x, w.dy + y) O_.pasmo(X, Y, (a + b) / n * Q, (a - b) / n * Q, -.12, n + .12, 1.5, f, cC, cC)
+				r += d
+			end
+		end end
 	end
 	if st == "p2wybor" then for _, v in G.wrogowie do if v.typ == "p2lampa" and v.hp > 0 and not v.pod then local X, Y = ekran(v.x, v.y) O_.krag(X, Y, 1.9 + sin(t * 6) * .12, 0, cZ) end end end
 end
@@ -645,7 +753,7 @@ function Bo.duszki(dodaj, duszek, czas)
 	end
 	if w.kona or st == "scena" or lampaWid(w) then
 		local an, f = 0, 0
-		if st == "p2ssie" or w.lamD then an, f = 1, floor(czas * 18) % 2 end
+		if st == "p2ssie" or w.lamD or st == "p2macha" and t > select(4, zlotoCz(select(2, runda(w)))) then an, f = 1, floor(czas * 18) % 2 end
 		if not Bo.po then dodaj(duszek(`p2L{an}{f}1`, D.lampa, an, f, 1), M, 0) end
 	end
 	if w.kona or st == "scena" then return end
@@ -659,7 +767,8 @@ function Bo.duszki(dodaj, duszek, czas)
 	if zy == 1 and ZYCZ[st] and (st ~= "p2zycz" or t > 1) then
 		for i = 0, 21 do local c = czas * 1.9 + i * .618 local e, q = c % 1, floor(c) dodaj(duszek("p2kropla", kropla), { x = kot.x + sin(q * 12.9 + i * 78.2) * 15, y = kot.y + cos(q * 37.7 + i * 11.3) * 15 }, 11 * (1 - e)) end
 	end
-	if ba then local f = floor(czas * 7) % 4 dodaj(duszek("bep2banka" .. f, D.banka, f), { x = kot.x + .05, y = kot.y - .05 }, max(0, (kot.st and kot.st.s and kot.st.s.z and kot.st.s.z[1] or 0) - .5)) end
+	if ba and not ba.pek then local f = floor(czas * 7) % 4 dodaj(duszek("bep2banka" .. f, D.banka, f), { x = kot.x + .05, y = kot.y - .05 }, max(0, (ba.win and ba.h or kot.st and kot.st.s and kot.st.s.z and kot.st.s.z[1] or 0) - .5)) end
+	if st == "p2sciana" then for _, q in require(script.Parent.Razem).inni do if q.gotowy and q.hp > 0 and q.zz > 1 and q.anim ~= "skill" then local f = floor(czas * 7) % 4 dodaj(duszek("bep2banka" .. f, D.banka, f), { x = q.x + .05, y = q.y - .05 }, q.zz - .5) end end end
 	-- złote koty skaczą z pola na pole; każdy chodzi tam i z powrotem
 	if st == "p2macha" then
 		local _, k = runda(w) local od, n, be = zlotoCz(k) local c = (t - od) / be local b = floor(c)
@@ -760,7 +869,7 @@ function Bo.zadania(l, duszek)
 		local r = q < 0 and 6 or 14
 		for f = 0, 1 do d(`p2H{q}plaska{r}{f}`, D.dlon, r * 22.5, q, "plaska", f) d(`p2H{q}puka2{f}`, D.dlon, 45, q, "puka", f) d(`p2H{q}wisi2{f}`, D.dlon, 45, q, "wisi", f) end d(`p2H{q}brzeg{r}0`, D.dlon, r * 22.5, q, "brzeg", 0)
 	end
-	for k, n in { p2piesc = 8, p2dywan = 4, p2moneta = 8, p2kolo = 16, p2banka = 4, p2fala = 8 } do for f = 0, n - 1 do d("be" .. k .. f, Bo.POC[k], f) end end
+	for k, n in { p2piesc = 8, p2dywan = 4, p2moneta = 8, p2kolo = 16, p2banka = 4, p2fala = 8, p2piana = 4, p2winda = 4 } do for f = 0, n - 1 do d("be" .. k .. f, Bo.POC[k], f) end end
 end
 
 -- ---------- wejście: lampa drży, z dziobka leci dym, a dym okazuje się kotem ----------

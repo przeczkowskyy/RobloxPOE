@@ -12,7 +12,7 @@ local PAP, ZLO, MO, MOJ = PAL.papier, PAL.zloto, PAL.p4mos, PAL.p4mosj
 local g = Random.new()
 
 B.T = {
-	p4sultan = { n = "THE SUNDIAL SULTAN", hp = 225000, bije = 3.9, exp = 300, zl = { 480, 640 }, r = 2.4, wys = 6.4, pas = 11.6, prog = 40, hoj = 6, od = 40, odr = 0, panc = 32, zyw = 15, boss = true, dud = true, kol = { ZLO, MO, PAL.p4gra, PAL.p4kop, PAL.p4fio } },
+	p4sultan = { n = "THE SUNDIAL SULTAN", hp = 240000, bije = 3.9, exp = 300, zl = { 480, 640 }, r = 2.4, wys = 6.4, pas = 11.6, prog = 40, hoj = 6, od = 40, odr = 0, panc = 32, zyw = 15, boss = true, dud = true, kol = { ZLO, MO, PAL.p4gra, PAL.p4kop, PAL.p4fio } },
 	p4spare = { n = "SPARE TIME", hp = 900, exp = 6, zl = { 1, 4 }, r = 1.2, wys = 3, pas = 4.6, prog = 99, hoj = 0, od = 40, re = 0, odr = 0, stoi = true, dud = true, kol = { ZLO, PAL.p4szkj, PAL.p4mosc, PAL.p4zlb } },
 }
 B.STANY = { "p4tyka", "p4niebo", "p4wsk", "p4staje", "p4gong", "p4sypie", "p4cofa", "p4okno", "p4wir", "p4przest", "p4rosnie", "p4pada" }
@@ -131,9 +131,9 @@ function B.start(N, RU)
 				for i = 0, ka - 1 do local r = q.a0 + q.ile * 17 + i * 360 / ka local x, y = G.kier(r) local p = { typ = "p4tryb", x = w.x + x * 2.8, y = w.y + y * 2.8, z = .7, vx = x * 11, vy = y * 11, t = 0, dl = 1.6, dmg = sila(w, 15, 19), kto = w, r = .75, kr_ = r } table.insert(poc, p) table.insert(q.tr, p) end
 			end
 		elseif q.ile == n and w.t > .35 + n * .3 + .32 then
-			q.ile += 1 obrot(w, G.kat(dx, dy), 360)
+			q.ile += 1 obrot(w, G.cel(w, dx, dy), 360)
 			local l = {}
-			for i, p in q.tr do local e = table.find(poc, p) if e and (p.x - w.dx) ^ 2 + (p.y - w.dy) ^ 2 < 400 then table.remove(poc, e) table.insert(l, { p.x, p.y, i % 2 == 0 and G.kat(kot.x + kot.vx * .2 - p.x, kot.y + kot.vy * .2 - p.y) or p.kr_ + 180 }) end end
+			for i, p in q.tr do local e = table.find(poc, p) if e and (p.x - w.dx) ^ 2 + (p.y - w.dy) ^ 2 < 400 then table.remove(poc, e) table.insert(l, { p.x, p.y, i % 2 == 0 and G.kat(kot.x + G.zx(w, .35) - p.x, kot.y + G.zy(w, .35) - p.y) or p.kr_ + 180 }) end end
 			q.tr = {} G.dzwiek("g_p4klik", 1.2, .6) G.dzwiek("lod", .8, 1.2) G.krag(w.x, w.y, 17, .5, cBL)
 			local dl = fa == 3 and 1.15 or 1.35 zamroz(w, l, dl) q.kon = w.t + dl
 			local m = {} for i = 1, #l, 2 do table.insert(m, l[i]) end pamietaj(q, function(k) zamroz(w, m, 1.15, k) end)
@@ -182,7 +182,7 @@ function B.start(N, RU)
 			q.ile += 1 q.nas += 1.15 local ro = q.R q.R = max(10.6, q.R - 1.4)
 			local s = Be.stozek(w.x, w.y, 0, 180, 21, .95, sila(w, 14, 18), w, function() for _ = 1, 16 do local a, r = los(0, 2 * pi), los(ro, 20) sypnij(w.x + cos(a) * r, w.y + sin(a) * r, .8, 2, PIA, 5) end G.dzwiek("g_p4piasek", .7, 1.2) end, { od = ro, kolor = cPIA, ef = "lep" }) s.piach = w
 			-- pilnuje klepsydry: co drugi raz wskazuje kotka cieniem
-			if q.ile % 2 == 0 then q.h = godz(G.kat(dx, dy)) local r = rotG(q.h) klin(w, r, .75, 18, 23, function() smuga(w, r, TRYBY) G.dzwiek("uderzenie", .7, .9) end) end
+			if q.ile % 2 == 0 then q.h = godz(G.cel(w, dx, dy)) local r = rotG(q.h) klin(w, r, .75, 18, 23, function() smuga(w, r, TRYBY) G.dzwiek("uderzenie", .7, .9) end) end
 		end
 		if q.ile == 8 and w.t > q.nas then q.ile = 9 Be.stozek(w.x, w.y, 0, 180, 21, 1.2, sila(w, 38, 44), w, function() G.wstrzas(9) G.dzwiek("wielkie", 1, .7) G.dzwiek("g_p4gong", 1.2, .5) kasuj(w) q.szk = nil end) end
 		if q.ile == 9 and w.t > q.nas + 1.5 then wolny(w, .8) end

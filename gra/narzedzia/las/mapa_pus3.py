@@ -418,6 +418,107 @@ def niski(g,x,y,h):
     elif q<.9: krzaczek(g,x,y,0,1.)
     elif h>1.6 and q<.96: opuncja(g,x,y,.6)
     else: glaz(g,x,y,.6)
+# ---------- atlas do losowych map (poziomy 1 i 2) ----------
+# płaskowyż słonia kolejarza
+def torS(g,x,y,rot=0,n=4):                              # kawałek torów, trochę pogięty
+    with g.at(x,y,0,rot):
+        g.obj(.3)
+        for i in range(n): g.b((i-(n-1)/2)*1.15,g.R()*.2,0,.45,2.8,.12,'p3drewc' if i%3 else 'p3drew')
+        for s in(-.85,.85): g.b(0,s,.12,n*1.15,.18,.14,'stalj')
+def koziol(g,x,y,rot=0):                                # kozioł oporowy na końcu torów
+    with g.at(x,y,0,rot):
+        g.obj(); g.b(0,0,0,.6,3.2,.3,'p3drewc')
+        for s in(-1,1): g.b(0,s,.3,.5,.45,1.9,'p3drew'); g.b(-.7,s,.3,.5,.45,1.,'p3drewc')
+        g.b(.1,0,1.7,.7,3.6,.8,'papier')
+        for q in(-1,0,1): g.b(.14,q*1.2,1.72,.72,.55,.76,'czer')
+        for s in(-1,1): g.b(.1,s*1.5,2.5,.5,.5,.4,'zloto')
+def semafor(g,x,y,k=1,rot=0):                           # semafor: ramię w górę albo w dół i lampa
+    with g.at(x,y,0,rot):
+        g.obj(); g.b(0,0,0,1.3,1.3,.5,'p3kop'); g.b(0,0,.5,.42,.42,6.6,'p3krem')
+        for z in(1.6,3.6): g.b(0,0,z,.46,.46,.7,'czer')
+        g.b(0,-.1,7.1,.9,.8,.8,'p3kopc'); g.b(0,-.5,7.25,.5,.1,.5,'swiatlo','glow'); g.b(0,0,7.9,.5,.5,.3,'zloto')
+        for i in range(4): g.b(.5+i*.62,-.1,6.1+(i*.42 if k else -i*.42),.7,.22,.6,'czer' if i!=2 else 'papier')
+        for i in range(5): g.b(-.32,0,.9+i*1.1,.3,.5,.1,'stal')
+def zwrotnica(g,x,y):                                   # dźwignia zwrotnicy z ciężarkiem
+    g.obj(); g.b(x,y,0,1.5,.9,.35,'p3drewc'); g.b(x,y,.35,.7,.6,.5,'stal'); [g.b(x+i*.24,y,.8+i*.42,.24,.24,.5,'stalj') for i in range(4)]; g.b(x+.95,y,2.4,.5,.4,.5,'czer'); g.b(x-.4,y,.6,.7,.6,.6,'tusz')
+def drezyna(g,x,y,rot=0):                               # ręczna drezyna z wahadłem
+    with g.at(x,y,0,rot):
+        torS(g,0,0,0,4); g.obj(); g.b(0,0,.75,3.2,2.1,.3,'p3drewj'); g.b(0,0,1.05,.5,.5,1.7,'czer'); g.b(-.7,0,2.7,1.4,.24,.24,'zloto'); g.b(.7,0,2.45,1.4,.24,.24,'zloto')
+        for a in(-1.4,1.4): g.b(a,0,2.9 if a<0 else 2.3,.24,1.5,.24,'zlotoc')
+        for a in(-1.,1.):
+            for b in(-.95,.95): g.b(a,b,.25,.85,.2,.85,'tusz'); g.b(a,b*1.06,.5,.3,.16,.3,'stalj')
+def ciuchcia(g,x,y):                                    # zardzewiała lokomotywa, która wjechała w skałę
+    torS(g,x,y,0,7); g.obj()
+    for i in range(3): g.b(x-2.2+i*1.9,y-1.15,.25,1.5,.3,1.5,'tusz'); g.b(x-2.2+i*1.9,y-1.28,.75,.5,.16,.5,'zloto')
+    g.b(x-.1,y,1.1,7.4,2.3,.5,'czerc'); g.b(x-1.2,y,1.6,4.6,2.2,1.3,'p3kopc'); g.b(x-1.2,y,1.8,4.6,1.7,1.7,'p3kopc'); g.b(x-1.2,y,3.5,4.4,1.,.2,'p3kopj')
+    for a in(-3.,-1.4,.2): g.b(x+a,y,1.65,.3,2.35,1.45,'zloto')
+    g.obj(); g.b(x-3.6,y,1.7,.3,1.9,1.5,'zlotoc'); g.b(x-3.75,y,2.,.2,1.1,.9,'swiatlo','glow'); g.b(x-2.7,y,3.6,.8,.8,1.3,'p3kopc'); g.b(x-2.7,y,4.9,1.4,1.4,.6,'czer'); g.b(x-2.7,y,5.5,1.1,1.1,.3,'zloto'); g.b(x-1.,y,3.6,.9,.9,.7,'zloto')
+    g.obj(); g.b(x+2.4,y,1.6,2.6,2.5,2.6,'czer'); g.b(x+2.4,y-1.28,2.7,1.5,.1,1.1,'tusz'); g.b(x+2.4,y,4.2,3.2,3.,.35,'p3kopc'); g.b(x+2.4,y,4.55,2.4,2.2,.25,'p3kop')
+    for i in range(4): g.b(x-4.1-i*.2,y,.2,.4,2.4-i*.5,.9-i*.18,'czer')
+def szyny(g,x,y):                                       # sterta szyn i podkładów
+    g.obj(); [g.b(x,y-.9+i*.6,0,3.8,.5,.35,'p3drew' if i%2 else 'p3drewc') for i in range(4)]; [g.b(x+(i%2)*.3,y-.6+i*.55,.35,4.2,.2,.24,'stalj') for i in range(3)]; g.b(x,y,.6,3.9,.2,.24,'stal')
+def bagaz(g,x,y):                                       # skrzynie i walizki, które się zsunęły
+    g.obj(); g.b(x,y,0,1.8,1.6,1.4,'p3drew'); [g.b(x,y,z,1.9,1.7,.2,'p3drewc') for z in(0,1.2)]; g.b(x+1.5,y-.6,0,1.3,.8,1.,'pindygo'); g.b(x+1.5,y-.6,.9,.5,.2,.3,'zloto'); g.b(x+.2,y+.1,1.4,1.3,1.,.8,'czerc'); g.b(x+.2,y-.42,1.6,.3,.1,.3,'zloto')
+# wąwóz echa kojota
+def malunek(g,x,y):                                     # skała z namalowanym tunelem i drogą w środku
+    g.obj(); slup(g,x,y+.6,6.6,2.8,5.4,zw=.02); g.b(x,y+.6,5.4,3.8,1.8,.5,'p3skalaj'); g.obj()
+    for i,(w,h) in enumerate(((4.4,2.6),(3.9,3.3),(3.,3.9),(1.8,4.2))): g.b(x,y-.98-i*.02,0,w,.14,h,'papier')
+    for i,(w,h) in enumerate(((3.8,2.4),(3.3,3.),(2.5,3.5),(1.4,3.8))): g.b(x,y-1.1-i*.02,0,w,.14,h,'tusz')
+    for i,(w,h) in enumerate(((2.8,.4),(1.9,.8),(1.1,1.2),(.5,1.6))): g.b(x,y-1.24-i*.02,0,w,.1,h,'p3kopj')
+    for i in range(3): g.b(x,y-1.36,.1+i*.5,.26-i*.05,.08,.28,'zloto')
+    g.b(x+2.9,y-1.5,0,.8,.8,.7,'stal'); g.b(x+2.9,y-1.5,.7,.6,.6,.08,'papier'); g.b(x+3.2,y-1.4,.6,.12,.12,.9,'p3drew')       # wiadro z farbą
+def acme(g,x,y,k=1.,c='czer'):                          # skrzynia ACME
+    g.obj(); g.b(x,y,0,2.*k,2.*k,1.7*k,'p3drewj'); [g.b(x,y,z*k,2.12*k,2.12*k,.24*k,'p3drew') for z in(0,1.5)]; g.b(x,y-1.04*k,.5*k,1.7*k,.1,.7*k,'papier'); [g.b(x+(q-1.5)*.4*k,y-1.1*k,.62*k,.26*k,.08,.46*k,c) for q in range(4)]; g.b(x,y,1.74*k,1.3*k,.3*k,.1,c)
+def kowadlo(g,x,y):                                     # kowadło, które już spadło, i tarcza pod nim
+    g.obj(.3); [g.b(x,y,i*.03,w,w*.76,.05,c) or g.b(x,y,i*.03,w*.76,w,.05,c) for i,(w,c) in enumerate(((3.6,'czer'),(2.7,'papier'),(1.8,'czer')))]
+    g.obj(); g.b(x+.4,y+.2,.1,1.2,.9,.4,'p3kopc'); g.b(x+.4,y+.2,.5,.7,.6,.5,'p3kop'); g.b(x+.4,y+.2,1.,1.9,.9,.6,'p3kopc'); g.b(x-.8,y+.2,1.15,.7,.5,.4,'p3kop'); g.b(x+.4,y-.28,1.1,.8,.08,.4,'papier')
+def gramofon(g,x,y,rot=0):                              # wielka tuba na skrzyni: tu się słucha echa
+    with g.at(x,y,0,rot):
+        g.obj(); g.b(0,0,0,2.2,2.,1.4,'p3drewc'); g.b(0,0,1.4,2.4,2.2,.24,'p3drewj'); g.b(0,0,1.64,1.5,1.5,.14,'tusz'); g.b(0,0,1.76,.4,.4,.1,'czer'); g.b(1.2,0,.6,.5,.2,.2,'zloto')
+        g.obj(); g.b(.5,.6,1.7,.3,.3,1.4,'zlotoc')
+        for i,w in enumerate((.6,.9,1.4,2.1,2.9)): g.b(.5,.5-i*.42,3.+i*.16,w,.46,w,'zloto' if i%2 else 'zlotoc')
+        g.b(.5,-1.42,3.9,1.7,.1,1.7,'p3kopc')
+def banjo(g,x,y):                                       # pieniek, banjo i kubek
+    g.obj(); g.b(x,y,0,1.7,1.4,.9,'p3drew'); g.b(x,y,0,1.4,1.7,.9,'p3drew'); g.b(x,y,.9,1.2,1.2,.08,'p3drewj'); g.obj()
+    with g.at(x+1.3,y-.4,0,20): g.b(0,0,0,1.7,.4,1.2,'p3krem'); g.b(0,0,.2,1.3,.42,1.6-.6,'p3krem'); g.b(0,-.05,-.02,1.1,.5,1.3,'papier'); g.b(0,.05,1.2,.3,.3,2.2,'p3drewc'); g.b(0,.05,3.4,.6,.36,.6,'czer')
+    g.b(x-.3,y-.2,.98,.5,.5,.6,'stal')
+def strzalki(g,x,y):                                    # drogowskaz w trzy strony, każda mówi co innego
+    g.obj(); g.b(x,y,0,.4,.4,5.,'p3drewc')
+    for z,a,c in((4.,1,'p3krem'),(3.,-1,'p3afisz'),(2.,1,'p3drewj')): g.b(x+a*.8,y-.25,z,2.4,.2,.75,c); g.b(x+a*2.1,y-.25,z+.16,.4,.2,.43,c); [g.b(x+a*.8+(q-1.5)*.5,y-.37,z+.22,.3,.06,.3,'tusz') for q in range(4)]
+def kakt(g,x,y):                                        # kaktus w kowbojskim kapeluszu
+    kaktus(g,x,y,1.25); g.obj(); g.b(x,y,4.1,2.3,1.7,.22,'p3drew'); g.b(x,y,4.3,1.3,1.1,.9,'p3drew'); g.b(x,y,4.32,1.4,1.2,.25,'czer')
+def plot(g,x,y):                                        # połamany płot
+    g.obj()
+    for i in range(4): g.b(x-2.1+i*1.4,y+(i%2)*.12,0,.4,.4,(1.9,1.5,2.1,1.1)[i],'p3drew')
+    for z in(.6,1.3): g.b(x-.4,y-.1,z,4.4 if z<1 else 3.,.18,.26,'p3drewj')
+def skalaA(g,x,y,h,w=4.4):                              # jedna skała do ściany wąwozu
+    u,v=w*(.92+g.R()*.16),w*(.88+g.R()*.16); g.obj(); slup(g,x,y,u,v,h,zw=.016); k=1-.016*h
+    g.b(x+(g.R()-.5)*.6,y+(g.R()-.5)*.6,h,u*k*.55,v*k*.55,.35+g.R()*.5,g.los(['p3skalaj','p3skala','p3piasj']))
+    if g.R()<.5: a=g.los([-1,1]); g.b(x+a*u*.4,y-v*.48,0,1.4,1.,.9+g.R()*1.2,'p3skala')
+def polka(g,x,y,h):                                     # niska skałka z krzakiem
+    g.obj(); slup(g,x,y,2.7,2.4,h); g.b(x+.2,y,h,1.4,1.2,.3,'p3skalaj')
+def kamyki(g,x,y): g.obj(.3); [g.b(x+a,y+b,0,w,w*.8,w*.6,g.los(['p3skala','p3fioj','p3skalaj'])) for a,b,w in((0,0,.6),(.5,-.3,.4),(-.4,-.35,.35))]
+def kepka(g,x,y):                                       # sucha trawa
+    g.obj(.3); c=g.los(['p3drewj','p3kakj','p3scc']); [g.b(x+math.cos(i*1.3)*.3,y+math.sin(i*1.3)*.3,0,.12,.12,.4+g.R()*.5,c) for i in range(6)]
+# farby ziemi w losowych mapach; druga lista = te, które leżą na ścieżkach i placach; potem barwa spoin, trawek i świateł
+ZIE=('p3pias p3piasc p3piasj p3sc p3scc p3skala p3skalaj p3fuga p3fio p3fioj p3krem p3kop p3kopj zloto czer','p3sc p3scc p3skala p3skalaj p3fuga p3fio p3fioj p3krem p3kop p3kopj zloto czer','p3fuga','p3drewj',['swiatlo','latarnia'],'p3dol p3mgla')
+def rdzen(f,r):                                         # rzecz ze ściany krainy zatrzymuje tylko środkiem, żeby nie zatykała wąskich przejść
+    import swiat
+    def d(g,x,y):
+        n=len(swiat.KL); f(g,x,y); q=[(max(-r,min(k[0],k[3])),max(-r,min(k[1],k[4])),k[2],min(r,max(k[0],k[3])),min(r,max(k[1],k[4])),*k[5:]) for k in swiat.KL[n:]]
+        swiat.KL[n:]=[k if k[0]<k[3] and k[1]<k[4] else (0,0,5,.1,.1,5.1,*k[6:]) for k in q]
+    return d
+def atlas(rz0):
+    rz=lambda n,*fs,**k:rz0(n,*[rdzen(f,1.25 if n=='drzewo' else .7) if n in('drzewo','niski') else f for f in fs],**k)
+    A=lambda f,*a,**k:lambda g,x,y:f(g,x,y,*a,**k)
+    rz('drzewo',*[A(skalaA,h,w) for h,w in((3.8,4.6),(5.4,4.6),(5.4,4.2),(7.8,4.6),(7.8,4.2),(9.8,4.4))],lambda g,x,y:(g.obj(),iglak(g,x,y,8.6))); rz('niski',A(polka,1.2),A(polka,2.),A(glaz,1.),A(glaz,1.3),A(krzaczek,0,1.3),A(opuncja,.9))
+    rz('skala',A(skalaA,5.4,4.),A(skalaA,7.8,4.)); rz('grzybek',A(grzybek,5.4,.9),A(grzybek,4.4,.8)); rz('kaktus',A(kaktus,1.),A(kaktus,1.3)); rz('kakt',kakt); rz('opuncja',A(opuncja,1.)); rz('glaz',A(glaz,1.),A(glaz,1.4))
+    rz('krzaczek',A(krzaczek,0,1.),A(krzaczek,0,1.2)); rz('biegacz',biegacz); rz('kosci',kosci); rz('czaszka',A(czaszka,0,1.),A(czaszka,20,.9)); rz('kamyki',*[kamyki]*4); rz('kepka',*[kepka]*4)
+    rz('tablica',tablica); rz('beczka',A(beczka,1.),A(beczka,.9,'p3skalac')); rz('wieza',wieza); rz('kolo',A(kolo,0),A(kolo,20)); rz('ognisko',ognisko); rz('totem',A(totem,3,False,.9),A(totem,4,True,.9)); rz('tnt',A(tnt,1.)); rz('ruda',A(ruda,'zloto',1.),A(ruda,'p3ruda',1.)); rz('krysztal',A(krysztal,1.)); rz('lampka',lampka)
+    # kolej
+    rz('torS',A(torS,0),A(torS,90)); rz('koziol',A(koziol,0),A(koziol,90)); rz('semafor',A(semafor,1),A(semafor,0,90)); rz('zwrotnica',zwrotnica); rz('drezyna',A(drezyna,0),A(drezyna,90)); rz('ciuchcia',ciuchcia); rz('szyny',szyny); rz('bagaz',bagaz); rz('wagonik',A(wagonik,0),A(wagonik,90,'p3ruda')); rz('szyb',szyb); rz('szopa',szopa); rz('stempel',A(stempel,0))
+    # wąwóz
+    rz('malunek',malunek); rz('acme',A(acme,1.),A(acme,.85,'pindygo')); rz('kowadlo',kowadlo); rz('gramofon',A(gramofon,0),A(gramofon,-20)); rz('banjo',banjo); rz('strzalki',strzalki); rz('plot',plot); rz('dylizans',A(dylizans,-18)); rz('namiot',A(namiot),A(namiot,'p3krem','pturkus')); rz('fasada',A(fasada,6.,'p3drewj','czer'),A(fasada,5.6,'p3kopj','pturkus')); rz('luk',luk); rz('slonce',slonce)
 BIOM=dict(ziemia=ziemia,spod=spod,drobne=drobne,wejscie=wejscie,brzegwody=brzeg,woda=['p3dol'],fuga='p3fuga',kreska='p3fuga',rozstaw=3.5,prog=3.3,drzewa=[(1,skaly)],niskie=[(1,nis(niski))])
 WIDOK=(20,16)
 ZIARNO=33

@@ -11,7 +11,7 @@ local L = { RU = {}, T = {}, POC = {}, SCENKI = {} }
 local sin, cos, abs, pi, max, min, floor, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.sqrt
 local INK, PAP, TRZ, BL, BF, MAG, KAP = PAL.tusz, PAL.papier, PAL.l4trz, PAL.l4blask, PAL.l4blaskf, PAL.l4mag, PAL.l4kap
 local g = Random.new()
-L.N, L.MO, L.MAPA = "GLOWCAP GULLY", 3.1, "l4zie"
+L.N, L.MO, L.MAPA = "GLOWCAP GULLY", 3.45, "l4zie"
 
 -- ---------- wygląd (0,1 klocka, przód patrzy na -y) ----------
 -- okrągły krążek z trzech klocków
@@ -214,7 +214,7 @@ function L.start(N)
 			if w.t > 1.6 then stan(w, "stoi") end
 		elseif gon then
 			if d < 2.5 then stan(w, "l4puch") G.dzwiek("mikstura", .5, 1.8) return end
-			obrot(w, G.kat(dx, dy), 420 * dt) w.stan = "idzie"
+			obrot(w, G.cel(w, dx, dy), 420 * dt) w.stan = "idzie"
 			local a = sin(G.czas() * 3 + w.dx * 2) * .4 gonKota(w, dx - dy * a, dy + dx * a, 6.6, dt)
 		else return true end
 	end
@@ -224,7 +224,7 @@ function L.start(N)
 		if w.stan == "l4kapel" then
 			local prz = w.ile == 3 and .5 or .34
 			if w.kro == 0 then
-				w.kro = 1 local a = G.kat(dx, dy) + (w.ile == 3 and 26 or w.ile == 2 and -26 or 0) * (w.stro or 1)
+				w.kro = 1 local a = G.cel(w, dx, dy) + (w.ile == 3 and 26 or w.ile == 2 and -26 or 0) * (w.stro or 1)
 				w.rot = a w.sx, w.sy = G.kier(a) Be.pas(w.x, w.y, a, 4.8, .8, prz, 0, w) if w.ile == 3 then G.dzwiek("pisk", .5, 1.5) end
 			end
 			if w.t > prz then stan(w, "l4bak") w.traf = false G.dzwiek("zryw", .5, 1.5) end
@@ -234,7 +234,7 @@ function L.start(N)
 			if w.t > .32 then w.ile = (w.ile or 1) - 1 if w.ile > 0 then stan(w, "l4kapel") else stan(w, "l4ocena") end end
 		elseif w.stan == "l4ocena" then if w.t > .95 then stan(w, "stoi") w.odp = los(.7, 1.4) end
 		elseif gon then
-			local got = odpocznij(w, dt, .2) obrot(w, G.kat(dx, dy), 420 * dt)
+			local got = odpocznij(w, dt, .2) obrot(w, G.cel(w, dx, dy), 420 * dt)
 			if d < 5.4 and got then stan(w, "l4kapel") w.ile, w.stro = 3, los(0, 1) < .5 and -1 or 1 return end
 			if d > 3.6 then w.stan = "idzie" gonKota(w, dx, dy, 6.4, dt) else w.stan = "idzie" local q = w.stro or 1 gonKota(w, -dy * q - dx * .5, dx * q - dy * .5, 4.4, dt) end
 		else return true end
@@ -243,7 +243,7 @@ function L.start(N)
 	function RU.l4plujka(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "l4nabiera" then
-			if w.t < .7 then obrot(w, G.kat(dx, dy), 260 * dt) end
+			if w.t < .7 then obrot(w, G.cel(w, dx, dy), 260 * dt) end
 			if w.t > .85 then
 				stan(w, "l4pluje") G.dzwiek("rzut", .6, .7) G.dzwiek("mikstura", .5, 1.5)
 				for i = -1, 1 do local x, y = G.kier(w.rot + i * 34) table.insert(N.poc, { typ = "l4zarodnik", x = w.x + x, y = w.y + y, z = 1.5, vx = x * 5.8, vy = y * 5.8, t = 0, dl = 3, dmg = sila(w, 11, 15), kto = w, r = .8, goni = 62 }) end
@@ -254,9 +254,9 @@ function L.start(N)
 			if w.t > .5 then stan(w, "stoi") w.odp = los(1.7, 2.5) end
 		elseif gon then
 			local got = odpocznij(w, dt, .5)
-			if d < 4.6 then w.rot = G.kat(-dx, -dy) w.stan = "idzie" gonKota(w, -dx, -dy, 4.8, dt) if got and w.t > 1.2 then w.rot = G.kat(dx, dy) stan(w, "l4nabiera") end
-			elseif d > 11.5 then obrot(w, G.kat(dx, dy), 400 * dt) w.stan = "idzie" gonKota(w, dx, dy, 4.8, dt)
-			else obrot(w, G.kat(dx, dy), 400 * dt) if got then stan(w, "l4nabiera") elseif w.stan ~= "stoi" then stan(w, "stoi") end end
+			if d < 4.6 then w.rot = G.kat(-dx, -dy) w.stan = "idzie" gonKota(w, -dx, -dy, 4.8, dt) if got and w.t > 1.2 then w.rot = G.cel(w, dx, dy) stan(w, "l4nabiera") end
+			elseif d > 11.5 then obrot(w, G.cel(w, dx, dy), 400 * dt) w.stan = "idzie" gonKota(w, dx, dy, 4.8, dt)
+			else obrot(w, G.cel(w, dx, dy), 400 * dt) if got then stan(w, "l4nabiera") elseif w.stan ~= "stoi" then stan(w, "stoi") end end
 		else return true end
 	end
 	-- kret: z bliska drapie, z daleka kopie tunel, nad którym po kolei wybucha ziemia; po wyskoku oślepia go światło
@@ -271,7 +271,7 @@ function L.start(N)
 			if w.t > .5 then
 				stan(w, "l4tunel") w.pod = true G.dzwiek("grzeb", .8, .6)
 				-- tunel sięga trochę za kotka i kończy się przed ścianą albo przed nieodkrytą polaną (tam potwory śpią, więc kret by utknął)
-				local ka = G.kat(dx, dy) w.rot = ka w.sx, w.sy = G.kier(ka)
+				local ka = G.cel(w, dx, dy) w.rot = ka w.sx, w.sy = G.kier(ka)
 				local ile, n = math.clamp(d + 2.5, 5, 13), 0 while n < ile and not G.zajete(w.x + w.sx * (n + .8), w.y + w.sy * (n + .8)) and widac(w.x + w.sx * (n + .8), w.y + w.sy * (n + .8)) do n += .5 end
 				w.dal, w.prz = n, 0
 				local m = max(1, floor(n / 2.2))
@@ -285,7 +285,7 @@ function L.start(N)
 		elseif w.stan == "oglusz" then if w.t > 1.6 then stan(w, "stoi") w.odp, w.kop = .3, los(2.6, 4) end
 		elseif gon then
 			w.kop = (w.kop or los(.2, 1.4)) - dt
-			local got, r = odpocznij(w, dt), obrot(w, G.kat(dx, dy), 300 * dt)
+			local got, r = odpocznij(w, dt), obrot(w, G.cel(w, dx, dy), 300 * dt)
 			if w.kop <= 0 and d > 2 then stan(w, "l4wkop") G.dzwiek("rozpad", .4, 1.1) return end
 			if d < 3 and got and abs(r) < 40 then stan(w, "l4drapie") return end
 			if d > 2.4 then w.stan = "idzie" gonKota(w, dx, dy, 4.4, dt) else w.stan = "stoi" end
@@ -296,7 +296,7 @@ function L.start(N)
 		w.t += dt
 		if w.stan == "l4muszla" then
 			w.tar = true
-			if w.t < .5 then obrot(w, G.kat(dx, dy), 300 * dt) elseif w.kro == 0 then w.kro = 1 Be.pas(w.x, w.y, w.rot, 15, 1.3, .5, 0, w) end
+			if w.t < .5 then obrot(w, G.cel(w, dx, dy), 300 * dt) elseif w.kro == 0 then w.kro = 1 Be.pas(w.x, w.y, w.rot, 15, 1.3, .5, 0, w) end
 			if w.t > 1 then stan(w, "l4toczy") w.sx, w.sy = G.kier(w.rot) w.traf, w.sl = false, 0 G.dzwiek("przewrot", .9, .6) end
 		elseif w.stan == "l4toczy" then
 			w.tar = nil local x, y = w.x, w.y
@@ -310,7 +310,7 @@ function L.start(N)
 		else
 			w.tar = true
 			if not gon then return true end
-			local got = odpocznij(w, dt, .4) obrot(w, G.kat(dx, dy), 130 * dt) -- odwraca się powoli, więc da się go obiec
+			local got = odpocznij(w, dt, .4) obrot(w, G.cel(w, dx, dy), 130 * dt) -- odwraca się powoli, więc da się go obiec
 			if got and d < 12 then stan(w, "l4muszla") G.dzwiek("szmata", .6, .5) return end
 			if d > 2.6 then w.stan = "idzie" gonKota(w, dx, dy, 2.8, dt) else w.stan = "stoi" end
 		end
@@ -324,7 +324,7 @@ function L.start(N)
 	function RU.l4cma(w, dt, dx, dy, d, gon)
 		w.t += dt w.z += (1.2 + sin(G.czas() * 2.4 + w.dx) * .25 - w.z) * min(1, dt * 5)
 		if w.stan == "l4zbiera" then
-			if w.t < .3 then obrot(w, G.kat(dx, dy), 300 * dt) elseif w.kro == 0 then w.kro = 1 Be.stozek(w.x, w.y, w.rot, 30, 7, .85, sila(w, 6, 9), w, function() local x, y = G.kier(w.rot) for i = 1, 5 do sypnij(w.x + x * i * 1.3, w.y + y * i * 1.3, .3 + i * .5, 5, { PAL.zloto, PAL.fioletj, PAP }, 4) end G.dzwiek("rzut", .7, .5) end, { kolor = cPYL, ef = "oglusz" }) end
+			if w.t < .3 then obrot(w, G.cel(w, dx, dy), 300 * dt) elseif w.kro == 0 then w.kro = 1 Be.stozek(w.x, w.y, w.rot, 30, 7, .85, sila(w, 6, 9), w, function() local x, y = G.kier(w.rot) for i = 1, 5 do sypnij(w.x + x * i * 1.3, w.y + y * i * 1.3, .3 + i * .5, 5, { PAL.zloto, PAL.fioletj, PAP }, 4) end G.dzwiek("rzut", .7, .5) end, { kolor = cPYL, ef = "oglusz" }) end
 			if w.t > 1.15 then stan(w, "l4dmucha") end
 		elseif w.stan == "l4dmucha" then if w.t > .5 then stan(w, "idzie") w.odp = los(1.6, 2.6) end
 		elseif w.stan == "l4leczy" then
@@ -339,7 +339,7 @@ function L.start(N)
 		elseif gon then
 			w.lek_ = (w.lek_ or 1) - dt
 			local got = odpocznij(w, dt, .8)
-			obrot(w, G.kat(dx, dy), 300 * dt) w.stan = "idzie"
+			obrot(w, G.cel(w, dx, dy), 300 * dt) w.stan = "idzie"
 			if w.lek_ <= 0 then if ranny(w) then stan(w, "l4leczy") return end w.lek_ = .5 end
 			if got and d < 6.5 then stan(w, "l4zbiera") G.dzwiek("zryw", .5, 1.3) return end
 			local q = w.dx > w.dy and 1 or -1
@@ -404,7 +404,7 @@ end
 
 -- ---------- wiedźma ----------
 L.BOSS, L.WEJ = "l4morel", "soup of the day: kitten"
-L.RADA = "Get out of the soup before it boils over. Smash her hat. Only the real Madame keeps her eyes open."
+L.RADA = "Dodge the pepper: every sneeze throws you back. Smash her hat. Only the real Madame keeps her eyes open."
 for k, t in Wi.T do L.T[k] = t end
 for k, f in Wi.POC do L.POC[k] = f end
 for k, q in Wi.SCENKI do L.SCENKI[k] = q end

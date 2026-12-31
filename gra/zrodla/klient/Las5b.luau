@@ -57,14 +57,17 @@ end
 local GW = { { 6, 0 }, { -3, 5.6 }, { -5, -4 } }
 local function gwiazdki(o, f, z, r) for i = 0, 3 do local a = i * pi / 2 + f * .5 o:m(cos(a) * r, sin(a) * r, z + i % 2 * 1.4, 1.7, 1.7, 1.7, i % 2 == 0 and PAL.zloto or BL) end end
 
--- jeleń na czterech nogach, fa = 1 jesień, 2 zima. an: stoi 4, idzie 6, lewo 4 (0-1 zamach, 2-3 cios), prawo 4, wbity 2, gora 1 (łeb w górze przed ciosem), tupie 2, celuje 2, ryczy 2, kleka 2, oglusz 2, zieje 1 (nisko otwarty pysk), peka 4 (klęka, a z pęknięć coraz mocniej świeci)
+-- jeleń na czterech nogach, fa = 1 jesień, 2 zima. an: stoi 4, idzie 6, grabi 4 (0 bierze zamach, 1 poroże daleko przed nim, 2-3 ciągnie je do siebie), wbity 2, toczy 2 (pcha śnieżkę), gora 1 (łeb w górze), tupie 2, celuje 2, ryczy 2, kleka 2, oglusz 2, zieje 1 (nisko otwarty pysk), peka 4 (klęka, a z pęknięć coraz mocniej świeci)
 function B.czworo(rot, fa, an, f)
 	local o, P = R.model(rot, B.SK), PORA[fa]
 	local bob, tul, bok, gl, gb, prz = 0, 0, 0, 0, 0, 0
 	local nog, otw, spi = { 0, 0, 0, 0 }, false, false -- kąty nóg: lewa przednia, prawa przednia, lewa tylna, prawa tylna
 	if an == "stoi" then bob = ({ 0, .2, .4, .2 })[f + 1] gl = ({ 0, 2, 4, 2 })[f + 1]
 	elseif an == "idzie" then local fz = f / 6 * 2 * pi bob = abs(sin(fz)) * .9 bok = sin(fz) * 3 gl = 8 + cos(fz * 2) * 3 for i = 1, 4 do nog[i] = sin(fz + ({ 0, pi, pi, 0 })[i]) * 24 end
-	elseif an == "lewo" or an == "prawo" then local z = an == "lewo" and 1 or -1 gb = ({ 40, 52, -34, -50 })[f + 1] * z gl = ({ 24, 20, 44, 40 })[f + 1] bok = ({ -5, -7, 6, 4 })[f + 1] * z prz = f > 1 and .4 or 1
+	elseif an == "grabi" then
+		gl, tul, prz = ({ -14, 84, 80, 66 })[f + 1], ({ -9, 11, 5, -5 })[f + 1], ({ 2.4, -2.6, .4, 3 })[f + 1] gb = ({ 0, 0, 7, -7 })[f + 1] bob = ({ .6, -1.2, -1, -.4 })[f + 1] otw = f == 0
+		nog = ({ { -10, -10, 6, 6 }, { -26, -12, 20, 26 }, { -30, -26, 2, 6 }, { -34, -30, -14, -10 } })[f + 1]
+	elseif an == "toczy" then gl, tul, bob, prz = 58, 8, -.8, 1.2 gb = f * 16 - 8 nog = f == 0 and { -24, 10, 22, -6 } or { 10, -24, -6, 22 }
 	elseif an == "gora" then gl, tul, otw = -16, -8, true prz = 2.4
 	elseif an == "wbity" then gl, tul, bob, gb = 90, 12, -1.4, f * 10 - 5 prz = .6 nog = { -16, -16, 8, 8 }
 	elseif an == "tupie" then if f == 0 then prz, tul, gl, nog = 2.4, -17, 6, { -50, -38, 20, 20 } bob = 1.4 otw = true else tul, gl, bob = 5, 16, -.8 end
@@ -112,8 +115,41 @@ function B.czworo(rot, fa, an, f)
 	return R.duszek(o, { prog = .8 })
 end
 -- ---------- pociski i drobiazgi ----------
--- liść klonu, który goni kotka
-function B.l5lisc(f) local o = R.model(f * 45, 1.5) local b = o:at(0, 0, .7, 0, 1, 24, f % 2 * 20 - 10) b:m(0, 0, 0, 3, 3.4, .8, LIS) b:m(0, -2.4, .1, 1.8, 2, .7, LISJ) for q = -1, 1, 2 do b:at(q * .16, -.02, 0, q * -40):m(0, 0, .1, 3.4, 1.8, .7, LISJ) b:at(q * .1, .16, 0, q * 50):m(0, 0, .1, 2.6, 1.4, .7, LIS) end b:m(0, 2.6, .2, .6, 2.6, .5, KOR) return R.duszek(o, { prog = .4 }) end
+local pam = D.pam -- obrazki rekwizytów liczy zawczasu B.grzej
+-- kępa, którą poroże ciągnie po ziemi: jesienią liście z patykami, zimą śnieg; f = 0..3 przewala się
+local function zagarnia(K)
+	return pam(4, function(f)
+		local o = R.model(45, 1.9)
+		for i = 0, 5 do local a = i * pi / 3 + f * pi / 6 o:at(cos(a) * .42, sin(a) * .36, .06 + (i + f) % 3 * .1, i * 60 + f * 40, 1, 20 + (i + f) % 2 * 24, i % 2 * 24 - 12):m(0, 0, 0, 5, 3.4, 1.5, K[(i + f) % 4 + 1]) end
+		kepa(o, 0, 0, .6, 6.4, K[f % 2 + 1]) o:at(-.1, .1, .5, f * 90, 1, 50):m(0, 0, 0, .8, .8, 6, KOR) o:at(.2, -.2, .4, f * 90 + 130, 1, 60):m(0, 0, 0, .7, .7, 5, KORJ)
+		return R.duszek(o, { prog = .4 })
+	end)
+end
+-- liściasta trąba: lej z kręgów liści, u góry szeroki, każdy krąg kołysze się trochę później; f = 0..7 = cały obrót
+local function traba(f)
+	local o = R.model(45, 1.7) local fz = f / 8 * 2 * pi
+	for i = 0, 8 do
+		local r, z = 1.5 + i * .72, .3 + i * 2.9 local a = fz + i * .75 local b = o:at(cos(a) * (.4 + i * .3) * .1, sin(a) * (.4 + i * .3) * .1, z * .1)
+		kr(b, 0, r * 2, 1.7, ({ PAL.l5sciol, LIS, ZLO, LISJ })[i % 4 + 1]) kr(b, 1.7, r * 1.5, 1.3, i == 8 and PAL.l5sciolc or i % 2 == 0 and PAP or PAL.krem)
+		for k = 0, 2 do local e = a * -1 + k * 2 * pi / 3 + i * 1.1 b:at(cos(e) * r * .115, sin(e) * r * .115, .02, math.deg(e) + 90, 1, 0, k * 20 - 20):m(0, 0, 0, 2.6 + i * .16, 1.4, 1.2, ({ LIS, ZLO, LISJ })[(i + k) % 3 + 1]) end
+	end
+	for i = 0, 5 do local a = i * pi / 3 - fz / 6 * 2 o:m(cos(a) * 6, sin(a) * 6, 0, 2, 2, 1 + i % 2, i % 2 == 0 and ZLO or PAL.l5sciol) end
+	return R.duszek(o, { prog = .4 })
+end
+-- śnieżka; w = 1..4 rozmiar, f = 0..3 toczy się: patyki i liście przyklejone po drodze pokazują obrót
+local SNR = { .8, 1.15, 1.5, 1.95 } -- promień śnieżki w klockach
+local function sniezka(w)
+	return pam(4, function(f)
+		local r = SNR[w] * 10 local o = R.model(45, 1) local b = o:at(0, 0, r * .1, f * 20, 1, f * 45, f * 20)
+		for i = -2, 2 do local h, u = r * .4, 2 * r * ({ .62, .92, 1, .92, .62 })[i + 3] kr(b, i * h - h / 2, u, h + .1, PAP) end
+		for i = 0, 3 + w do local a, e = i * 2.4, (i * 37 % 100 / 50 - 1) * .8 local c = sqrt(1 - e * e) b:at(cos(a) * c * r * .098, sin(a) * c * r * .098, e * r * .098, i * 70, 1, i * 50):m(0, 0, -1.4, 3 + w * 1.3, 2.4 + w * .9, 2.8, i % 3 == 0 and LIS or i % 3 == 1 and PAL.zimnoj or PAL.l5kam) end
+		b:at(r * .06, r * .06, r * .02, 45, 1, -60):m(0, 0, 0, 1 + w * .3, 1 + w * .3, r * .9, KOR) b:at(-r * .06, -r * .04, r * .04, 120, 1, -70):m(0, 0, 0, 1 + w * .2, 1 + w * .2, r * .8, KORJ)
+		return R.duszek(o, { prog = .5 })
+	end)
+end
+-- odłamek pękniętej śnieżki i drzazga, która wyskakuje ze słoja
+local function odlamek(f) local o = R.model(f * 90 + 20, 1.7) local b = o:at(0, 0, .3, 0, 1, f * 45, 20) b:m(0, 0, -2.4, 3, 2.6, 4.6, PAL.zimnoj) b:m(0, 0, 1.6, 2, 1.8, 2.4, PAP) b:m(.4, 0, -3.8, 1.8, 1.6, 2, PAL.zimno) return R.duszek(o, { prog = .4 }) end
+local function drzazga(f) local o = R.model(f * 45 + 10, 1.7) for i = -1, 1 do local b = o:at(i * .24, 0, 0, i * 14, 1, 10 + abs(i) * 8, i * 14) b:m(0, 0, 0, 2.3, 1.5, 6.4 - abs(i) * 2, PAL.krem) b:m(0, -.9, 0, 2.3, .6, 5.4 - abs(i) * 2, KORJ) b:m(0, 0, 6.2 - abs(i) * 2, 1.1, .9, 1.6, PAL.krem) end o:m(0, 0, 0, 7.4, 4, .9, PAL.l5sciol) return R.duszek(o, { prog = .45 }) end
 -- sopel spadający z nieba
 function B.l5sopelS(f) local o = R.model(45, 1.9) o:m(0, 0, 5, 4, 4, 3, PAP) o:m(0, 0, 2.6, 3, 3, 3, PAL.zimnoj) o:m(0, 0, .8, 1.9, 1.9, 2.4, PAL.zimno) o:m(0, 0, 0, 1, 1, 1.2, PAL.oslonaj) return R.duszek(o, { prog = .45 }) end
 -- olbrzymi żołądź
@@ -128,40 +164,26 @@ function B.ptaszek(f)
 	o:m(0, -.8, z + 5.6, 2.6, 2.6, .9, PAL.zloto) for q = -1, 1 do o:m(q * .9, -1.8, z + 6.5, .6, .6, 1, PAL.zloto) end
 	return R.duszek(o, { prog = .45 })
 end
--- kupa liści albo zaspa, w której się chowa; f = 1 rusza się, por = to ta prawdziwa: wystaje poroże i świeci para oczu
-local function kupa(zima, por)
-	return function(f)
-		local o = R.model(45, 2.3) local P = zima and { PAP, PAL.zimnoj, PAP, PAL.l5kam } or { LIS, ZLO, LISJ, LIS } local d = f == 1 and .8 or 0
-		for i = 0, 7 do local a = i * pi / 4 + .2 o:at(cos(a) * .72, sin(a) * .72, 0, i * 45):m(d * (i % 2), 0, 0, 7, 5.6, 3 + i % 3, P[i % 4 + 1]) end
-		kr(o, 1.6, 14, 4, P[1]) kr(o, 5, 11 + d, 2.6, P[2]) kr(o, 7.4, 7.4, 2 + d, P[3]) kr(o, 9.2 + d, 4, 1.2, P[1])
-		if por then
-			for q = -1, 1, 2 do
-				local r = o:at(q * .3 + d * .06, .1, .8, 0, 1, -8, q * (24 + d * 8)) r:m(0, 0, 0, 1.7, 1.7, 8, KORJ) r:at(0, 0, .42, 0, 1, 0, q * 46):m(0, 0, 0, 1.4, 1.4, 5, KOR) r:at(0, 0, .3, 0, 1, 30, q * -30):m(0, 0, 0, 1.3, 1.3, 4, KOR)
-				o:m(q * 2.4, -7.2, 5, 2.6, .8, 2, INK) o:m(q * 2.4, -7.6, 5.3, 1.6, .5, 1.2, zima and PAL.oslona or BL)
-			end
-		end
-		return R.duszek(o, { prog = .5 })
-	end
-end
-B.POC = { l5kupa = kupa(false, false), l5kupaP = kupa(false, true), l5zaspa = kupa(true, false), l5zaspaP = kupa(true, true), l5lisc = B.l5lisc, l5sopelS = B.l5sopelS, l5zoladzW = B.l5zoladzW, l5ciern = B.l5ciern }
+B.POC = { l5sopelS = B.l5sopelS, l5zoladzW = B.l5zoladzW, l5ciern = B.l5ciern, l5grab = zagarnia({ LIS, ZLO, LISJ, PAL.zloto }), l5grabS = zagarnia({ PAP, PAL.zimnoj, PAP, PAL.l5kam }), l5traba = pam(8, traba), l5odlam = pam(4, odlamek), l5sloj = pam(4, drzazga) }
+for i = 1, 4 do B.POC["l5snieg" .. i] = sniezka(i) end
 for k, f in D.POC do B.POC[k] = f end
 
 -- ---------- walka ----------
-B.STANY = { "l5lewo", "l5prawo", "l5kopyta", "l5gora", "l5gorb", "l5wbity", "l5kupy", "l5wyskok", "l5korzen", "l5liscie", "l5celuje", "l5szarza", "l5oglusz", "l5otrzep", "l5modli", "l5zieje", "l5sople", "l5zamiec", "l5peka" }
+B.STANY = { "l5grabi", "l5kopyta", "l5wbity", "l5sloje", "l5korzen", "l5traby", "l5celuje", "l5szarza", "l5oglusz", "l5otrzep", "l5modli", "l5zieje", "l5snieg", "l5zamiec", "l5peka" }
 for _, s in D.STANY do if not table.find(B.STANY, s) then table.insert(B.STANY, s) end end
-local PRZ = { .68, .5 } -- ile trwa zamach porożem jesienią i zimą
+local GRAB = { { .22, .85, .17 }, { .16, .62, .13 } } -- grabienie jesienią i zimą: ile celuje, ile widać pas, co ile sekund biją jego kolejne ćwiartki
+local SLOJ = { { 1.2, .85, 2 }, { 1, .66, 3 } } -- słoje: pierwsze uderzenie, odstęp do następnego, ile uderzeń
 local MOC = { 1.35, 1.5 } -- o ile mocniej bije w kolejnych porach roku: kto w ogóle nie unika, ma przegrać mimo mikstur
-local LISC = { .5, .85, 1.2, 2.3, 2.5, 2.7 } -- chwile, w których odlatują pary liści: po trzech parach zwodzi
 function B.start(N)
 	local G, kot, Be, poc = N.G, N.kot, N.Be, N.poc
 	local obrot, gonKota, nowyStan, los, sypnij = N.obrot, N.gonKota, N.nowyStan, N.los, N.sypnij
 	local function sila(w, a, b) return N.sila(w, a, b) * MOC[w.fazaB or 1] end
 	local function kol(h) return R.u32(R.hx(h)) end
-	local cZIEL, cMROZ, cROZ = kol(PAL.zielj), kol(PAL.zimno), kol(PAL.chaos)
+	local cZIEL, cMROZ, cLIS, cDRE = kol(PAL.zielj), kol(PAL.zimno), kol(PAL.l5zlo), kol(PAL.kartonc)
 	local ODL = { { LIS, ZLO, KORJ, PAL.zloto }, { PAP, PAL.zimnoj, PAL.l5kam } }
 	local function pyl(w, x, y, ro, n, v) sypnij(x, y, ro, n, ODL[w.fazaB or 1], v) end
-	-- pamięć bossa: ozyw i uspokoj zerują w.wol, więc każda walka zaczyna się od nowa. nr = numer ataku, sp = numer popisowego, sek = seria ruchów do zagrania
-	local function mozg(w) local q = w.wol if type(q) ~= "table" then q = { nr = 0, sp = 0, sek = {} } w.wol = q end return q end
+	-- pamięć bossa: ozyw i uspokoj zerują w.wol, więc każda walka zaczyna się od nowa. nr = numer ataku, sp = numer popisowego, sek = seria ruchów do zagrania, wed = co samo chodzi po polanie
+	local function mozg(w) local q = w.wol if type(q) ~= "table" then q = { nr = 0, sp = 0, sek = {}, wed = {} } w.wol = q end return q end
 	local function wolny(w, odp) w.bum = nil nowyStan(w, "stoi") w.odp = odp or ({ .7, .4 })[w.fazaB or 1] end
 	local function okno(w, dl) w.bum = nil nowyStan(w, "l5oglusz") mozg(w).okno = dl end -- chwila na bicie
 	local function nast(w) -- następny ruch serii
@@ -177,69 +199,64 @@ function B.start(N)
 	local function spada(w, typ, X, Y, ro, dl, a, b, f, ef) table.insert(poc, { typ = typ, x = X, y = Y, z = 15, X0 = X, Y0 = Y, X = X, Y = Y, t = 0, dl = dl, spad = 15, kto = w }) return Be.strefa(X, Y, ro, dl, sila(w, a, b), w, f, nil, ef) end
 	local function cierPoc(X, Y, dl) table.insert(poc, { typ = "l5ciern", x = X, y = Y, z = 0, t = 0, dl = dl or .55, stoi = true, fr = function(p) return p.t < .08 and 1 or 0 end }) end
 	local S = {} -- S[stan](w, dt, dx, dy, d, q, fa)
-	-- grabi porożem nisko nad ziemią, daleko i szeroko: kto wtuli się w jego szyję, nad tym gałęzie przejdą. Zimą co drugi cios mrozi
-	local function zamach(bok)
-		return function(w, dt, dx, dy, d, q, fa)
-			local prz = PRZ[fa]
-			if not w.bum then w.bum = true Be.stozek(w.x, w.y, w.rot + bok * 16, 74, 9, prz, sila(w, 18, 23), w, function() G.wstrzas(3) G.dzwiek("przewrot", 1, .55) for i = -2, 2 do local x, y = przed(w, 6.4, bok * 16 + i * 27) pyl(w, x, y, .8, 4, 5) end end, { od = 4, ef = fa == 2 and bok > 0 and "mroz" or nil }) end
-			if w.t > prz + .24 then nast(w) end
+	-- GRABIE (zwykły atak): poroże ląduje daleko przed nim, a potem jedzie do niego i zagarnia pas liści (zimą śniegu), ćwiartka po ćwiartce. Kto dał się zagarnąć, ląduje pod kopytami. Unika się krokiem w bok albo przewrotem przez falę liści. Zimą co drugie grabienie mrozi
+	function S.l5grabi(w, dt, dx, dy, d, q, fa)
+		local G_ = GRAB[fa]
+		if w.t < G_[1] then obrot(w, G.cel(w, dx, dy), 420 * dt) return end
+		if not w.bum then
+			w.bum, q.ile = true, 0 q.gr = (q.gr or 0) + 1
+			local X, Y = przed(w, 12.4) local x, y = G.kier(w.rot + 180) q.gx, q.gy, q.gsx, q.gsy = X, Y, x, y
+			for i = 0, 3 do
+				Be.pas(X, Y, w.rot + 180, i * 2.5 + 2.5, 3.1, G_[2] + i * G_[3], sila(w, 18, 23), w, function()
+					G.wstrzas(1.5 + i * .5) G.dzwiek("przewrot", .8, .5 + i * .08)
+					for k = -1, 1 do pyl(w, X + x * (i * 2.5 + 1.2) - y * k * 2, Y + y * (i * 2.5 + 1.2) + x * k * 2, .9, 3, 5) end
+					if i < 3 then Be.ciag(X + x * (i * 2.5 + 4.6), Y + y * (i * 2.5 + 4.6), 3.4, 13, G_[3] + .1, w) end -- ciągnie dalej tego, kto jest w pasie
+				end, { od = i * 2.5, kolor = fa == 2 and cMROZ or cLIS, ef = fa == 2 and q.gr % 2 == 0 and "mroz" or nil })
+			end
+			G.dzwiek("drewno", .8, .7)
 		end
+		if q.ile == 0 and w.t > G_[1] + G_[2] - .08 then
+			q.ile = 1 local v = 2.5 / G_[3] G.dzwiek("papier", 1, .5)
+			for k = -2, 2 do table.insert(poc, { typ = fa == 2 and "l5grabS" or "l5grab", x = q.gx - q.gsy * k * 1.35, y = q.gy + q.gsx * k * 1.35, z = 0, vx = q.gsx * v, vy = q.gsy * v, t = 0, dl = 9.6 / v, dmg = 0, r = 0, przez = true, kto = w }) end
+		end
+		if w.t > G_[1] + G_[2] + 3 * G_[3] + .12 then nast(w) end
 	end
-	S.l5lewo, S.l5prawo = zamach(-1), zamach(1)
 	-- staje dęba i wali kopytami pod siebie: to kara za tulenie się do szyi. Zimą dwa razy, za drugim szybciej
 	function S.l5kopyta(w, dt, dx, dy, d, q, fa)
 		q.ile = w.bum and q.ile or 0 w.bum = true
-		if q.ile == 0 and w.t < .3 then obrot(w, G.kat(dx, dy), 200 * dt) end
+		if q.ile == 0 and w.t < .3 then obrot(w, G.cel(w, dx, dy), 200 * dt) end
 		if q.ile < fa and w.t > .3 + q.ile * .75 then
 			q.ile += 1 local X, Y = przed(w, 1.6)
 			Be.strefa(X, Y, 4.2, q.ile == 1 and .62 or .5, sila(w, 25, 30), w, function(x, y) G.wstrzas(6) G.dzwiek("uderzenie", 1, .5) pyl(w, x, y, 3, 18, 7) end)
 		end
 		if w.t > .3 + (fa - 1) * .75 + .95 then nast(w) end
 	end
-	-- cios z góry po długim zawahaniu; potem poroże tkwi w ziemi i można bić. gora = powolny, gorb = szybki (po fincie)
-	local function zgory(wah, zam)
-		return function(w, dt, dx, dy, d, q, fa)
-			if w.t < wah then obrot(w, G.kat(dx, dy), 240 * dt)
-			elseif not w.bum then
-				w.bum = true local X, Y = przed(w, 5) local rot = w.rot
-				Be.strefa(X, Y, 3.5, zam, sila(w, 31, 37), w, function(x, y)
-					G.wstrzas(7) G.dzwiek("wielkie", 1, .8) pyl(w, x, y, 2.8, 24, 8)
-					local a, b = G.kier(rot) Be.pas(x, y, rot, 15, 1.3, .4, sila(w, 20, 25), w, function() for i = 1, 5 do cierPoc(x + a * i * 2.8, y + b * i * 2.8, .5) end G.dzwiek("rozpad", .8, .8) end, { od = 2.6, ef = fa == 2 and "mroz" or nil })
-				end)
-			end
-			if w.t > wah + zam then w.bum = nil q.okno = fa == 1 and 1.9 or 1.6 nowyStan(w, "l5wbity") end
-		end
-	end
-	S.l5gora, S.l5gorb = zgory(.62, .5), zgory(.12, .5)
-	function S.l5wbity(w, dt, dx, dy, d, q) if g:NextNumber() < dt * 9 then local X, Y = przed(w, 4.5) pyl(w, X, Y, 1, 1, 4) end if w.t > (q.okno or 1.7) then G.dzwiek("drewno", .9, .7) nast(w) end end
+	-- po grabieniu poroże czasem zaplątuje się w korzenie: wtedy można bić
+	function S.l5wbity(w, dt, dx, dy, d, q, fa) if g:NextNumber() < dt * 9 then local X, Y = przed(w, 4.5) pyl(w, X, Y, 1, 1, 4) end if w.t > (fa == 1 and 1.9 or 1.6) then G.dzwiek("drewno", .9, .7) nast(w) end end
 	function S.l5oglusz(w, dt, dx, dy, d, q) if w.t > (q.okno or 1.5) then nast(w) end end
-	-- chowany: strząsa kupy liści (zimą zaspy) i nurkuje w jednej z nich. Wszystkie szeleszczą, ale tylko z jego sterczy poroże
-	function S.l5kupy(w, dt, dx, dy, d, q, fa)
-		if not w.bum then
-			w.bum, q.ile = true, 0 G.dzwiek("papier", 1, .5) pyl(w, w.x, w.y, 3, 26, 8)
-			local n, a0, kto = 3 + fa, los(0, 6), g:NextInteger(1, 3 + fa) q.kupy = {}
-			for i = 1, n do local a, r = a0 + i * 2 * pi / n, los(4.6, 8.5) local X, Y = naPolanie(w, kot.x + cos(a) * r, kot.y + sin(a) * r, 18) q.kupy[i] = { X, Y, i == kto } end
-		end
-		if q.ile == 0 and w.t > .55 then
-			q.ile = 1 w.pod = true
-			for i, k in q.kupy do local X, Y = k[1], k[2] pyl(w, X, Y, 1.4, 12, 6) table.insert(poc, { typ = (fa == 2 and "l5zaspa" or "l5kupa") .. (k[3] and "P" or ""), x = X, y = Y, z = 0, t = 0, dl = 2.35, stoi = true, kto = w, fr = function(p) return p.t > .4 and (p.t * 1.3 + i * .37) % 1 < .5 and floor(p.t * 12) % 2 or 0 end }) if k[3] then w.x, w.y = X, Y end end
-		end
-		if q.ile == 1 and w.t > 1.85 then
-			q.ile = 2
-			for i, k in q.kupy do
-				if k[3] then Be.strefa(k[1], k[2], 4.4, 1.02, sila(w, 32, 38), w, function(x, y) G.wstrzas(8) G.dzwiek("wielkie", 1, .8) pyl(w, x, y, 3, 36, 9) end)
-				else Be.strefa(k[1], k[2], 2, .8 + i * .1, sila(w, 13, 17), w, function(x, y) pyl(w, x, y, 1.4, 14, 7) G.dzwiek("papier", .8, 1) end, nil, fa == 2 and "mroz" or nil) end
+	-- SŁOJE: tupie, a dookoła niego zapalają się słoje drzewa o stałych promieniach. Najpierw biją co drugie, potem pozostałe, więc trzeba przejść o jeden słój tam i z powrotem. Zimą szybciej i trzy razy
+	function S.l5sloje(w, dt, dx, dy, d, q, fa)
+		local J = SLOJ[fa]
+		if not w.bum then w.bum, q.ile = true, 0 q.par = (d < 3.5 and 0 or 1 + floor((d - 3.5) / 2.5)) % 2 G.dzwiek("drewno", 1, .45) end
+		if q.ile < J[3] and w.t > .1 + q.ile * J[2] + (q.ile > 0 and J[1] - J[2] or 0) then
+			local n = q.ile q.ile += 1 local dl, X, Y = n == 0 and J[1] or J[2], w.x, w.y
+			for i = (q.par + n) % 2, 6, 2 do
+				local a, b = i == 0 and 0 or 1 + i * 2.5, 3.5 + i * 2.5
+				local function buch()
+					if i < 2 then G.wstrzas(5) G.dzwiek("rozpad", 1, .6 + n * .12) G.dzwiek("wielkie", .6, .9 + n * .1) end
+					local a0, r = los(0, 6), max(1.6, (a + b) / 2) for k = 0, i == 0 and 4 or 7 do local e = a0 + k * 2 * pi / (i == 0 and 5 or 8) local U, V = X + cos(e) * r, Y + sin(e) * r if not G.wysokie(U, V) then table.insert(poc, { typ = "l5sloj", x = U, y = V, z = 0, t = 0, dl = .5, stoi = true, fr = function() return k % 4 end }) end end
+				end
+				if i == 0 then Be.strefa(X, Y, b, dl, sila(w, 23, 28), w, buch, cDRE) else Be.stozek(X, Y, 0, 180, b, dl, sila(w, 23, 28), w, buch, { od = a, kolor = cDRE }) end
 			end
 		end
-		if w.t > 2.8 then w.pod, w.bum, q.kupy = nil, nil, nil w.rot = G.kat(dx, dy) nowyStan(w, "l5wyskok") end
+		if w.t > .1 + J[1] + (J[3] - 1) * J[2] + .35 then okno(w, fa == 1 and 1.5 or 1.2) end
 	end
-	function S.l5wyskok(w, dt, dx, dy, d, q, fa) if w.t > .5 then okno(w, fa == 1 and 1.5 or 1.2) end end
 	-- korzenie spod łap; kto da się złapać, na tego spada olbrzymi żołądź (jesień) albo bryła lodu (zima)
 	function S.l5korzen(w, dt, dx, dy, d, q, fa)
-		q.ile = w.bum and q.ile or 0 w.bum = true obrot(w, G.kat(dx, dy), 120 * dt)
+		q.ile = w.bum and q.ile or 0 w.bum = true obrot(w, G.cel(w, dx, dy), 120 * dt)
 		local n = 2 + fa
 		if q.ile < n and w.t > .45 + q.ile * .62 then
-			q.ile += 1 local X, Y = G.wolne(kot.x + kot.vx * .35, kot.y + kot.vy * .35)
+			q.ile += 1 local X, Y = G.wolne(kot.x + G.zx(w, .6), kot.y + G.zy(w, .6))
 			Be.strefa(X, Y, 2, .72, sila(w, 9, 12), w, function(x, y) for i = 0, 3 do local a = i * pi / 2 + .5 cierPoc(x + cos(a) * 1.1, y + sin(a) * 1.1, .9) end G.dzwiek("rozpad", .7, 1.1) pyl(w, x, y, 1.4, 6, 5) end, nil, "korzen") G.dzwiek("drewno", .5, .6)
 		end
 		if q.ile == n and w.t > .45 + n * .62 + .35 then
@@ -248,20 +265,52 @@ function B.start(N)
 		end
 		if w.t > .45 + n * .62 + 1.7 then wolny(w, .3) end
 	end
-	-- liście z grzywy, które gonią kotka: przewrót albo ostry skręt je gubi. Po trzech parach udaje, że to koniec
-	function S.l5liscie(w, dt, dx, dy, d, q, fa)
-		q.ile = w.bum and q.ile or 0 w.bum = true obrot(w, G.kat(dx, dy), 200 * dt)
-		if LISC[q.ile + 1] and w.t > LISC[q.ile + 1] then
-			q.ile += 1
-			for i = -1, 1, 2 do local a = w.rot + i * (30 + q.ile % 3 * 22) local x, y = G.kier(a) table.insert(poc, { typ = "l5lisc", x = w.x + x * 3, y = w.y + y * 3, z = 1.3, vx = x * 7.4, vy = y * 7.4, t = 0, dl = 3.6, dmg = sila(w, 13, 16), kto = w, goni = 78, r = .8, przez = true }) end
-			G.dzwiek("papier", .9, .7)
+	-- rzeczy, które same chodzą po polanie. Drogę wybiera gospodarz i co KROKW sekundy wysyła prosty odcinek jako zwykły pocisk, więc wszyscy widzą to samo i to samo ich rani
+	local KROKW = .28
+	local function wedruj(w, q, dt)
+		for i = #q.wed, 1, -1 do
+			local v = q.wed[i] v.t += dt v.co -= dt
+			if v.kon then table.remove(q.wed, i)
+			elseif v.co <= 0 then
+				v.co = KROKW
+				if v.t > v.zyje then table.remove(q.wed, i) if v.sn then pyl(w, v.x, v.y, 1.6, 22, 6) G.dzwiek("rozbicie", .6, .8) else pyl(w, v.x, v.y, 1.2, 12, 6) end
+				else v.krok(v) end
+			end
 		end
-		if w.t > 3.3 then okno(w, 1.2) end
+	end
+	-- odcinek drogi wędrowca; sc = długość do skały (nil = wolne)
+	local function odcinek(w, v, typ, r, dmg, ef, sc)
+		local x, y = G.kier(v.a) local dl = sc and max(.05, sc / v.v) or KROKW
+		local p = { typ = typ, x = v.x, y = v.y, z = 0, vx = x * v.v, vy = y * v.v, t = 0, dl = dl + (sc and 0 or .03), dmg = dmg, kto = w, r = r, ef = ef, przez = true }
+		local po = v.po if po then p.po = function(X, Y) po(X, Y, p) end end table.insert(poc, p)
+		v.x += x * v.v * dl v.y += y * v.v * dl
+	end
+	-- TRĄBY: trzy liściaste trąby chodzą krętą drogą i wyrzucają w górę każdego, w kogo wejdą. Idą wolniej niż kotek, a on w tym czasie walczy dalej
+	function S.l5traby(w, dt, dx, dy, d, q)
+		if not w.bum then
+			w.bum = true G.dzwiek("papier", 1, .5) G.dzwiek("chaos", .5, .6) local a0 = los(0, 6)
+			for i = 0, 2 do
+				local a = a0 + i * 2 * pi / 3 local X, Y = naPolanie(w, kot.x + cos(a) * los(6.5, 8.5), kot.y + sin(a) * los(6.5, 8.5), 16)
+				Be.strefa(X, Y, 1.7, 1, sila(w, 8, 10), w, function(x, y)
+					pyl(w, x, y, 1.2, 12, 7) G.dzwiek("przewrot", .8, .7)
+					table.insert(q.wed, { x = x, y = y, a = los(0, 360), v = 5.2, t = 0, co = 0, zyje = 7.4, str = i % 2 * 2 - 1, po = function(X_, Y_, p) if p.t < p.dl then table.insert(poc, { typ = p.typ, x = X_, y = Y_, z = 0, vx = p.vx, vy = p.vy, t = 0, dl = p.dl - p.t, dmg = 0, r = 0, przez = true, kto = w }) end end, krok = function(v)
+						-- wije się jak wąż, a gdy odejdzie za daleko od kotka albo od polany, zawraca
+						v.a += (sin(v.t * 2.1 + i * 2) * 95 + v.str * 38) * KROKW
+						local X_, Y_ = kot.x - v.x, kot.y - v.y local dal = X_ * X_ + Y_ * Y_ > 72 if odKr(w, v.x, v.y) > 15 then X_, Y_, dal = w.dx - v.x, w.dy - v.y, true end
+						if dal then v.a += math.clamp((G.kat(X_, Y_) - v.a + 180) % 360 - 180, -62, 62) end
+						local x_, y_ = G.kier(v.a) if G.wysokie(v.x + x_ * 2, v.y + y_ * 2) then v.a += 140 end
+						v.v = min(6.4, v.v + .06) odcinek(w, v, "l5traba", 1.25, sila(w, 13, 16), "podrzut")
+					end })
+				end, cLIS, "podrzut")
+			end
+		end
+		obrot(w, G.cel(w, dx, dy), 160 * dt)
+		if w.t > 1.5 then wolny(w, .3) end
 	end
 	-- szarża: jesienią orze porożem bruzdę, z której zaraz strzelają korzenie, zimą ślizga się po lodzie i nie umie zahamować. W skałę wpada z hukiem i długo dochodzi do siebie
 	function S.l5celuje(w, dt, dx, dy, d, q, fa)
 		local cel, start = fa == 1 and .7 or .4, fa == 1 and 1.3 or .85
-		if w.t < cel then obrot(w, G.kat(dx + kot.vx * .15, dy + kot.vy * .15), 360 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 34, 2.5, start - cel, 0, w) G.dzwiek("wielkie", .6, 1.5) end
+		if w.t < cel then obrot(w, G.kat(dx + G.zx(w, .35), dy + G.zy(w, .35)), 360 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 34, 2.5, start - cel, 0, w) G.dzwiek("wielkie", .6, 1.5) end
 		if w.t > start then w.bum = nil nowyStan(w, "l5szarza") q.sx, q.sy = G.kier(w.rot) q.traf = false q.slad = .1 G.dzwiek("przewrot", 1, .5) end
 	end
 	function S.l5szarza(w, dt, dx, dy, d, q, fa)
@@ -286,7 +335,7 @@ function B.start(N)
 	end
 	-- połowa życia: otrząsa się, liście spadają z poroża i przychodzi zima
 	function S.l5otrzep(w, dt, dx, dy, d, q)
-		if not w.bum then w.bum = true q.sek, q.ile, q.kupy = {}, nil, nil G.dzwiek("rozpad", .8, .6) sypnij(w.x, w.y, 3, 30, ODL[1], 9) end
+		if not w.bum then w.bum = true q.sek, q.ile, q.wed = {}, nil, {} G.dzwiek("rozpad", .8, .6) sypnij(w.x, w.y, 3, 30, ODL[1], 9) end
 		if w.t > .6 and w.fazaB ~= 2 then w.fazaB = 2 G.dzwiek("rozbicie", 1, .6) G.wstrzas(7) G.krag(w.x, w.y, 6, .5) sypnij(w.x, w.y, 3, 40, ODL[2], 9) end
 		if w.t > 1.5 then w.bum = nil q.nr, q.sp = 0, 0 nowyStan(w, "l5modli") end
 	end
@@ -301,7 +350,7 @@ function B.start(N)
 			local v = l[(q.tot - 1) % max(1, #l) + 1]
 			if v then v.drzy = .5 Be.pas(v.x, v.y, G.kat(kot.x - v.x, kot.y - v.y), 20, 1.1, .85, sila(w, 17, 21), w, function() G.dzwiek("rozbicie", .5, 1.3) pyl(w, v.x, v.y, 1, 8, 6) end, { od = 1.4, kolor = cMROZ, ef = "mroz" }) end
 		end
-		if w.t > q.nas2 then q.nas2 += 3.4 local X, Y = G.wolne(kot.x + kot.vx * .3, kot.y + kot.vy * .3) spada(w, "l5sopelS", X, Y, 2.1, 1, 18, 22, function(x, y) pyl(w, x, y, 1.4, 8, 6) G.dzwiek("rozbicie", .6, 1) end) end
+		if w.t > q.nas2 then q.nas2 += 3.4 local X, Y = G.wolne(kot.x + G.zx(w, .7), kot.y + G.zy(w, .7)) spada(w, "l5sopelS", X, Y, 2.1, 1, 18, 22, function(x, y) pyl(w, x, y, 1.4, 8, 6) G.dzwiek("rozbicie", .6, 1) end) end
 		local n = N.dzieci(w)
 		if w.t > .5 and n == 0 then w.pod = nil G.wstrzas(8) G.dzwiek("rozbicie", 1, .7) okno(w, 4)
 		elseif w.t > 18 then -- nie zdążyli: totemy zapadają się same
@@ -310,24 +359,46 @@ function B.start(N)
 	end
 	-- mroźny oddech: głowa sunie z boku na bok, a za nią kłęby zimna; potem wraca, szybciej. Biegnie się za oddechem albo przechodzi mu pod szyją
 	function S.l5zieje(w, dt, dx, dy, d, q)
-		if not w.bum then w.bum, q.ile, q.str = true, 0, g:NextInteger(0, 1) * 2 - 1 q.kat = G.kat(dx, dy) G.dzwiek("pisk", .5, .5) end
+		if not w.bum then w.bum, q.ile, q.str = true, 0, g:NextInteger(0, 1) * 2 - 1 q.kat = G.cel(w, dx, dy) G.dzwiek("pisk", .5, .5) end
 		local function gdzie(i) return q.kat + q.str * (i < 8 and -63 + i * 18 or 63 - (i - 8) * 18) end
 		while q.ile < 16 and w.t > (q.ile < 8 and q.ile * .15 or 1.75 + (q.ile - 8) * .09) do
-			local i = q.ile q.ile += 1 if i == 8 then q.kat = G.kat(dx, dy) end
+			local i = q.ile q.ile += 1 if i == 8 then q.kat = G.cel(w, dx, dy) end
 			Be.stozek(w.x, w.y, gdzie(i), 11, 15, .85, sila(w, 18, 23), w, function(x, y) local a, b = G.kier(gdzie(i)) for k = 1, 4 do pyl(w, x + a * k * 3.4, y + b * k * 3.4, .9, 2, 5) end if i % 3 == 0 then G.dzwiek("rozbicie", .5, .8) end end, { od = 2.8, kolor = cMROZ, ef = i % 3 == 1 and "mroz" or nil })
 		end
 		obrot(w, gdzie(w.t < 2.3 and math.clamp((w.t - .85) / .15, 0, 7) or math.clamp(8 + (w.t - 2.6) / .09, 8, 15)), 400 * dt)
 		if w.t > 3.5 then okno(w, 1.3) end
 	end
-	-- klatka z sopli: strząsa z poroża wieniec sopli dookoła kotka, ze szparą na ucieczkę, a w środek leci największy
-	function S.l5sople(w, dt, dx, dy, d, q)
-		q.ile = w.bum and q.ile or 0 w.bum = true obrot(w, G.kat(dx, dy), 160 * dt)
-		if q.ile < 2 and w.t > .45 + q.ile * 1.9 then
-			q.ile += 1 local x, y, a0 = kot.x, kot.y, los(0, 6)
-			for i = 0, 6 do local a = a0 + i * pi / 4.5 local X, Y = x + cos(a) * 3.9, y + sin(a) * 3.9 if not G.wysokie(X, Y) then spada(w, "l5sopelS", X, Y, 1.5, .95, 17, 21, function(e, u) pyl(w, e, u, 1, 5, 5) if i % 3 == 0 then G.dzwiek("rozbicie", .5, 1.3) end end, "mroz") end end
-			spada(w, "l5sopelS", x, y, 3, 1.75, 30, 36, function(e, u) G.wstrzas(6) G.dzwiek("rozbicie", 1, .7) pyl(w, e, u, 2.2, 24, 8) end) G.dzwiek("zryw", .8, .8)
+	-- ŚNIEŻKA: lepi ją porożem i toczy. Rośnie, przyspiesza i coraz ciężej skręca za kotkiem, a na skale pęka na odłamki: najlepiej ją tam zaprowadzić. Pod koniec walki toczy dwie
+	function S.l5snieg(w, dt, dx, dy, d, q)
+		q.ile = w.bum and q.ile or 0 w.bum = true
+		local i, n = floor(w.t / 1.5), w.hp < w.mhp * .25 and 2 or 1
+		if i >= n then if w.t > n * 1.5 + .3 then okno(w, 1.2) end return end
+		local t = w.t - i * 1.5
+		if t < .55 then obrot(w, G.cel(w, dx, dy), 220 * dt) end
+		-- kula rośnie mu przed nosem
+		if q.ile < i * 4 + 3 and t > ({ .1, .5, .85 })[q.ile - i * 4 + 1] then
+			local k = q.ile - i * 4 q.ile += 1 local X, Y = przed(w, 4.4)
+			table.insert(poc, { typ = "l5snieg" .. min(2, k + 1), x = X, y = Y, z = 0, t = 0, dl = ({ .42, .37, .37 })[k + 1], stoi = true, kto = w, fr = function(p) return floor(p.t * 9) % 4 end }) pyl(w, X, Y, 1.2, 7, 4) G.dzwiek("szur", .8, .7 + k * .15)
+			if k == 1 then Be.pas(X, Y, w.rot, 9, 1.4, .7, 0, w, nil, { kolor = cMROZ }) end
+		elseif q.ile == i * 4 + 3 and t > 1.2 then
+			q.ile += 1 local X, Y = przed(w, 4.4) G.dzwiek("przewrot", 1, .7) G.dzwiek("g_turla", 1, .9) G.wstrzas(3)
+			table.insert(q.wed, { x = X, y = Y, a = w.rot, v = 6.4, t = 0, co = 0, zyje = 6.4, sn = true, krok = function(v)
+				local k = min(4, 2 + floor(v.t / 1.1)) v.v = min(12.5, v.v + 1.35 * KROKW)
+				v.a += math.clamp((G.kat(kot.x - v.x, kot.y - v.y) - v.a + 180) % 360 - 180, -64 * KROKW, 64 * KROKW)
+				local x, y = G.kier(v.a) local sc = nil
+				for e = 0, v.v * KROKW, .25 do if G.wysokie(v.x + x * (e + SNR[k] * .8), v.y + y * (e + SNR[k] * .8)) then sc = e break end end
+				v.po = function(X_, Y_, p)
+					if v.kon then return end
+					if p.t <= p.dl then v.kon = true pyl(w, X_, Y_, 1.6, 22, 6) G.dzwiek("rozbicie", .7, .8) -- rozbiła się na kotku
+					elseif sc then
+						-- skała: huk i odłamki na wszystkie strony
+						v.kon = true G.tu(X_, Y_) G.wstrzas(6) G.dzwiek("rozbicie", 1, .6) G.dzwiek("wielkie", .8, 1.1) G.krag(X_, Y_, SNR[k] + 1, .3) pyl(w, X_, Y_, 2, 30, 8) local a0 = los(0, 6)
+						for j = 0, 8 do local a = a0 + j * 2 * pi / 9 table.insert(poc, { typ = "l5odlam", x = X_ - x * .8 + cos(a) * .8, y = Y_ - y * .8 + sin(a) * .8, z = .8, vx = cos(a) * 10, vy = sin(a) * 10, t = 0, dl = .9, dmg = sila(w, 15, 19), kto = w, r = .8 }) end G.tu()
+					end
+				end
+				odcinek(w, v, "l5snieg" .. k, SNR[k] + .2, sila(w, 16 + k * 3, 20 + k * 3), nil, sc)
+			end })
 		end
-		if w.t > 4.3 then okno(w, 1.1) end
 	end
 	-- burza na całą polanę: bezpiecznie jest tylko w jednym kole, a siada w nim ptaszek
 	function S.l5zamiec(w, dt, dx, dy, d, q)
@@ -341,19 +412,20 @@ function B.start(N)
 		if w.t > 3.1 then okno(w, 1.5) end
 	end
 	-- popisowe ataki po kolei; pierwszy raz zawsze w tej samej kolejności, żeby dało się ich nauczyć
-	local POPIS = { { "l5kupy", "l5korzen", "l5celuje", "l5liscie" }, { "l5zieje", "l5celuje", "l5sople", "l5zamiec", "l5kupy", "l5korzen" } }
+	local POPIS = { { "l5sloje", "l5korzen", "l5celuje", "l5traby" }, { "l5zieje", "l5celuje", "l5snieg", "l5zamiec", "l5sloje", "l5korzen" } }
 	local SERIE = {
-		{ { "l5lewo", "l5prawo", "l5kopyta" }, { "l5prawo", "l5gora" }, { "l5kopyta", "l5lewo", "l5gorb" } },
-		{ { "l5prawo", "l5kopyta", "l5gora" }, { "l5lewo", "l5prawo", "l5lewo", "l5kopyta" }, { "l5kopyta", "l5prawo", "l5gorb" } },
+		{ { "l5grabi", "l5kopyta" }, { "l5grabi", "l5grabi", "l5wbity" }, { "l5kopyta", "l5grabi", "l5kopyta" } },
+		{ { "l5grabi", "l5grabi", "l5kopyta" }, { "l5grabi", "l5kopyta", "l5grabi", "l5wbity" }, { "l5kopyta", "l5grabi", "l5grabi", "l5kopyta" } },
 	}
 	function B.RU.l5krol(w, dt, dx, dy, d, gon)
 		w.t += dt
 		local fa, q = w.fazaB or 1, mozg(w)
+		wedruj(w, q, dt)
 		if fa == 1 and w.stan ~= "l5otrzep" and not w.pod and w.hp < w.mhp * .5 then w.bum = nil nowyStan(w, "l5otrzep") return end
 		if S[w.stan] then S[w.stan](w, dt, dx, dy, d, q, fa) return end
 		if not gon then return true end
 		w.odp = max(0, (w.odp or .8) - dt)
-		local r = obrot(w, G.kat(dx, dy), (150 + fa * 50) * dt)
+		local r = obrot(w, G.cel(w, dx, dy), (150 + fa * 50) * dt)
 		if w.odp <= 0 then
 			q.nr += 1 w.bum = nil
 			if q.nr % 2 == 1 and d < 9.5 then
@@ -390,25 +462,25 @@ function B.zwolnij(fa) for i = 1, 3 do if i ~= fa then MOJ[i] = nil end end end
 function B.poza(w, czas)
 	local st, fa, t = w.stan, w.fazaB or 1, w.t
 	local f2, f4, f6 = floor(czas * 5) % 2, floor(czas * 3 + w.faza) % 4, floor(w.faza * .75) % 6
-	local prz = PRZ[fa] or PRZ[1]
 	if st == "idzie" or st == "l5szarza" then return "idzie", f6
-	elseif st == "ryczy" or st == "l5korzen" or st == "l5liscie" or st == "l5zamiec" or st == "l5otrzep" then return "ryczy", f2
+	elseif st == "ryczy" or st == "l5korzen" or st == "l5traby" or st == "l5zamiec" or st == "l5otrzep" then return "ryczy", f2
 	elseif st == "l5oglusz" then return "oglusz", floor(czas * 2.4) % 2
 	elseif st == "l5modli" or st == "l5spi" then return "kleka", floor(czas * 1.2) % 2
 	elseif st == "l5budzi" then return "kleka", floor(czas * 14) % 2
 	elseif st == "l5peka" then return "peka", min(3, floor(max(0, t - .3) / .5))
-	elseif st == "l5lewo" or st == "l5prawo" then return st:sub(3), t < prz * .45 and 0 or t < prz and 1 or t < prz + .1 and 2 or 3
-	elseif st == "l5gora" or st == "l5gorb" then return "gora", 0
+	elseif st == "l5grabi" then local q = GRAB[fa] or GRAB[1] local e = t - q[1] - q[2] return "grabi", e < -.5 and 0 or e < 0 and 1 or e < q[3] * 1.8 and 2 or 3
 	elseif st == "l5wbity" then return "wbity", floor(czas * 6) % 2
 	elseif st == "l5celuje" then return "celuje", f2
 	elseif st == "l5kopyta" then return t < .15 and "stoi" or "tupie", (t < .15 or t < .92 or t > 1.12 and t < 1.55 and fa == 2) and 0 or 1
-	elseif st == "l5kupy" then return "ryczy", floor(czas * 14) % 2
-	elseif st == "l5wyskok" then return "tupie", t < .3 and 0 or 1
-	elseif st == "l5zieje" then return t < .8 and "gora" or "zieje", 0
-	elseif st == "l5sople" then return t % 1.9 < .45 and "gora" or "tupie", t % 1.9 < .45 and 0 or 1 end
+	elseif st == "l5sloje" then
+		-- staje dęba przed każdym uderzeniem słojów
+		local q = SLOJ[fa] or SLOJ[1] local e = t - .1 - q[1] if e > (q[3] - 1) * q[2] + .3 then return "stoi", f4 end if e > 0 then e = (e + .32) % q[2] - .32 end
+		if e < -.75 then return "ryczy", floor(czas * 14) % 2 end return "tupie", e < 0 and 0 or 1
+	elseif st == "l5snieg" then if t % 1.5 < 1.2 and t < (w.hp < w.mhp * .25 and 3 or 1.5) then return "toczy", floor(czas * 6) % 2 end return "grabi", 0
+	elseif st == "l5zieje" then return t < .8 and "gora" or "zieje", 0 end
 	return "stoi", f4
 end
-local OSIEM = { ryczy = true, kleka = true, oglusz = true, tupie = true, peka = true } -- te pozy starczy mieć w ośmiu kierunkach
+local OSIEM = { ryczy = true, kleka = true, oglusz = true, tupie = true, peka = true, toczy = true } -- te pozy starczy mieć w ośmiu kierunkach
 function B.klatka(fa, an, f, r)
 	if an == "kwiat" then return obraz(3, "kwiat" .. f, D.kwiat, f) end
 	if (fa == 3 and D.OSIEM or OSIEM)[an] then r = floor((r + 1) / 2) % 8 * 2 end
@@ -417,16 +489,18 @@ function B.klatka(fa, an, f, r)
 end
 function B.rysuj(w, czas, r)
 	if w.typ == "l5krol2" then local an, f = D.poza(w, czas) return B.klatka(3, an, f, r) end
-	if w.stan == "l5kupy" and w.pod then return nil end -- siedzi w kupie liści
 	local an, f = B.poza(w, czas) return B.klatka(min(2, w.fazaB or 1), an, f, r)
 end
 -- co policzyć zawczasu, gdy boss wchodzi na scenę, otrząsa się albo pęka: po jednym obrazku na klatkę gry
-local GRZ = { { { "idzie", 6 }, { "lewo", 4 }, { "prawo", 4 } }, { { "idzie", 6 }, { "lewo", 4 }, { "prawo", 4 } }, D.GRZ }
+local GRZ = { { { "idzie", 6 }, { "grabi", 4 } }, { { "idzie", 6 }, { "grabi", 4 } }, D.GRZ }
+local GRP = { { l5grab = 4, l5traba = 8, l5sloj = 4 }, { l5grabS = 4, l5snieg1 = 4, l5snieg2 = 4, l5snieg3 = 4, l5snieg4 = 4, l5odlam = 4 }, D.GRP } -- najpierw rekwizyty: nazwa = ile klatek
+for i, q in GRP do local l = {} for n, k in q do for f = 0, k - 1 do table.insert(l, function() B.POC[n](f) end) end end GRP[i] = l end
 local gn, gfa, gt = 0, 0, 0
 function B.grzej(fa, st)
 	if fa ~= gfa then gfa, gn = fa, 0 end
 	gt += 1 if st ~= "l5peka" and st ~= "l5rosnie" and st ~= "l5otrzep" and st ~= "l5modli" and st ~= "scena" and gt % 3 > 0 then return end -- w walce tylko co trzecią klatkę
-	local od = 0
+	local od = #GRP[fa]
+	if gn < od then gn += 1 GRP[fa][gn]() return end
 	for _, q in GRZ[fa] do local n = q[2] * 16 if gn - od < n then B.klatka(fa, q[1], (gn - od) // 16, (gn - od) % 16) gn += 1 return end od += n end
 end
 return B

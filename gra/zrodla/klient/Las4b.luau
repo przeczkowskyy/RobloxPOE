@@ -38,14 +38,22 @@ local function chochla(w, d)
 	local a, j = d and PAL.fioletc or PAL.latarnia, d and PAL.fiolet or PAL.stalj
 	kr(w, 0, -13.6, -3, 4.6, 1.2, a) kr(w, 0, -13.6, -2, 6.6, 2, a) kr(w, 0, -13.6, -.2, 7.8, 1.2, j) kr(w, 0, -13.6, .9, 6, .3, d and BF or PAL.szlamj) w:m(1, -14.2, 1.2, 1.5, 1.5, .9, d and PAP or PAL.zielj) w:m(-1.4, -12.8, 1.2, 1, 1, .5, d and PAP or PAL.zielj)
 end
--- an: stoi 4, idzie 8, miesza 4 (chochlą przy ziemi), smakuje 4 (chochla przy ustach), sieje 4 (sypie zarodniki), wbija 4 (kij chochli w ziemi), wstyd 2 (bez kapelusza zasłania głowę), mlot 8 (0-4 chochla nad głową, 5-7 uderzenie), rzut 6 (ściąga i ciska kapelusz), unosi 4 (czaruje), oglusz 2, puch 4 (dmie się)
+-- an: stoi 4, idzie 8, chlapie 8 (0-3 zamach z prawej i chluśnięcie, 4-7 to samo z lewej; w drugiej łapie garnek), pieprzy 4 (kręci wielkim młynkiem), smakuje 4 (chochla przy ustach), sieje 4 (sypie zarodniki), wbija 4 (kij chochli w ziemi), wstyd 2 (bez kapelusza zasłania głowę), mlot 8 (0-4 chochla nad głową, 5-7 uderzenie), rzut 6 (ściąga i ciska kapelusz), unosi 4 (czaruje), oglusz 2, puch 4 (dmie się)
 -- o.bez = bez kapelusza, o.sob = sobowtór (blady, z zamkniętymi oczami), o.puch = jak bardzo nadęty jest kapelusz (0-4)
+-- garnek z zupą, z którego chlapie; młynek do pieprzu większy od kotka: f = obrót korbki
+local function garnek(w, f) kr(w, 0, 0, -3.4, 6, 1.4, PAL.latarnia) kr(w, 0, 0, -2, 8, 4.2, PAL.latarnia) kr(w, 0, 0, 2.2, 8.8, 1, PAL.stalj) kr(w, 0, 0, 3, 7, .4, PAL.szlamj) w:m(1.4 - f % 2 * 2, -1, 3.2, 1.8, 1.8, .9, PAL.zielj) w:m(-1.6, 1.4 - f % 2, 3.2, 1.3, 1.3, .7, PAP) for q = -1, 1, 2 do w:m(q * 5, 0, 1, 1.6, 2.6, 1.2, PAL.stalj) end end
+local function mlynek(w, f)
+	kr(w, 0, 0, -6, 7, 1.6, PAL.stalj) kr(w, 0, 0, -4.4, 8, 3, PAL.bury) kr(w, 0, 0, -1.4, 6.6, 1, PAL.zlotoc) kr(w, 0, 0, -.4, 5, 3.4, PAL.wrogj) kr(w, 0, 0, 3, 6.6, 1, PAL.zlotoc) kr(w, 0, 0, 4, 7.6, 3, PAL.bury) kr(w, 0, 0, 7, 5, 1.2, PAL.stalj)
+	local h = w:at(0, 0, .84, f * 90) h:m(0, -2.6, 0, 1.4, 7, 1, PAL.stalj) h:m(0, -5.6, 1, 2, 2, 2.4, MAG) kr(h, 0, 0, 1, 2.4, 1.6, PAL.zloto)
+	for i = 0, 4 do local a = i * 2.4 + f * 1.1 w:m(cos(a) * 2.6, sin(a) * 2.6, -8 - (i * 3 + f * 2) % 8, .9, .9, .9, i % 2 == 0 and INK or PAL.szary) end -- sypie się pieprz
+end
 function W4.wiedzma(rot, an, f, k, o)
 	local m = R.model(rot, k)
 	local s, bob, prze, l, p, gl, sk, lb, pb = 0, 0, 0, -24, -18, 0, 0, 0, 0
 	if an == "idzie" then local fa = f / 8 * 2 * pi s = sin(fa) bob = abs(cos(fa)) * .8 prze, l, p = 7, -20 + s * 16, -26 - s * 12
 	elseif an == "stoi" then bob = ({ 0, .3, .6, .3 })[f + 1] l, p = -24 + bob * 6, -18 + bob * 4
-	elseif an == "miesza" then p, l, prze, sk, lb, bob = 24, -34, 17, ({ -7, 0, 7, 0 })[f + 1], -14, ({ 0, .4, 0, .4 })[f + 1] gl = -8
+	elseif an == "chlapie" then local q = f < 4 and 1 or -1 local e = f % 4 + 1 l, lb, p, pb, sk, prze, bob = -46, 14, ({ -76, -132, -56, -20 })[e], q * ({ 34, 46, 0, -26 })[e], q * ({ 16, 32, -6, -28 })[e], ({ 0, -8, 18, 12 })[e], ({ .2, .8, -.4, -.2 })[e] gl = -prze * .4
+	elseif an == "pieprzy" then l, p, lb, pb, sk, prze, gl, bob = -92 + f % 2 * 8, -84 - f % 2 * 8, -26, -26, ({ -5, 0, 5, 0 })[f + 1], 6, ({ -10, -4, -10, -4 })[f + 1], f % 2 * .6
 	elseif an == "smakuje" then p, pb, l, lb, gl, prze = -98, 26, -10, 34, ({ -4, -12, -18, 12 })[f + 1], ({ 0, -4, -6, 8 })[f + 1]
 	elseif an == "sieje" then l, lb, p, pb, sk, prze = ({ -110, -80, -56, -84 })[f + 1], ({ 40, 10, -24, 14 })[f + 1], -20, 24, ({ -26, -6, 22, 4 })[f + 1], 6
 	elseif an == "wbija" then p = f == 0 and -120 or 34 l, prze, bob, gl = f == 0 and -120 or 20, f == 0 and -8 or 27 + f % 2 * 2, f == 0 and .8 or -1.4, f == 0 and -8 or -16
@@ -75,6 +83,7 @@ function W4.wiedzma(rot, an, f, k, o)
 	end
 	h:m(0, 3, -3.6, 6, 1.4, 9, PAP)
 	if o.puch then kr(b, 0, 0, -1.4 - o.puch * .3, 7.4 + o.puch * 1.7, 5.4 + o.puch * .5, SZ) kr(b, 0, 0, .2, 7.8 + o.puch * 1.8, 1, SZ2) for q = -1, 1, 2 do h:m(q * (2.6 + o.puch * .35), -2.6, .2, 2 + o.puch * .5, 2 + o.puch * .3, 2.4 + o.puch * .3, PAL.szlamj) d:m(q * 2.4, -.6, -2.2, 2.4, 3.6, 2.6, PAL.skora) end end -- nadęte policzki i buty, gdy odrywa się od ziemi
+	if an == "chlapie" then garnek(b:at(-.5, -.78, .02), f) elseif an == "pieprzy" then mlynek(b:at(0, -1.12, .56, 0, 1, 12), f) chochla(b:at(.1, .5, .3, 0, .9, 90, 24)) end
 	if an == "smakuje" and f < 3 then chochla(h:at(1.2, -.14, .02 + f * .03, -65)) end
 	if o.bez then h:m(0, 0, 6, 6.2, 5.6, 1.4, PAP) kr(h, 0, 1, 7, 4.4, 2.6, PAL.pustka) h:at(0, .1, .92, 30):m(0, 0, 0, 8, .8, .8, PAL.pien) -- bez kapelusza: kok przebity patykiem
 	else smardz(h:at(0, .08, .62, 0, .94 * (1 + (o.puch or 0) * .1), -13 + gl * -.3), not o.sob) end
@@ -82,7 +91,7 @@ function W4.wiedzma(rot, an, f, k, o)
 		local r = b:at(q * .42, 0, .5, 0, 1, q > 0 and p or l, q * (q > 0 and pb or lb))
 		r:m(q * .3, 0, -1.6, 3.4, 3.6, 3, SZ2) r:m(0, 0, -4.6, 2.8, 3, 3.6, SZ) r:m(0, 0, -6.4, 4.6, 4.8, 2.6, SZ) r:m(0, 0, -6.9, 4.8, 5, .7, o.sob and PAL.fiolet or BF)
 		r:m(0, -.2, -8.6, 2.2, 2.4, 2, SK) for i = -1, 1 do r:m(i * .8, -1, -9.6, .6, .8, 1.4, SK) end
-		if q > 0 and (an ~= "smakuje" or f == 3) then chochla(r:at(0, -.02, -.8), o.sob) end
+		if q > 0 and an ~= "pieprzy" and (an ~= "smakuje" or f == 3) then chochla(r:at(0, -.02, -.8), o.sob) end
 	end
 	return R.duszek(m, { prog = .42 * k, hatch = k > 1.6 })
 end
@@ -107,8 +116,6 @@ function W4.zostala(f)
 	end
 	return R.duszek(o, { prog = 1, hatch = true })
 end
--- bąbel w zupie: 0 mały, 1 duży, 2 zaraz pęknie
-function W4.babel(f) local o = R.model(20, 1.3) local r = ({ 5, 8, 10 })[min(f, 2) + 1] kr(o, 0, 0, 0, r + 3, .6, PAL.szlam) kr(o, 0, 0, .4, r, r * .34, PAL.szlamj) kr(o, 0, 0, .4 + r * .34, r * .72, r * .2, f > 1 and PAL.zielj or PAL.szlamj) o:m(-r * .2, -r * .24, r * .52, r * .22, r * .22, .8, PAP) return R.duszek(o, { prog = .6 }) end
 -- lecący kapelusz
 function W4.kapelusz(f) local o = R.model(f * 45, 2.2) smardz(o:at(0, 0, .25, 0, 1, 8), true) return R.duszek(o, { prog = .8 }) end
 -- wybuchowy grzyb: 0-3 rośnie, 4-7 stoi i mruga, 8-9 zaraz wybuchnie
@@ -133,7 +140,15 @@ function W4.czubek(f)
 	for i = 0, 6 do local a = i * 2 * pi / 7 c:at(cos(a) * .42, sin(a) * .42, .04, math.deg(a)):m(0, 0, 0, 1, 1.5, 1.7, i % 2 == 0 and BF or PAL.fioletc) end
 	return R.duszek(o, { prog = .8, hatch = true })
 end
-W4.POC.l4kapelusz, W4.POC.l4babel = W4.kapelusz, W4.babel
+W4.POC.l4kapelusz = W4.kapelusz
+-- chmura pieprzu: kłęby kurzu kręcą się w kółko, a w środku lecą ziarenka
+function W4.POC.l4chmura(f)
+	local o = R.model(f * 45, 1.7)
+	kr(o, 0, 0, 3, 11, 5, PAL.pyl) kr(o, 0, 0, 7.6, 8.4, 3, PAL.pylj) kr(o, 0, 0, 10.4, 5, 1.6, PAL.krem)
+	for i = 0, 5 do local a = i * pi / 3 local e = sin(f * pi / 4 + i * 2.5) local q, z = 5 + e * .5, 1.6 + i % 2 * 3.4 + e * .7 local c = o:at(cos(a) * q * .1, sin(a) * q * .1, 0) kr(c, 0, 0, z, 5.6, 1, PAL.pylc) kr(c, 0, 0, z + 1, 6.8, 2.6, i % 2 == 0 and PAL.pyl or PAL.pylj) kr(c, 0, 0, z + 3.6, 5, 1.2, i % 2 == 0 and PAL.pylj or PAL.krem) end
+	for i = 0, 11 do local a = i * 2.3 + f * .5 local q = 5.4 + i % 4 * 1.2 o:m(cos(a) * q, sin(a) * q, 1 + (i * 3 + f) % 13, 1.3, 1.3, 1.3, INK) end
+	return R.duszek(o, { prog = .7 })
+end
 -- kleks zupy z chochli
 function W4.POC.l4zupa(f) local o = R.model(f * 45, 1.2) local b = o:at(0, 0, .5, 0, 1, f * 45, f * 20) kr(b, 0, 0, -2, 5.4, 4, PAL.szlam) kr(b, 0, 0, -2.8, 3.4, 5.6, PAL.szlamj) b:m(2.6, 1, 0, 1.8, 1.8, 1.8, PAL.zielj) b:m(-2.4, -1.6, 1, 1.6, 1.6, 1.6, PAL.zielj) b:m(0, 0, 2.8, 1.6, 1.6, .6, PAP) return R.duszek(o, { prog = .55 }) end
 -- grzybki, które wyskakują z ziemi
@@ -141,47 +156,64 @@ function W4.POC.l4rzad(f) local o = R.model(f * 45, 1.5) local q = f % 2 * .6 o:
 
 -- ---------- lista ----------
 W4.T = {
-	l4morel = { n = "MADAME MOREL", hp = 120000, bije = 3.3, exp = 150, zl = { 280, 370 }, r = 1.6, wys = 7, pas = 10, prog = 32, hoj = 6, od = 30, odr = .01, panc = 30, zyw = 25, boss = true, dud = true, kol = { KAP, MAG, PAL.wrogc, BF, TRZ } },
+	l4morel = { n = "MADAME MOREL", hp = 135000, bije = 3.5, exp = 150, zl = { 280, 370 }, r = 1.6, wys = 7, pas = 10, prog = 32, hoj = 6, od = 30, odr = .01, panc = 30, zyw = 25, boss = true, dud = true, kol = { KAP, MAG, PAL.wrogc, BF, TRZ } },
 	l4czapa = { n = "HER HAT", hp = 1100, exp = 6, zl = { 1, 4 }, r = 1.25, wys = 2.6, pas = 4, prog = 99, hoj = 0, od = 40, re = 0, odr = 0, dud = true, kol = { PAL.wrogc, PAL.wrogj, MAG, BF } },
 	l4sobowtor = { n = "NOT MOREL", hp = 26, exp = 4, zl = { 1, 3 }, r = 1.4, wys = 6, pas = 10, prog = 99, hoj = 0, od = 40, re = 0, odr = 0, dud = true, kol = { PAL.l4zie, TRZ, PAL.fiolet, PAL.szlamj } },
 	l4czarci = { n = "BOOM-SHROOM", hp = 34, exp = 6, zl = { 1, 4 }, r = 1, wys = 2.4, pas = 3.2, prog = 99, hoj = 0, od = 40, re = 0, odr = 0, stoi = true, dud = true, kol = { PAL.chaosc, PAL.chaosj, TRZ } },
 }
-W4.STANY = { "l4miesza", "l4smakuje", "l4mlot", "l4rzut", "l4czeka", "l4nici", "l4slady", "l4krag", "l4kociol", "l4znika", "l4udaje", "l4udaje2", "l4mruga", "l4zaraz", "l4siada", "l4puchnie", "l4zostala" }
-local MI, KR = .56, .17 -- mieszanie: zapowiedź pierwszego wycinka i ile po nim przychodzi następny; rysunek i cios czytają te same liczby
+W4.STANY = { "l4chlap", "l4smakuje", "l4rzut", "l4czeka", "l4nici", "l4slady", "l4krag", "l4pieprz", "l4znika", "l4udaje", "l4udaje2", "l4mruga", "l4zaraz", "l4siada", "l4puchnie", "l4zostala" }
+-- Chlapanie zupą: dl = ile trwa zapowiedź łuku, co = odstęp między chluśnięciami, n = ile ich jest. Rysunek i cios czytają te same liczby.
+local CHL = { { dl = .8, co = .44, n = 3 }, { dl = .75, co = .4, n = 3 }, { dl = .72, co = .36, n = 6 } }
+local LUKI = { { 7.4, 10.6, 50 }, { 4.2, 7.5, 54 }, { 0, 4.3, 62 } } -- od, do, połowa kąta: daleko, bliżej, tuż przed nią
+local function chlust(q, i) return q.dl + (i - 1) * q.co + (i > 3 and .4 or 0) end -- kiedy spada i-ty łuk; między tam a z powrotem jest chwila
 local UD = 2.7 -- jak długo sobowtóry stoją z chochlą w górze
--- Talia ataków: tasowana, każda karta raz, więc walka jest różna, ale nic się nie powtarza bez końca. Zwarcie („l4miesza”) jest w niej kilka razy.
+-- Talia ataków: tasowana, każda karta raz, więc walka jest różna, ale nic się nie powtarza bez końca. Zwykły atak („l4chlap”) jest w niej kilka razy.
 local TALIA = {
-	{ "l4miesza", "l4miesza", "l4miesza", "l4rzut", "l4nici", "l4slady" },
-	{ "l4miesza", "l4miesza", "l4miesza", "l4rzut", "l4nici", "l4slady", "l4krag", "l4kociol" },
-	{ "l4miesza", "l4miesza", "l4miesza", "l4rzut", "l4nici", "l4slady", "l4krag", "l4kociol", "l4znika" },
+	{ "l4chlap", "l4chlap", "l4chlap", "l4rzut", "l4nici", "l4slady" },
+	{ "l4chlap", "l4chlap", "l4chlap", "l4chlap", "l4rzut", "l4nici", "l4slady", "l4krag", "l4pieprz" },
+	{ "l4chlap", "l4chlap", "l4chlap", "l4chlap", "l4rzut", "l4nici", "l4slady", "l4krag", "l4pieprz", "l4znika" },
 }
-local ZUPA, PYL, ZIEM = { PAL.szlamj, PAL.szlam, PAL.zielj }, { BF, PAL.chaosj, PAP }, { PAL.wrog, PAL.wrogj, PAL.buryp }
+local ZUPA, PIEP, PYL, ZIEM = { PAL.szlamj, PAL.szlam, PAL.zielj }, { PAL.pyl, PAL.pylj, INK }, { BF, PAL.chaosj, PAP }, { PAL.wrog, PAL.wrogj, PAL.buryp }
 
 function W4.start(N, RU)
 	local G, Be, obrot, idz, gonKota, los, sila, sypnij, poc = N.G, N.Be, N.obrot, N.idz, N.gonKota, N.los, N.sila, N.sypnij, N.poc
-	local cFI, cJA, cBL = O.c(PAL.chaos), O.c(PAL.szlamj), O.c(BL)
+	local cFI, cJA, cBL, cPI = O.c(PAL.chaos), O.c(PAL.szlamj), O.c(BL), O.c(PAP)
 	local function stan(w, s) w.stan, w.t, w.kro = s, 0, 0 end
 	local function kasuj(w, typ) for _, v in G.wrogowie do if v.pan == w and v.hp > 0 and v.typ == typ then if G.znikl then G.znikl(v) end v.hp, v.umar, v.t = 0, true, 0 sypnij(v.x, v.y, 1, 14, v.bt.kol, 6) end end end
 	-- wolny kawałek areny przed punktem (x, y) w kierunku (u, v), najwyżej ile klocków
 	local function doSciany(x, y, u, v, ile) local n = 0 while n < ile and not G.wysokie(x + u * (n + 1), y + v * (n + 1)) do n += 1 end return n end
 	local A = {} -- A[stan](w, dt, dx, dy, d, fa)
-	-- miesza chochlą dookoła siebie jak w kotle: wycinki biją po kolei, w jedną stronę; od drugiej fazy po chwili jeszcze raz, ale w przeciwną
-	function A.l4miesza(w, dt, dx, dy, d, fa)
-		if w.kro == 0 then w.stro = w.stro and -w.stro or los(0, 1) < .5 and 1 or -1 w.kat = G.kat(dx, dy) - w.stro * 60 end
-		if w.kro < 6 and w.t >= w.kro * KR then
-			local a = w.kat + w.stro * w.kro * 60 w.kro += 1
-			Be.stozek(w.x, w.y, a, 31, 5.9, MI, sila(w, 21, 26), w, function()
-				local x, y = G.kier(a) sypnij(w.x + x * 3.6, w.y + y * 3.6, 1.6, 6, ZUPA, 6) G.wstrzas(1.5) G.dzwiek("mikstura", .5, 1.2)
-			end, { kolor = cJA })
+	-- gorąca zupa: chlapie z garnka łukami, najpierw daleko, potem bliżej, na końcu tuż przed sobą. W drugiej fazie bywa odwrotnie, od środka na zewnątrz, w trzeciej tam i z powrotem.
+	-- Wejść w łuk, który już spadł, albo obejść ją bokiem
+	function A.l4chlap(w, dt, dx, dy, d, fa)
+		local q = CHL[fa]
+		if w.kro == 0 then w.chl, w.odsr = {}, fa > 1 and los(0, 1) < .5 end
+		if w.t < q.dl + .1 or w.kro < q.n then obrot(w, G.cel(w, dx, dy), (40 + fa * 15) * dt) end
+		if w.kro < q.n and w.t >= chlust(q, w.kro + 1) - q.dl then
+			w.kro += 1 local i, a = w.kro, w.rot
+			local j = i > 3 and 7 - i or i if w.odsr then j = 4 - j end
+			local L = LUKI[j] local n, r = 6 - j, (L[1] + L[2]) / 2 + (j == 3 and .6 or 0)
+			table.insert(w.chl, { chlust(q, i) - .36, a, L, n, r })
+			Be.stozek(w.x, w.y, a, L[3], L[2], q.dl, sila(w, 23, 29), w, function()
+				for k = 1, n do local x, y = G.kier(a + ((k - .5) / n * 2 - 1) * L[3]) sypnij(w.x + x * r, w.y + y * r, 1.5, 5, ZUPA, 6) end
+				G.wstrzas(j == 3 and 3 or 1.5) G.dzwiek("mikstura", .7, .8 + j * .15)
+			end, { od = L[1], kolor = cJA })
 		end
-		w.rot = w.kat + w.stro * 60 * (w.t < MI and -.5 * w.t / MI or min(5.6, (w.t - MI) / KR))
-		if w.t > MI + 5 * KR + .3 then w.mies = (w.mies or 1) - 1 if w.mies > 0 then stan(w, "l4miesza") else stan(w, "l4smakuje") end end
+		-- kleksy wylatują z chochli i spadają razem z ciosem
+		for i = #w.chl, 1, -1 do
+			local c = w.chl[i]
+			if w.t >= c[1] then
+				table.remove(w.chl, i) G.dzwiek("rzut", .5, .8) local u, v = G.kier(w.rot)
+				for k = 1, c[4] do local x, y = G.kier(c[2] + ((k - .5) / c[4] * 2 - 1) * c[3][3] * .9) table.insert(poc, { typ = "l4zupa", x = w.x, y = w.y, z = 3, X0 = w.x + u * 1.5, Y0 = w.y + v * 1.5, X = w.x + x * c[5], Y = w.y + y * c[5], t = 0, dl = .36, kto = w }) end
+			end
+		end
+		if w.t > chlust(q, q.n) + .3 then stan(w, "l4smakuje") end
 	end
 	-- próbuje, czy zupa dobra: można bić
 	function A.l4smakuje(w) if w.t > .8 and w.kro == 0 then w.kro = 1 G.dzwiek("pyk", .8, .5) sypnij(w.x, w.y, 1, 5, ZUPA, 4) end if w.t > 1.1 then stan(w, "stoi") w.odp = .2 end end
 	-- rzuca kapeluszem na kotka, a on dalej skacze sam; ona tymczasem stoi zawstydzona. Rozbity kapelusz ogłusza właścicielkę
 	function A.l4rzut(w, dt, dx, dy, d, fa)
-		if w.t < .3 then obrot(w, G.kat(dx, dy), 360 * dt)
+		if w.t < .3 then obrot(w, G.cel(w, dx, dy), 360 * dt)
 		elseif w.kro == 0 then w.kro = 1 w.cx, w.cy = G.wolne(w.x + dx, w.y + dy) Be.strefa(w.cx, w.cy, 2.9, 1.05, sila(w, 24, 30), w, function(X, Y) G.wstrzas(5) G.dzwiek("wielkie", .8, 1.2) sypnij(X, Y, 2, 16, PYL, 7) end, cFI) end
 		if w.kro == 1 and w.t > .65 then w.kro = 2 w.bez = true G.dzwiek("rzut", 1, .5) table.insert(poc, { typ = "l4kapelusz", x = w.x, y = w.y, z = 5, X0 = w.x, Y0 = w.y, X = w.cx, Y = w.cy, t = 0, dl = .7, kto = w }) end
 		if w.t > 1.35 then
@@ -190,7 +222,7 @@ function W4.start(N, RU)
 		end
 	end
 	function A.l4czeka(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 60 * dt)
+		obrot(w, G.cel(w, dx, dy), 60 * dt)
 		local v = w.czapa
 		if v and v.wraca then
 			if w.kro == 0 then w.kro = 1 w.t = 0 table.insert(poc, { typ = "l4kapelusz", x = v.x, y = v.y, z = 4, X0 = v.x, Y0 = v.y, X = w.x, Y = w.y, t = 0, dl = .55, kto = w }) end
@@ -210,7 +242,7 @@ function W4.start(N, RU)
 			end
 		else
 			if w.stan ~= "l4siada" then stan(w, "l4siada") end
-			if w.t < .3 then obrot(w, G.kat(dx, dy), 500 * dt)
+			if w.t < .3 then obrot(w, G.cel(w, dx, dy), 500 * dt)
 			elseif w.kro == 0 then
 				w.kro = 1 local q = min(1, 7.5 / max(d, .1)) w.x0, w.y0 = w.x, w.y w.cx, w.cy = G.wolne(w.x + dx * q, w.y + dy * q) w.rot = G.kat(w.cx - w.x, w.cy - w.y)
 				Be.strefa(w.cx, w.cy, 2.6, .85, sila(w, 30, 38), w, function(X, Y) G.wstrzas(4) G.dzwiek("uderzenie", .8, .7) G.dzwiek("pyk", .7, .6) sypnij(X, Y, 1.8, 12, PYL, 6) end, cFI)
@@ -229,9 +261,9 @@ function W4.start(N, RU)
 		if pi_ < 3 and n > 3 then for q = -1, 1, 2 do table.insert(w.nitki, { w.t + .3, x + u * n, y + v * n, a + q * los(24, 38), pi_ + 1 }) end end
 	end
 	function A.l4nici(w, dt, dx, dy, d, fa)
-		if w.kro == 0 then w.nitki = {} obrot(w, G.kat(dx, dy), 400 * dt) end
+		if w.kro == 0 then w.nitki = {} obrot(w, G.cel(w, dx, dy), 400 * dt) end
 		if w.kro == 0 and w.t > .3 then
-			w.kro = 1 w.dzw = nil G.dzwiek("wbita", 1, .6) G.wstrzas(2) local n = 3 + (fa > 1 and 1 or 0) local a = G.kat(dx, dy)
+			w.kro = 1 w.dzw = nil G.dzwiek("wbita", 1, .6) G.wstrzas(2) local n = 3 + (fa > 1 and 1 or 0) local a = G.cel(w, dx, dy)
 			for i = 0, n - 1 do nitka(w, w.x, w.y, a + i * 360 / n, 1) end
 		end
 		-- w trzeciej fazie druga grzybnia wyrasta spod samego kotka
@@ -241,7 +273,7 @@ function W4.start(N, RU)
 	end
 	-- grzyby po śladach: wyrastają tam, gdzie kotek postawił łapę, a na koniec wybuchają wszystkie naraz (nie wracać po własnych śladach)
 	function A.l4slady(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 200 * dt)
+		obrot(w, G.cel(w, dx, dy), 200 * dt)
 		local n = 5 + fa * 2 local kon = .5 + n * .3 + .5
 		if w.kro == 0 then w.sla = {} w.kro = 1 end
 		if w.kro <= n and w.t > .5 + (w.kro - 1) * .3 then
@@ -255,31 +287,24 @@ function W4.start(N, RU)
 		end
 		if w.t > kon + .9 then stan(w, "stoi") w.odp = .3 end
 	end
-	-- gotuje zupę: cała podłoga wokół niej to kocioł. Wir wciąga do środka, bąble pękają pod łapami, a na końcu wszystko kipi; kto nie wybiegł, ten jest w zupie
-	function A.l4kociol(w, dt, dx, dy, d, fa)
-		local T_ = fa > 2 and 3.1 or 3.5
-		if w.kro == 0 then
-			w.kro = 1 w.bab = .6 G.dzwiek("mikstura", 1, .5) Be.ciag(w.x, w.y, 14, 3.4, T_ - .6, w)
-			Be.strefa(w.x, w.y, 7.2, T_, sila(w, 40, 48), w, function(X, Y)
-				G.wstrzas(10) G.dzwiek("wybuch", 1, .6) G.dzwiek("mikstura", 1, .6) for i = 0, 11 do local a = i * pi / 6 sypnij(X + cos(a) * 5, Y + sin(a) * 5, 1.6, 4, ZUPA, 10) end
-				-- z kotła wychlapuje się na boki
-				for i = 1, 2 + fa * 2 do
-					local a, r = i * 2 * pi / (2 + fa * 2) + los(-.3, .3), los(9.5, 13) local x, y = X + cos(a) * r, Y + sin(a) * r
-					if not G.wysokie(x, y) then table.insert(poc, { typ = "l4zupa", x = X, y = Y, z = 2, X0 = X, Y0 = Y, X = x, Y = y, t = 0, dl = .9, kto = w }) Be.strefa(x, y, 1.9, .9, sila(w, 20, 25), w, function(x_, y_) sypnij(x_, y_, 1.2, 7, ZUPA) G.dzwiek("mikstura", .4, 1.3) end, cJA) end
-				end
-			end, cJA, "jad")
+	-- pieprz: kręci młynkiem i dmucha przed siebie. Kto wdepnie w kłąb albo da się dogonić chmurce, ten kicha, a każde kichnięcie odrzuca go do tyłu. Na koniec kicha i ona, wtedy można bić
+	function A.l4pieprz(w, dt, dx, dy, d, fa)
+		if w.t < .35 then obrot(w, G.cel(w, dx, dy), 420 * dt)
+		elseif w.kro == 0 then
+			w.kro = 1 local a = w.rot
+			Be.stozek(w.x, w.y, a, 42, 8, .95, sila(w, 12, 15), w, function()
+				G.wstrzas(3) G.dzwiek("g_slina", 1, .6) G.dzwiek("rzut", .8, .5)
+				for k = 1, 5 do local x, y = G.kier(a - 48 + k * 16) for r = 2.4, 7, 2.2 do sypnij(w.x + x * r, w.y + y * r, 1.1, 3, PIEP, 4) end end
+				-- chmurki lecą powoli za kotkiem; łatwo im uciec, ale trzeba o nich pamiętać
+				for k = 1, fa do local x, y = G.kier(a + (k - (fa + 1) / 2) * 44) table.insert(poc, { typ = "l4chmura", x = w.x + x * 3, y = w.y + y * 3, z = .5, vx = x * 3.6, vy = y * 3.6, r = 1.3, t = 0, dl = 4 + fa * .5, dmg = sila(w, 10, 13), kto = w, goni = 75, przez = true, ef = "pieprz" }) end
+			end, { kolor = cPI, ef = "pieprz" })
 		end
-		w.rot += 260 * dt
-		if w.kro == 1 and w.t > w.bab and w.t < T_ - .8 then
-			w.bab = w.t + (fa > 2 and .34 or .44) local a, r = los(0, 2 * pi), los(0, 2.2) local X, Y = w.x + dx + cos(a) * r, w.y + dy + sin(a) * r
-			table.insert(poc, { typ = "l4babel", x = X, y = Y, z = 0, t = 0, dl = .85, stoi = true, kto = w, fr = function(p) return min(2, floor(p.t / .28)) end })
-			Be.strefa(X, Y, 1.5, .85, sila(w, 15, 19), w, function(x, y) sypnij(x, y, 1, 6, ZUPA) G.dzwiek("pyk", .6, 1.4) end, cJA)
-		end
-		if w.t > T_ + .1 then stan(w, "oglusz") w.ile = 2 end
+		if los(0, 1) < dt * 14 then local x, y = G.kier(w.rot) sypnij(w.x + x * 1.8, w.y + y * 1.8, .8, 1, PIEP, 2) end
+		if w.t > 1.75 then G.dzwiek("g_slina", 1, .8) local x, y = G.kier(w.rot) sypnij(w.x + x * 1.4, w.y + y * 1.4, .8, 10, PIEP, 6) stan(w, "oglusz") w.ile = 1.6 end
 	end
 	-- krąg wybuchowych grzybów: wybuchają po kolei jak wskazówka zegara, na końcu ten w środku
 	function A.l4krag(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 160 * dt)
+		obrot(w, G.cel(w, dx, dy), 160 * dt)
 		if w.kro == 0 and w.t > .6 and not (G.gosc and G.gosc()) then
 			w.kro = 1 local n, a0 = 4 + fa, los(0, 2 * pi) G.dzwiek("rozpad", .8, 1.2)
 			for i = 0, n do
@@ -308,7 +333,7 @@ function W4.start(N, RU)
 	-- wspólne dla prawdziwej i sobowtórów: rosną, trzymają chochle w górze i biją wszystkie naraz
 	local function udaje(w, dt, dx, dy, sob)
 		w.gl = max(0, 1 - w.t / .35)
-		if w.t < UD - .75 then obrot(w, G.kat(dx, dy), 200 * dt)
+		if w.t < UD - .75 then obrot(w, G.cel(w, dx, dy), 200 * dt)
 		elseif w.kro == 0 then w.kro = 1 Be.pas(w.x, w.y, w.rot, 10.5, 1.7, .75, sob and sila(w, 17, 22) or sila(w, 28, 34), w, function() G.wstrzas(4) G.dzwiek("uderzenie", .7, .8) end, { kolor = cFI }) end
 		return w.t > UD
 	end
@@ -352,7 +377,7 @@ function W4.start(N, RU)
 			-- zmiana fazy: ryk, purchawki i od razu nowa sztuczka
 			if w.kro == 0 then w.kro = 1 G.dzwiek("wielkie", 1, 1.3) G.dzwiek("pisk", 1, .4) G.wstrzas(7) G.krag(w.x, w.y, 7, .6, cFI) end
 			if w.kro == 1 and w.t > .8 then w.kro = 2 N.przywolaj(w, 1 + fa, "l4pufek") sypnij(w.x, w.y, 2.6, 26, PYL, 9) end
-			if w.t > 1.5 then stan(w, fa > 2 and "l4znika" or "l4kociol") end
+			if w.t > 1.5 then stan(w, fa > 2 and "l4znika" or "l4pieprz") end
 			return
 		elseif w.stan == "oglusz" then
 			w.gl = 0 if w.t > (w.ile or 1.6) then stan(w, "stoi") w.odp = .4 end
@@ -360,20 +385,20 @@ function W4.start(N, RU)
 		elseif A[w.stan] then A[w.stan](w, dt, dx, dy, d, fa) return end
 		if not gon then return true end
 		w.odp = max(0, (w.odp or 1) - dt)
-		local r = obrot(w, G.kat(dx, dy), 260 * dt)
+		local r = obrot(w, G.cel(w, dx, dy), 260 * dt)
 		if w.odp <= 0 then
 			if not w.tal or #w.tal == 0 or w.talF ~= fa then -- nowa faza (albo walka od nowa) = nowa talia
 				w.talF = fa w.tal = table.clone(TALIA[fa]) for i = #w.tal, 2, -1 do local j = floor(los(1, i + .999)) w.tal[i], w.tal[j] = w.tal[j], w.tal[i] end
 			end
 			-- pierwsza karta z talii, która pasuje do odległości; gdy została sama walka wręcz, dobiega
 			for i, s in w.tal do
-				local blisko = s == "l4miesza"
-				if not blisko and not (s == "l4rzut" and d < 3) or blisko and d < 5.2 and abs(r) < 70 then
+				local blisko = s == "l4chlap"
+				if not blisko and not (s == "l4rzut" and d < 3) or blisko and d < 8.5 and abs(r) < 60 then
 					table.remove(w.tal, i)
-					if blisko then w.mies = fa == 1 and 1 or los(0, 1) < .7 and 2 or 1 end
 					stan(w, s) return
 				end
 			end
+			if #w.tal == 1 and w.tal[1] == "l4rzut" then w.tal = nil end -- został sam rzut, a kotek stoi za blisko: nowa talia zamiast stania bez ruchu
 		end
 		if d > 3.4 then w.stan = "idzie" gonKota(w, dx, dy, 4 + fa * .5 + (d > 8 and 1.5 or 0), dt) elseif w.stan ~= "stoi" then w.stan = "stoi" end
 	end
@@ -394,7 +419,11 @@ function W4.rysuj(w, duszek, czas, r)
 	if w.pod then local f = floor(czas * 14) % 4 return duszek("l4czubek" .. f, W4.czubek, f) end
 	local an, f = "stoi", floor(czas * 3.4) % 4
 	if st == "idzie" then an, f = "idzie", floor(w.faza * .7) % 8
-	elseif st == "l4miesza" or st == "l4kociol" then an, f = "miesza", floor(czas * 10) % 4
+	elseif st == "l4chlap" then
+		-- zamach i chluśnięcie w chwili ciosu, na zmianę z prawej i z lewej
+		local q = CHL[w.fazaB or 1] local i = 1 while i < q.n and t > chlust(q, i) + .1 do i += 1 end
+		local e = t - chlust(q, i) an, f = "chlapie", (i % 2 == 1 and 0 or 4) + (e < -.3 and 0 or e < -.1 and 1 or e < .04 and 2 or 3)
+	elseif st == "l4pieprz" then an, f = "pieprzy", floor(czas * 12) % 4
 	elseif st == "l4smakuje" then an, f = "smakuje", t > .8 and 3 or min(2, floor(t / .2))
 	elseif st == "l4nici" then an, f = "wbija", t < .3 and 0 or 1 + floor(czas * 9) % 2
 	elseif st == "l4slady" then an, f = "sieje", floor(t * 7) % 4
@@ -413,8 +442,9 @@ function W4.rysuj(w, duszek, czas, r)
 end
 function W4.zadania(d)
 	for f = 0, 9 do d("l4czarci" .. f, W4.czarci, f) end for f = 0, 3 do d("l4czubek" .. f, W4.czubek, f) end
+	for f = 0, 7 do for _, n in { "l4chmura", "l4zupa" } do d(`be{n}{f}`, W4.POC[n], f) end end
 	for r = 0, 15 do
-		for an, n in { stoi = 4, idzie = 8, miesza = 4, smakuje = 4, sieje = 4, wbija = 3, unosi = 4, oglusz = 2 } do for f = 0, n - 1 do d(`l4m{an}{r}{f}`, W4.wiedzma, r * 22.5, an, f, K, NIC) end end
+		for an, n in { stoi = 4, idzie = 8, chlapie = 8, pieprzy = 4, smakuje = 4, sieje = 4, wbija = 3, unosi = 4, oglusz = 2 } do for f = 0, n - 1 do d(`l4m{an}{r}{f}`, W4.wiedzma, r * 22.5, an, f, K, NIC) end end
 		for f = 0, 2 do d(`l4mrzut{r}{f}`, W4.wiedzma, r * 22.5, "rzut", f, K, NIC) d(`l4brzut{r}{f + 3}`, W4.wiedzma, r * 22.5, "rzut", f + 3, K, BEZ) end for f = 0, 1 do d(`l4bwstyd{r}{f}`, W4.wiedzma, r * 22.5, "wstyd", f, K, BEZ) end for f = 0, 3 do d(`l4czapa{r}{f}`, W4.czapa, r * 22.5, f) end
 	end
 end
@@ -440,7 +470,10 @@ W4.SMIERC = { l4morel = { dl = 4.2, tempo = .3, cicho = true, f = function(w, t,
 	local G = N.G
 	w.gl, w.bez, w.pod, w.rot = 0, nil, nil, 45
 	-- odsuwa się od miejsca, w którym leżą nagrody i ich napisy
-	if N.raz("bok") then w.bokS = (G.kot.x + G.kot.y - w.sx - w.sy) > 0 and -1 or 1 end
+	if N.raz("bok") then
+		w.bokS = (G.kot.x + G.kot.y - w.sx - w.sy) > 0 and -1 or 1
+		local l = G.poc() for i = #l, 1, -1 do if l[i].kto == w then table.remove(l, i) end end -- chmurki pieprzu nie gonią kotka po wygranej
+	end
 	local s = w.bokS * 4.6 * min(1, max(0, t - .5) / 1.6)
 	w.x, w.y, w.z = w.sx + s, w.sy + s, 0
 	if t < .75 then

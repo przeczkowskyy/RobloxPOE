@@ -1,19 +1,23 @@
-# Pakuje atlas krainy: python las/pakuj_atlas.py <kraina 1..5> <folder warstw>  → zrodla/klient/dane/atlasN (rzeczy w kawałkach + farby ziemi). Składa z tego planszę Skladak.luau.
+# Pakuje atlas krainy: python las/pakuj_atlas.py <kraina 1..5 albo nazwa> <folder warstw>  → zrodla/klient/dane/atlas<kraina> (rzeczy w kawałkach + farby ziemi). Składa z tego planszę Skladak.luau.
 # Duszek = odcinki (y,x,ile) + farby + wysokości; cień = same odcinki. Wysokości jak w planszy (ziemia 16), większa = bliżej kamery.
 import sys,os,json,base64,struct,shutil,math,numpy as np
 sys.dont_write_bytecode=True; TU=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[TU,os.path.dirname(TU)]
 import compression.zstd as zs
 from paleta import P as PAL
-NR=int(sys.argv[1]); D=sys.argv[2]; P=os.path.join(os.path.dirname(os.path.dirname(TU)),'zrodla','klient','dane',f'atlas{NR}')
-# farby ziemi krainy (te same co w funkcjach ziemia/spod), woda, barwa spoin ścieżki, barwa trawek, światła
+import importlib
+NR=int(sys.argv[1]) if sys.argv[1].isdigit() else sys.argv[1]; m_=importlib.import_module('mapa_'+(f'las{NR}' if isinstance(NR,int) else NR)); D=sys.argv[2]; P=os.path.join(os.path.dirname(os.path.dirname(TU)),'zrodla','klient','dane',f'atlas{NR}')
+# farby ziemi krainy (te same co w funkcjach zie/spod w grze), z nich te na ścieżce, barwa spoin ścieżki, barwa trawek i kresek, światła, woda. Krainy spoza lasu: ZIE w mapa_<nazwa>.py; las też może tam dopisać farby (ZIE = ('farby','farby na ścieżce') )
 ZIE={1:('piasek krem l1zboze l1zbozec l1siano l1laka trawa trawac l1lakac','piasek krem l1zboze l1zbozec l1siano','piasekc','drzewo2',['swiatlo'],'woda wodaj'),
  2:('l2bloto l2blotoc l2lisc l2liscc mech l2trawa l2trawac drzewo7','l2bloto l2blotoc','l2blotoc','l2liscc',['swiatlo','l2sluz'],'l2woda l2wodaj'),
  3:('kanalc l3trawc l3traw l3dabj l3igly l3iglyc l3smuga l3dab','kanalc l3igly l3iglyc','l3iglyc','l3dab',['swiatlo']),
  4:('l4sci l4zie l4ziec l4tur l4turc l4las','l4sci','l4zie','l4turc',['swiatlo','l4blask','l4blaskf'],'oslonac oslona'),
- 5:('l5sciez l5ziem l5ziemc l5lisj l5zlo l5sciol l5sciolc','l5sciez','l5ziemc','l5kora',['swiatlo'],'oslonaj blyskj')}[NR]
+ 5:('l5sciez l5ziem l5ziemc l5lisj l5zlo l5sciol l5sciolc','l5sciez','l5ziemc','l5kora',['swiatlo'],'oslonaj blyskj')}.get(NR)
+dod_=getattr(m_,'ZIE',None)
+if ZIE is None: ZIE=dod_
+elif dod_: ZIE=(ZIE[0]+' '+dod_[0],ZIE[1]+' '+dod_[1])+tuple(ZIE[2:])
 hx=lambda c:np.array([int(c[i:i+2],16) for i in(0,2,4)],float); B=lambda n:hx(PAL[n]); mix=lambda a,b,t:a*(1-t)+b*t
 INK,PAP,FIO=B('tusz'),B('papier'),B('cien'); RZ=json.load(open(D+'/rzeczy.json'))
-SWI=sorted({s[3] for q in RZ for s in q['sw']}|set(ZIE[4])); far=[]; nr={}; LUT=[]                # LUT = [farba w cieniu, farba kreski cienia]
+SWI=sorted({s[3] for q in RZ for s in q['sw']}|set(ZIE[4])|{'swiatlo'}); far=[]; nr={}; LUT=[]                # LUT = [farba w cieniu, farba kreski cienia]
 def daj(c):
     c=tuple(int(v) for v in np.clip(np.round(c),0,255))
     if c not in nr: nr[c]=len(far); far.append(c)

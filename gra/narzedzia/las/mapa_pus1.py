@@ -397,6 +397,119 @@ def nis(g,x,y,h):
     elif r<.9: opuncja(g,x,y,min(.9,h/2.2))
     elif r<.95: kaktus(g,x,y,min(h+.3,2.4),False)
     else: sucharek(g,x,y)
+# ---------- rzeczy tylko do losowych map (atlas) ----------
+def koloT(g,x,y,z,R_,h,c,n=12,szer=None,prz=()):       # krąg z desek na zmianę w dwóch barwach; prz = które deski opuścić
+    for i in range(n):
+        if i in prz: continue
+        a=360/n*i
+        with g.at(x,y,z,a): g.b(0,-R_*.86,0,(szer or R_*.56),R_*.3,h,c[i%2])
+def namiotT(g,x,y,c=('czer','papier'),k=1.):           # namiot turniejowy: pasiasta ściana, spiczasty dach, proporzec
+    g.obj(); r=2.5*k; dysk(g,x,y,0,2*r*.8,.12,'p1wydmac'); koloT(g,x,y,0,r,2.4*k,c,prz=(1,)); g.b(x+.9*k,y-1.5*k,0,1.2*k,.5*k,1.9*k,'tusz')
+    for i in range(6): t=i/6; koloT(g,x,y,2.4*k+i*.46*k,r*(1.12-t),.5*k,c)
+    koloT(g,x,y,2.2*k,r*1.16,.34*k,('zloto','zlotoc')); g.b(x,y,5.1*k,.24,.24,1.7,'ppien'); g.b(x,y,6.8*k,.4,.4,.3,'zloto')
+    with g.at(x,y,5.1*k+.7,20): g.b(.75,0,0,1.3,.12,.8,c[0]); g.b(1.6,0,.16,.5,.12,.44,c[0])
+def bariera(g,x,y,rot=0,c=('czer','papier')):          # drewniana bariera z areny rycerzy: belka w pasy i małe proporczyki
+    g.obj()
+    with g.at(x,y,0,rot):
+        for u in(-2.1,0,2.1): g.b(u,0,0,.42,.42,1.7,'ppien'); g.b(u,0,1.7,.56,.56,.2,'zloto')
+        for i in range(8): g.b(-2.1+(i+.5)*.525,0,1.,.53,.3,.42,c[i%2]); g.b(-2.1+(i+.5)*.525,-.2,.62,.3,.08,.36,c[(i+1)%2])
+def kopie(g,x,y,rot=0):                                # stojak z kopiami
+    g.obj()
+    with g.at(x,y,0,rot):
+        g.b(-1.3,0,0,.3,.9,2.,'pien'); g.b(1.3,0,0,.3,.9,2.,'pien'); g.b(0,0,1.5,3.,.3,.3,'wieko'); g.b(0,0,.4,3.,.3,.24,'wieko')
+        for i,(u,h,c) in enumerate(((-.9,5.4,('czer','papier')),(-.25,6.2,('pturkus','papier')),(.4,5.,('pindygoj','zloto')),(1.,5.8,('czer','zloto')))):
+            for m in range(6): g.b(u+.05*(m-2)*(1 if i%2 else -1),-.2,m*h/6,.3-.02*m,.3-.02*m,h/6+.02,c[m%2])
+            g.b(u+.17*(1 if i%2 else -1),-.2,h,.2,.2,.5,'stalj'); g.b(u,-.2,h*.28,.66,.66,.2,'stal')
+def tarczaS(g,x,y,rot=0,c=('czer','zloto'),znak=0):    # tarcza na paliku
+    g.obj()
+    with g.at(x,y,0,rot):
+        g.b(0,.1,0,.3,.3,3.,'ppien'); g.b(0,-.14,1.5,1.9,.24,1.3,c[1]); g.b(0,-.14,1.05,1.4,.24,.5,c[1]); g.b(0,-.14,.72,.7,.24,.36,c[1]); g.b(0,-.2,1.62,1.6,.24,1.04,c[0]); g.b(0,-.2,1.16,1.1,.24,.5,c[0]); g.b(0,-.2,.86,.44,.24,.32,c[0])
+        if znak==0: g.b(-.3,-.36,1.75,.42,.1,.5,'papier'); g.b(.3,-.36,1.75,.42,.1,.5,'papier'); g.b(0,-.36,1.56,1.1,.1,.26,'papier')      # dwa garby
+        else: g.b(0,-.36,1.3,.24,.1,1.2,'papier'); g.b(0,-.36,1.85,1.2,.1,.24,'papier')
+def kukla(g,x,y,rot=0):                                # słup do ćwiczeń: ramię z tarczą i workiem, na górze garnek zamiast głowy
+    g.obj()
+    with g.at(x,y,0,rot):
+        dysk(g,0,0,0,1.7,.36,'pskalac'); g.b(0,0,.3,.5,.5,3.3,'ppien'); g.b(0,0,2.9,3.8,.34,.34,'wieko'); g.b(0,0,1.7,1.1,.8,1.3,'p1wydmaj'); g.b(0,0,2.2,1.16,.86,.2,'czer')
+        g.b(-1.8,-.2,1.9,1.2,.24,1.3,'pturkus'); g.b(-1.8,-.3,2.3,.6,.16,.5,'papier'); g.b(1.7,0,2.3,.1,.1,.6,'ppien'); dysk(g,1.7,0,1.3,1.,1.,'p1cien')
+        dysk(g,0,0,3.6,1.,.8,'pskalac'); g.b(0,-.5,3.9,.7,.1,.16,'tusz'); g.b(0,0,4.4,.3,.3,.5,'czer')
+def studniaP(g,x,y):                                   # studnia pod daszkiem
+    g.obj(); koloT(g,x,y,0,1.7,1.2,('pskala','pskalaj'),10,1.1); dysk(g,x,y,.5,2.3,.3,'pturkus'); dysk(g,x,y,.8,1.6,.02,'pturkusj','glow'); koloT(g,x,y,1.2,1.75,.24,('pskalac','pskala'),10,1.15)
+    for q in(-1.5,1.5): g.b(x+q,y,0,.36,.36,3.7,'ppien')
+    g.b(x,y,3.2,3.4,.26,.26,'pien'); g.b(x,y,2.2,.1,.1,1.,'papier'); g.b(x,y,1.7,.7,.7,.6,'wieko')
+    for i in range(5): g.b(x,y+(-1.2+i*.6),3.7+(.7-abs(i-2)*.35),4.2,.62,.24,'pturkus' if i%2 else 'papier')
+def koryto(g,x,y,rot=0):                               # poidło: tu piją wielbłądy
+    g.obj()
+    with g.at(x,y,0,rot):
+        for u in(-1.6,1.6): g.b(u,0,0,.5,1.3,.5,'pien')
+        g.b(0,0,.4,4.,1.4,.9,'skrzynia'); g.b(0,0,1.3,4.2,1.6,.16,'wieko'); g.b(0,0,1.36,3.6,1.,.12,'pturkusj','glow'); g.b(.8,-.86,.5,.5,.2,.5,'zloto'); g.b(2.4,-.3,0,.7,.7,.7,'wieko'); g.b(2.4,-.3,.7,.5,.5,.06,'pturkus')
+def toboly(g,x,y,rot=0):                               # sterta tobołów z karawany
+    g.obj()
+    with g.at(x,y,0,rot):
+        dysk(g,-.8,0,0,1.7,1.2,'czer'); g.b(-.8,0,1.2,.6,.6,.4,'czerc'); g.b(-.8,0,.5,1.76,.3,.2,'zloto'); dysk(g,.9,.3,0,1.5,1.,'pturkus'); g.b(.9,.3,1.,.5,.5,.36,'pturkusj'); g.b(.2,-1.1,0,1.5,.9,.8,'p1cien'); g.b(.2,-1.1,.3,1.56,.96,.2,'papier')
+        for i in range(3): g.b(-.2+i*.02,.1,1.5+i*.0,2.2,.7,.7,'pindygoj') if i==0 else None
+        g.b(.9,.1,1.5,.16,.74,.74,'zloto'); g.b(-1.3,.1,1.5,.16,.74,.74,'zloto')
+def siodlo(g,x,y,rot=0):                               # siodło z chwostami na koziołku
+    g.obj()
+    with g.at(x,y,0,rot):
+        for u in(-1.,1.): [g.b(u,q*.6,0,.26,.26,1.6,'ppien') for q in(-1,1)]
+        g.b(0,0,1.5,2.6,.5,.4,'pien'); g.b(0,0,1.8,1.9,1.5,.4,'czer'); g.b(-.8,0,2.2,.4,1.2,.7,'zloto'); g.b(.8,0,2.2,.4,1.,.5,'zloto'); [g.b(0,q*.8,.9,1.7,.14,1.,'czerc') for q in(-1,1)]; [g.b(-.6+i*.6,-.9,.7,.2,.1,.4,'zloto') for i in range(3)]
+def spiewak(g,x,y,h=6.,k=1.):                          # śpiewająca skała: dziury jak we flecie
+    g.obj(); n=max(3,int(h/1.1)); 
+    for i in range(n):
+        t=i/n; w=(2.9-1.2*t+.35*math.sin(i*2.1))*k; dysk(g,x+.25*math.sin(i*1.3),y,i*h/n,w,h/n+.01,('pskala','pskalaj','pskalac','pskala')[i%4])
+        if i%2: X=x+.25*math.sin(i*1.3); g.b(X-.1,y-w*.5,i*h/n+.18,.62*k,.16,.6*k,'tusz'); g.b(X+w*.5,y+.1,i*h/n+.18,.16,.62*k,.6*k,'tusz')
+    dysk(g,x,y,h,1.5*k,.24,'p1wydmaj')
+def uszysko(g,x,y,k=1.,rot=0):                         # zasypany posąg: z piachu wystają same wielkie uszy i czoło
+    g.obj()
+    with g.at(x,y,0,rot,k):
+        dysk(g,0,0,0,7.,.5,'p1wydmac'); dysk(g,0,.3,.5,5.4,.4,'p1wydma'); g.b(0,0,.6,3.6,2.6,1.9,'pskalaj'); g.b(0,0,2.5,2.8,2.2,.5,'pskala'); g.b(0,-1.34,1.3,3.,.14,.3,'pturkus')
+        for s in(-1,1):
+            g.b(s*.85,-1.36,1.7,.9,.12,.24,'tusz')
+            for i in range(7): w=(1.7,2.1,2.3,2.2,1.9,1.4,.8)[i]; X=s*(1.2+.34*i); g.b(X,.2,2.7+i*.8,w,.8,.82,'pskalaj' if i%2 else 'pskala'); g.b(X-.02*s,-.26,2.8+i*.8,w*.55,.12,.7,'p1kwiat' if i<5 else 'pskalac') if i<6 else None
+        g.b(0,-1.4,2.5,.7,.2,.7,'zloto')
+def dzwonnica(g,x,y,rot=0):                            # rama z trzema dzwonkami
+    g.obj()
+    with g.at(x,y,0,rot):
+        for u in(-2.,2.): g.b(u,0,0,.9,.9,.4,'pskala'); g.b(u,0,.3,.4,.4,4.4,'czer'); g.b(u,0,4.7,.6,.6,.3,'zloto')
+        g.b(0,0,4.2,5.4,.5,.36,'czerc'); g.b(0,0,4.6,4.8,.7,.2,'pturkus')
+        for u,s in((-1.2,.8),(0.05,1.1),(1.25,.7)): g.b(u,0,4.2-.5,.1,.1,.5,'tusz'); z=3.7-1.1*s; dysk(g,u,0,z+.7*s,.7*s,.42*s,'zloto'); dysk(g,u,0,z+.2*s,1.*s,.5*s,'zloto'); dysk(g,u,0,z,1.25*s,.22*s,'zlotoc'); g.b(u,0,z-.2*s,.24*s,.24*s,.24*s,'tusz')
+def dzwonki(g,x,y,h=5.,c=('pturkus','czer')):          # tyczka z kościanymi dzwonkami na wietrze
+    g.obj(); g.b(x,y,0,1.1,1.1,.4,'pskala'); g.b(x,y,.3,.3,.3,h,'ppien'); dysk(g,x,y,h-.2,2.6,.24,c[0]); dysk(g,x,y,h+.04,1.7,.24,'papier'); g.b(x,y,h+.2,.5,.5,.5,'zloto')
+    for i in range(6): a=i*1.047; q=1.5+.4*(i%3); X,Y=x+math.cos(a)*1.05,y+math.sin(a)*1.05; g.b(X,Y,h-.2-q,.07,.07,q,'tusz'); g.b(X,Y,h-.5-q,.26,.26,.9+.2*(i%2),'p1kosc' if i%2 else c[1])
+def gongP(g,x,y,rot=0):                                # gong
+    g.obj()
+    with g.at(x,y,0,rot):
+        for u in(-1.6,1.6): g.b(u,0,0,.8,1.2,.34,'pien'); g.b(u,0,.3,.36,.36,3.8,'czerc')
+        g.b(0,0,4.,4.2,.5,.34,'czer')
+        for a,b in((2.2,1.2),(1.2,2.2),(1.8,1.8)): g.b(0,-.02*a,2.3-b/2,a,.2,b,'zloto')
+        g.b(0,-.16,1.9,.8,.14,.8,'zlotoc'); g.b(-.7,0,3.3,.08,.08,.8,'tusz'); g.b(.7,0,3.3,.08,.08,.8,'tusz')
+def beben(g,x,y,k=1.,c='czer'):                        # bęben
+    g.obj(); dysk(g,x,y,0,1.5*k,.2*k,'zloto'); dysk(g,x,y,.2*k,1.4*k,.9*k,c); dysk(g,x,y,1.1*k,1.55*k,.2*k,'zloto'); dysk(g,x,y,1.3*k,1.3*k,.05*k,'p1kosc')
+    for i in range(8): a=i*.785; g.b(x+math.cos(a)*.72*k,y+math.sin(a)*.72*k,.2*k,.12*k,.12*k,.9*k,'papier')
+def nora(g,x,y):                                       # wejście do norki fenków z daszkiem z piasku
+    g.obj(); dysk(g,x,y,0,3.4,.5,'p1wydmac'); dysk(g,x+.1,y+.2,.5,2.7,.6,'p1wydma'); dysk(g,x+.1,y+.4,1.1,1.8,.5,'p1wydmaj'); g.b(x-.1,y-1.2,.06,1.1,.7,.94,'tusz'); g.b(x-.1,y-1.4,1.,1.5,.4,.26,'pskalac')
+ZIE=('p1wydma p1wydmaj p1wydmac ppiasek p1cien p1ubite pskala pskalaj p1mok','p1ubite p1wydmaj p1wydmac p1cien pskala pskalaj','p1wydmac','p1cien',['swiatlo'],'p2woda p2wodaj')
+def rdzen(f,r):                                         # rzecz ze ściany krainy zatrzymuje tylko środkiem, żeby końce wydm nie zatykały wąskich przejść
+    import swiat
+    def d(g,x,y):
+        n=len(swiat.KL); f(g,x,y); q=[(max(-r,min(k[0],k[3])),max(-r,min(k[1],k[4])),k[2],min(r,max(k[0],k[3])),min(r,max(k[1],k[4])),*k[5:]) for k in swiat.KL[n:]]
+        swiat.KL[n:]=[k if k[0]<k[3] and k[1]<k[4] else (0,0,5,.1,.1,5.1,*k[6:]) for k in q]
+    return d
+def atlas(rz0):
+    rz=lambda n,*fs,**k:rz0(n,*[rdzen(f,1.25 if n=='drzewo' else .7) if n in('drzewo','niski') else f for f in fs],**k)
+    W=lambda h,k,r,n=None:lambda g,x,y:wydma(g,x,y,h,k,r,n=n)
+    rz('drzewo',W(2.8,.95,40),W(3.4,1.1,54),W(4.,1.12,32),W(4.8,1.2,47),W(5.4,1.2,40),*[(lambda h,k:lambda g,x,y:ostaniec(g,x,y,h,k))(h,k) for h,k in((3.6,.9),(5.4,1.1))],lambda g,x,y:kaktus(g,x,y,4.4),lambda g,x,y:palma(g,x,y,5.4))
+    rz('niski',W(.9,.4,38,5),W(1.2,.46,55,5),W(1.6,.46,45,5),*[(lambda k:lambda g,x,y:glaz(g,x,y,k))(k) for k in(.7,.9,1.1)],lambda g,x,y:beczulek(g,x,y,.85),lambda g,x,y:opuncja(g,x,y,.8),lambda g,x,y:kaktus(g,x,y,2.2,False))
+    rz('kaktus',*wys(kaktus,2.6,3.2,4.)); rz('beczulek',*[(lambda k:lambda g,x,y:beczulek(g,x,y,k))(k) for k in(.7,.9,1.1)]); rz('opuncja',*[(lambda k:lambda g,x,y:opuncja(g,x,y,k))(k) for k in(.8,1.)]); rz('glaz',*[(lambda k:lambda g,x,y:glaz(g,x,y,k))(k) for k in(.7,.9,1.1,1.3)])
+    rz('palma',palma,lambda g,x,y:palma(g,x,y,4.,True)); rz('sucharek',*ile(sucharek,3)); rz('trawka',*ile(trawka,5)); rz('kamyki',*ile(kamyki,4)); rz('kostka',*ile(kostka,4))
+    rz('zebra',lambda g,x,y:zebra(g,x,y,70,2,5.,4.,2.2),lambda g,x,y:zebra(g,x,y,-20,2,5.,4.,2.2)); rz('kregoslup',*[(lambda r,n:lambda g,x,y:kregoslup(g,x,y,r,n))(r,n) for r,n in((8,5),(70,4))])
+    rz('czaszka',lambda g,x,y:czaszka(g,x,y,.8,-20),lambda g,x,y:czaszka(g,x,y,.8,40,False)); rz('czaszkaD',lambda g,x,y:czaszka(g,x,y,1.45,20)); rz('kolo',*obr(kolo,20,75),lambda g,x,y:kolo(g,x,y,0,1.,0,True)); rz('skrzynki',skrzynki); rz('toboly',*obr(toboly,10,70))
+    rz('dzban',lambda g,x,y:dzban(g,x,y,.9,('pterak','pterakj')),lambda g,x,y:dzban(g,x,y,1.,('pturkus','pturkusj')),lambda g,x,y:dzban(g,x,y,.8,('pindygoj','pkosc'),True)); rz('woz',lambda g,x,y:woz(g,x,y,-14),lambda g,x,y:woz(g,x,y,76,('czer','papier'),1))
+    rz('wiatrowskaz',*[(lambda h,c:lambda g,x,y:wiatrowskaz(g,x,y,h,c))(h,c) for h,c in((5.2,('czer','papier')),(6.2,('pturkus','papier')),(5.6,('p1kwiat','papier')))]); rz('kolumna',*[(lambda h,r:lambda g,x,y:kolumna(g,x,y,h,r))(h,r) for h,r in((3.2,1),(4.6,0),(5.8,-1))]); rz('kolumnal',*obr(kolumnal,30))
+    rz('tabliczka',*[(lambda r,z:lambda g,x,y:tabliczka(g,x,y,r,z))(r,z) for r,z in((-10,0),(14,1))]); rz('stragan',lambda g,x,y:stragan(g,x,y,12)); rz('wiatrnia',wiatrnia)
+    rz('namiot',lambda g,x,y:namiotT(g,x,y),lambda g,x,y:namiotT(g,x,y,('pturkus','papier'),.9)); rz('namiotD',lambda g,x,y:namiotT(g,x,y,('ppurpura','zloto'),1.3)); rz('bariera',*obr(bariera,0,90)); rz('kopie',*obr(kopie,10))
+    rz('tarcza',lambda g,x,y:tarczaS(g,x,y,20),lambda g,x,y:tarczaS(g,x,y,60,('pturkus','papier'),1),lambda g,x,y:tarczaS(g,x,y,40,('pindygo','zloto'),0)); rz('kukla',*obr(kukla,20)); rz('studnia',studniaP); rz('koryto',*obr(koryto,0,60)); rz('siodlo',*obr(siodlo,20))
+    rz('spiewak',*[(lambda h,k:lambda g,x,y:spiewak(g,x,y,h,k))(h,k) for h,k in((3.4,.8),(5.6,1.05))]); rz('uszysko',lambda g,x,y:uszysko(g,x,y,1.1,30)); rz('dzwonnica',*obr(dzwonnica,0,90)); rz('dzwonki',lambda g,x,y:dzwonki(g,x,y,4.4),lambda g,x,y:dzwonki(g,x,y,5.4,('p1kwiat','pindygoj'))); rz('gong',*obr(gongP,15)); rz('beben',lambda g,x,y:beben(g,x,y,.8),lambda g,x,y:beben(g,x,y,1.1,'pturkus')); rz('nora',nora)
 BIOM=dict(ziemia=ziemia,spod=spod,wejscie=wejscie,drobne=drobne,fuga='p1wydmac',kreska='p1wydmac',rozstaw=4.3,prog=3.4,drzewa=[(1,drz)],niskie=[(1,nis)])
 WIDOK=(14,9)
 if __name__=='__main__':

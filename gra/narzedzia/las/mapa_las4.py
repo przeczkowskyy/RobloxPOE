@@ -1,5 +1,7 @@
 # Kraina 4: grzybowy jar. Zejście w dół wąwozu: start na górze ekranu, arena wiedźmy na dole.
 import os,sys
+import math
+pi=math.pi
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from uklad import Uklad,KLIENT
 U=Uklad()
@@ -191,6 +193,79 @@ def drobne(g):
     g.rozrzuc(34,lambda g,x,y:grzybki(g,x,y,g.los([1.,1.3,1.6]),.5,4),1.2,3.5,nie); g.rozrzuc(70,lambda g,x,y:paprotka(g,x,y),.7,1.6,nie)
     g.rozrzuc(230,lambda g,x,y:grzybki(g,x,y,g.los([.45,.55,.7]),.3,g.los([1,2,3])),.4,.9,lambda x,y:not most(x,y))
     for x,y in g.miejsca('~')[::3]: g.lilia(x+g.R(),y+g.R(),g.los(['guzik','oslonac']),g.los([None,'l4blaskf','papier']))
+# ---------- rzeczy poziomów p1 i p2 (składane w grze, Skladak) ----------
+# p1: sala balowa pod grzybami; p2: trampoliny i ring grzybowych braci
+ZIE=('l4trz l4psukc l4kap krem skala l4ppod l4ppodc','l4trz krem skala')
+def kr_(g,x,y,z,r,h,k,**q): g.b(x,y,z,r,r*.5,h,k); g.b(x,y,z,r*.5,r,h,k); g.b(x,y,z,r*.8,r*.8,h,k)
+def palac(g,x,y):                             # front sali balowej: kolumny z grzybów, szklane drzwi, balkon i zegar
+    g.obj(); g.b(x,y+1.,0,13.,4.4,.8,'skala'); g.b(x,y+1.4,.8,12.4,3.4,6.6,'l4trz')
+    for q in(-3.9,0,3.9):
+        g.b(x+q,y-.38,1.2 if q else .8,2.3,.24,4.7 if q else 5.1,'l4kap'); g.b(x+q,y-.5,1.4 if q else 1.,1.8,.2,4.2 if q else 4.6,'l4blask' if q else 'swiatlo','glow'); g.b(x+q,y-.62,1.4 if q else 1.,.14,.1,4.2,'l4kap'); [g.b(x+q,y-.62,z,1.8,.1,.12,'l4kap') for z in(2.8,4.2)]
+    for q in(-5.9,-1.95,1.95,5.9): kr_(g,x+q,y-.9,.8,1.,5.6,'papier'); kr_(g,x+q,y-.9,6.2,1.9,.6,'l4mag'); g.b(x+q,y-.9,6.05,1.3,1.3,.2,'l4blaskf','glow')
+    g.b(x,y+1.,7.3,13.4,4.6,.6,'l4kap'); g.obj()
+    for i,(w,h) in enumerate(((12.4,1.),(10.,1.),(7.,.9),(3.8,.8))): g.b(x,y+1.2,7.9+i*.95,w,4.2-i*.6,h,('oknod','l4kap')[i%2])
+    g.b(x,y-1.05,8.2,2.2,.4,2.2,'zloto'); g.b(x,y-1.28,8.4,1.7,.12,1.8,'papier'); g.b(x,y-1.38,9.2,.14,.06,.8,'tusz'); g.b(x+.25,y-1.38,9.2,.5,.06,.14,'tusz'); [g.b(x+a,y-1.1,9.2+b,.8,.8,.3,'papier') for a,b in((-3.6,.4),(3.4,.2),(1.9,1.3))]
+    for i in range(3): g.b(x,y-1.7-i*.7,0,3.6+i*.6,.8,.6-i*.2,'l4trz')
+    g.swiatlo(x,y-2.4,7.)
+def zyrandol(g,x,y):                          # żyrandol z grzybków na wysokim stojaku
+    g.obj(); kr_(g,x,y,0,1.7,.4,'zlotoc'); g.b(x,y,.4,.36,.36,4.4,'zloto'); kr_(g,x,y,2.2,.8,.4,'zlotoc'); g.b(x,y,4.6,3.8,.3,.3,'zloto'); g.b(x,y,4.6,.3,3.8,.3,'zloto'); kr_(g,x,y,4.9,1.,.6,'zloto')
+    for a,b in((-1.8,0),(1.8,0),(0,-1.8),(0,1.8)): g.b(x+a,y+b,4.,.1,.1,.6,'papier'); g.b(x+a,y+b,3.7,.3,.3,.35,'l4blask','glow'); g.b(x+a,y+b,4.9,.3,.3,.4,'l4trz'); g.b(x+a,y+b,5.3,.8,.8,.34,'l4mag'); g.b(x+a,y+b,5.2,.6,.6,.12,'l4blaskf','glow')
+    g.b(x,y,5.5,.4,.4,1.,'zloto'); g.swiatlo(x,y,5.)
+def poncz(g,x,y):                             # stół z ponczem i ciastem piętrowym
+    g.obj(); g.b(x,y,0,4.6,2.2,1.5,'papier'); g.b(x,y,1.5,4.9,2.5,.2,'l4mag'); [g.b(x-2.+i*.8,y-1.24,.9,.5,.1,.6,'l4mag') for i in range(6)]
+    kr_(g,x-1.2,y,1.7,.8,.4,'stalj'); kr_(g,x-1.2,y,2.1,1.8,.7,'stalj'); kr_(g,x-1.2,y,2.75,1.5,.1,'l4blaskf',); g.b(x-.7,y,2.7,.12,.12,1.,'zloto')
+    for i in range(3): kr_(g,x+1.2,y,1.7+i*.6,1.9-i*.5,.6,('krem','czerj','papier')[i]); g.b(x+1.2,y,2.2+i*.6,1.5-i*.5,1.5-i*.5,.12,'papier')
+    g.b(x+1.2,y,3.5,.3,.3,.4,'unik'); [g.b(x+.1+i*.3,y-.7,1.7,.2,.2,.45,'l4blask') for i in range(2)]
+def kolumnaS(g,x,y):                          # kolumna opleciona świecącym bluszczem
+    g.obj(); g.b(x,y,0,1.7,1.7,.5,'l4trz'); kr_(g,x,y,.5,1.15,4.4,'papier'); g.b(x,y,4.9,1.8,1.8,.4,'l4trz'); kr_(g,x,y,5.3,1.3,.7,'l4kap'); kr_(g,x,y,5.9,1.8,.35,'l4mag')
+    for i in range(7): a=i*.95; g.b(x+math.cos(a)*.62,y+math.sin(a)*.62,.6+i*.6,.4,.4,.5,'l4turc' if i%2 else 'oslonac'); 
+    for i in(1,3,5): a=i*.95; g.b(x+math.cos(a)*.75,y+math.sin(a)*.75,.8+i*.6,.26,.26,.26,'l4blask','glow')
+def lustro(g,x,y,r=0):                        # wysokie lustro w złotej ramie
+    g.obj()
+    with g.at(x,y,0,r): g.b(0,.1,0,2.8,.9,.3,'zlotoc'); g.b(0,0,.3,2.4,.4,4.,'zloto'); g.b(0,-.22,.6,1.8,.1,3.4,'oslonaj'); g.b(-.4,-.29,1.2,.3,.04,2.,'papier'); g.b(.1,-.29,2.,.2,.04,1.4,'papier'); g.b(0,0,4.3,1.4,.4,.5,'zloto'); g.b(0,-.1,4.7,.6,.4,.4,'l4mag')
+def pantofel(g,x,y):                          # zgubiony szklany pantofelek, wielki jak ława
+    g.obj(); g.b(x,y,0,3.,1.1,.3,'oslonaj'); g.b(x-1.1,y,.3,.9,1.1,.7,'papier'); g.b(x-1.2,y,1.,.7,1.05,.8,'oslonaj'); g.b(x+.7,y,.3,1.6,1.1,.6,'oslonaj'); g.b(x+1.2,y,.6,.9,1.,.5,'papier'); g.b(x+1.,y-.4,1.1,.5,.3,.5,'l4blask','glow'); g.b(x-.1,y-.45,.3,1.4,.12,.5,'papier')
+# p2
+def lukR(g,x,y):                              # brama mistrzów: łuk z żarówkami i dwie rękawice
+    g.obj(); g.b(x,y+.4,0,13.,3.,.7,'l4kap')
+    for q in(-5.4,5.4): g.b(x+q,y+.4,.7,1.9,1.9,7.,'l4psukc'); g.b(x+q,y-.6,1.2,1.2,.14,5.8,'zloto'); [g.b(x+q,y-.72,1.5+i*1.1,.5,.14,.5,'blyskj','glow') for i in range(5)]; g.b(x+q,y+.4,7.7,2.4,2.4,.5,'zloto')
+    g.b(x,y+.4,6.2,9.6,1.4,2.2,'l4psukc'); g.b(x,y-.34,6.4,9.,.14,1.8,'unikc'); g.obj()
+    for i in range(8): g.b(x-4.2+i*1.2,y-.46,8.05,.5,.2,.4,'blyskj','glow')
+    for a,w,h in((-2.8,.4,1.1),(-2.,.4,1.1),(-2.4,.8,.3),(-.8,1.2,.3),(-.8,.4,1.1),(.8,.4,1.1),(1.6,.4,1.1),(1.2,.5,.3),(3.,1.2,.3),(3.,.4,1.1)): g.b(x+a,y-.46,6.75+(1.1-h)*(.5 if h<1 else 0),w,.12,h,'papier')
+    for q in(-1,1): g.b(x+q*2.2,y+.2,8.6,1.8,1.6,1.9,'l4mag'); g.b(x+q*1.2,y+.2,8.8,.8,1.2,1.,'l4mag'); g.b(x+q*3.2,y+.2,8.8,.6,1.4,1.4,'papier')
+    g.b(x,y+.2,8.4,1.4,1.,2.2,'zloto'); g.b(x,y+.2,10.6,2.,1.2,.5,'zloto'); g.b(x,y+3.,.7,9.4,.3,5.4,'tusz'); g.swiatlo(x,y-1.2,7.)
+def trampolina(g,x,y,k=0):                    # trampolina z płaskiego kapelusza: łaciata, naciągnięta na sprężyny
+    c=('l4ppod','guzik','l4kap')[k]; g.obj(); kr_(g,x,y,0,2.4,.6,'l4trz'); [g.b(x+math.cos(i*pi/3)*1.7,y+math.sin(i*pi/3)*1.7,0,.3,.3,1.3,'stal') for i in range(6)]; kr_(g,x,y,.9,4.6,.7,c); kr_(g,x,y,1.6,4.2,.16,'papier'); kr_(g,x,y,1.66,3.5,.16,c)
+    for a,b,r in((-.8,.3,.9),(.8,.7,.7),(.4,-.9,.8),(-1.,-1.,.5)): g.b(x+a,y+b,1.78,r,r*.8,.06,'papier')
+def naroznik(g,x,y,r=0):                      # słupek ringu z linami i poduszką
+    g.obj()
+    with g.at(x,y,0,r):
+        for q in(-1.9,1.9): g.b(q,0,0,.6,.6,2.9,'stal'); g.b(q,0,2.9,.8,.8,.4,'zloto'); g.b(q,-.4,.8,.8,.4,1.8,'l4mag')
+        for z,k in((.9,'unik'),(1.6,'papier'),(2.3,'nieb')): g.b(0,0,z,3.6,.16,.18,k)
+        g.b(.7,-.1,1.4,.9,.14,1.1,'papier')
+def worekT(g,x,y):                            # worek treningowy z namalowaną kocią buzią
+    g.obj(); g.b(x+1.3,y+.3,0,1.6,1.4,.3,'latarnia'); g.b(x+1.3,y+.3,.3,.45,.45,5.,'latarnia'); g.b(x+.4,y+.3,5.1,2.4,.4,.4,'latarnia'); g.b(x-.5,y+.3,4.4,.12,.12,.7,'stal'); kr_(g,x-.5,y+.3,1.3,1.7,3.1,'l4mag'); kr_(g,x-.5,y+.3,4.2,1.4,.3,'latarnia'); kr_(g,x-.5,y+.3,2.,1.78,.25,'papier')
+    [g.b(x-.5+q*.35,y-.6,3.2,.28,.1,.4,'papier') for q in(-1,1)]; g.b(x-.5,y-.6,2.8,.5,.1,.14,'papier')
+def trybuna(g,x,y,r=0):                       # trybuna z półek grzybowych, siedzą pyłki z chorągiewkami
+    g.obj()
+    with g.at(x,y,0,r):
+        for i in range(3): g.b(0,-1.2+i*1.15,0,5.6,1.15,.7+i*.8,('l4trz','l4kap','l4psukc')[i]); g.b(0,-1.2+i*1.15,.7+i*.8,5.8,1.2,.16,'papier')
+        g.obj(.6)
+        for a,i,k in((-2.,0,'l4mag'),(-.4,0,'l4blask'),(1.5,0,'blysk'),(-1.2,1,'l4blaskf'),(.8,1,'l4mag'),(2.2,1,'l4blask'),(-2.1,2,'blysk'),(0.,2,'l4mag'),(1.6,2,'l4blaskf')): z=.86+i*.8; b=-1.25+i*1.15; g.b(a,b,z,.7,.7,.7,'krem'); g.b(a,b,z+.6,1.,1.,.4,k); g.b(a-.15,b-.37,z+.25,.14,.06,.2,'tusz'); g.b(a+.15,b-.37,z+.25,.14,.06,.2,'tusz')
+        g.b(1.,-1.2,1.5,.1,.1,1.4,'pien'); g.b(1.35,-1.2,2.4,.7,.08,.5,'unik')
+def hantle(g,x,y,r=0):                        # sztanga z kapeluszy
+    g.obj()
+    with g.at(x,y,0,r):
+        g.b(0,0,.75,4.,.22,.22,'stalj')
+        for q in(-1,1): [g.b(q*1.7,0,.85-b/2,.5,a,b,'l4kap') for a,b in((1.7,.9),(.9,1.7),(1.4,1.4))]; [g.b(q*1.3,0,.85-b/2,.3,a,b,'l4mag') for a,b in((1.1,.6),(.6,1.1))]
+def puchar(g,x,y):                            # złoty puchar mistrzów
+    g.obj(); g.b(x,y,0,2.2,2.2,.9,'l4psukc'); g.b(x,y-1.12,.25,1.2,.08,.4,'zloto'); kr_(g,x,y,.9,1.2,.3,'zlotoc'); g.b(x,y,1.2,.4,.4,.8,'zloto'); kr_(g,x,y,1.9,1.6,.5,'zloto'); kr_(g,x,y,2.4,2.2,1.4,'zloto'); kr_(g,x,y,3.7,2.5,.3,'zlotoc'); [g.b(x+q*1.5,y,2.6,.7,.3,.25,'zlotoc') for q in(-1,1)]; [g.b(x+q*1.75,y,2.6,.25,.3,1.,'zlotoc') for q in(-1,1)]; [g.b(x+q*1.5,y,3.4,.7,.3,.25,'zlotoc') for q in(-1,1)]; g.b(x-.4,y-1.,2.6,.3,.2,.9,'blyskj'); g.b(x+.2,y-.1,3.9,.9,.8,.5,'l4blask','glow'); g.swiatlo(x,y,3.4)
+def gongR(g,x,y):                             # gong w ramie
+    g.obj(); [g.b(x+q*1.7,y,0,.5,.8,3.8,'l4kap') for q in(-1,1)]; g.b(x,y,3.8,4.2,.6,.5,'l4kap'); g.b(x,y,3.3,.1,.1,.6,'papier'); [g.b(x,y,1.9-b/2,a,.3,b,'zlotoc') for a,b in((2.6,1.4),(1.4,2.6),(2.1,2.1))]; g.b(x,y-.2,1.4,1.,.12,1.,'zloto'); g.b(x+2.3,y-.6,.1,.3,.3,1.6,'pien'); g.b(x+2.3,y-.6,1.6,.8,.7,.6,'papier')
+def atlas(rz):
+    ob=lambda f,*l:[(lambda q:lambda g,x,y:f(g,x,y,q))(q) for q in l]
+    rz('palac',palac); rz('zyrandol',zyrandol); rz('poncz',poncz); rz('kolumnaS',kolumnaS); rz('lustro',*ob(lustro,0,-20)); rz('pantofel',pantofel)
+    rz('lukR',lukR); rz('trampolina',*ob(trampolina,0,1,2)); rz('naroznik',*ob(naroznik,0,90)); rz('worekT',worekT); rz('trybuna',*ob(trybuna,0,90)); rz('hantle',*ob(hantle,0,65)); rz('puchar',puchar); rz('gongR',gongR)
 def lampy(g,x,y,h):                       # co kilka grzybów kładzie na ścieżkę plamę światła
     if g.R()<.16: g.swiatlo(x+1.6,y-1.6,3.6,g.los(['l4blask','l4blaskf']))
 WOLNE=[(13.1,1.15,6.5),(1.3,14.2,6),(24.6,.55,5.5),(30.4,2.2,5.4),(33.5,1.6,5),(36.3,2.8,5.4),(37.6,5.,6),(11,16,5.4)]    # tu stoją olbrzymy i domki, a za murem jest przejście, więc las się odsuwa

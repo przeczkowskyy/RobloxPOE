@@ -10,16 +10,36 @@ local ru8, wu8, ru16, ri16, fill = buffer.readu8, buffer.writeu8, buffer.readu16
 local MG = 12 -- ile klocków lasu dookoła układu
 -- ---------- atlas ----------
 local ATL = {}
+-- atlasy dalszych stref (atlaspus1, atlassre2…) dosyła serwer, tak jak plansze (Obraz.luau podmienia Sl.czesc)
+function Sl.czesc(f, k) return f:WaitForChild(k) end
+function Sl.atlas(n) return "atlas" .. (K[n] and K[n].atlas or n:sub(1, 3) == "las" and n:sub(4) or n) end
 local function atlas(n)
+	n = K[n] and K[n].atlas or n:sub(1, 3) == "las" and n:sub(4) or n -- trzy poziomy krainy mają wspólny atlas
 	local a = ATL[n]
 	if a then return a end
 	table.clear(ATL) -- w pamięci zostaje tylko atlas ostatniej krainy
-	local f = script.Parent.dane:WaitForChild("atlas" .. n:sub(4))
+	local f = script.Parent.dane:WaitForChild("atlas" .. n)
 	local d = require(f)
-	local function w(k) local t = {} for i = 1, d.czesci[k] do t[i] = require(f:WaitForChild(k .. i)) end return Enc:DecompressBuffer(Enc:Base64Decode(buffer.fromstring(table.concat(t))), Enum.CompressionAlgorithm.Zstd) end
+	local function w(k) local t = {} for i = 1, d.czesci[k] do t[i] = require(Sl.czesc(f, k .. i)) end return Enc:DecompressBuffer(Enc:Base64Decode(buffer.fromstring(table.concat(t))), Enum.CompressionAlgorithm.Zstd) end
 	a = { d = d, px = w("rzeczy"), pal = w("paleta"), cien = w("cien") }
 	ATL[n] = a
 	return a
+end
+-- światło poziomu (rano, wieczór, noc…): odcien = { barwa, moc 0..1, jasność }; tusz i papier zostają, więc kreska jest wszędzie taka sama
+local Pal, Rys = require(script.Parent.Paleta), require(script.Parent.Rysik)
+local function odcien(at, o)
+	if not o then return at.pal end
+	local p, b, m, j = buffer.create(buffer.len(at.pal)), Rys.hx(o[1]), o[2], o[3] or 1
+	buffer.copy(p, 0, at.pal)
+	local sr = (b[1] + b[2] + b[3]) / 3
+	local stale = {} for _, k in { "tusz", "papier" } do local h = Rys.hx(Pal[k]) stale[h[1] * 65536 + h[2] * 256 + h[3]] = true end
+	for i = 0, buffer.len(p) - 3, 3 do
+		local r, g_, b_ = ru8(p, i), ru8(p, i + 1), ru8(p, i + 2)
+		if not stale[r * 65536 + g_ * 256 + b_] then
+			for q, v in { r, g_, b_ } do wu8(p, i + q - 1, min(255, max(0, floor((v * (1 - m) + v * b[q] / sr * m) * j + .5)))) end
+		end
+	end
+	return p
 end
 -- ---------- romb jednego klocka: 30 na 18 pikseli ----------
 local SZ, SZN, SZP = {}, {}, {} -- połowa szerokości wiersza -9..8, wiersza pod nim i nad nim
@@ -319,7 +339,7 @@ local function praca(n, ziarno, wyn, oddech)
 		local l = zle()
 		if #l == 0 then break end
 		wyn.zdjete = (wyn.zdjete or 0) + #l
-		for _, o in rzeczy do if o.luzna and not o.nie then if runda == 5 then o.nie = true else for _, k in l do if (o.x - k[1]) ^ 2 + (o.y - k[2]) ^ 2 < (4 + runda * 2) ^ 2 then o.nie = true break end end end end end
+		for _, o in rzeczy do if o.luzna and not o.nie then for _, k in l do if (o.x - k[1]) ^ 2 + (o.y - k[2]) ^ 2 < (4 + runda * 2) ^ 2 then o.nie = true break end end end end
 		if runda == 6 then wyn.zle = l end
 	end
 	oddech()
@@ -340,7 +360,7 @@ local function praca(n, ziarno, wyn, oddech)
 			local s = sale[q_.l]
 			q_.sz, q_.dw, q_.mokro, q_.r, q_.rd = SZL[q], DW[q], mokro[q], nil, nil
 			if s then local dx, dy = x - s.x, y - s.y local r = sqrt(dx * dx + dy * dy) if s.rodz == "boss" then q_.r, q_.dx, q_.dy = r, dx, dy elseif #s.rodz == 1 then q_.rd = r end end
-			q_.smuga = n == "las3" and smuga(x, y)
+			q_.smuga = B.smugi and smuga(x, y)
 			nazwa[q], typ[q] = B.zie(x, y, q_)
 		else nazwa[q], typ[q] = B.spod(x, y, q_), 0 end
 	end
@@ -494,7 +514,7 @@ local function praca(n, ziarno, wyn, oddech)
 	local ob = buffer.create(razem * 6)
 	for k = 1, 36 do for i, v in lista[k] do buffer.writeu16(ob, od[k] * 6 + (i - 1) * 2, v) end end
 	for k = ostatnia + 1, 36 do ile[k], od[k] = nil, nil end
-	wyn.w, wyn.h, wyn.kol, wyn.wys, wyn.znak, wyn.kolizje, wyn.pal, wyn.obs, wyn.u = MW, MH, kol, wys, znak, KO, at.pal, { b = ob, od = od, ile = ile }, u
+	wyn.w, wyn.h, wyn.kol, wyn.wys, wyn.znak, wyn.kolizje, wyn.pal, wyn.obs, wyn.u = MW, MH, kol, wys, znak, KO, odcien(at, B.odcien), { b = ob, od = od, ile = ile }, u
 	wyn.arena = boss wyn.ileRzeczy = #rzeczy
 end
 -- obrazki jednej rzeczy z atlasu krainy, w pełnych barwach (otoczenie map w Tlo.luau stoi z tych samych drzew, co sama mapa)

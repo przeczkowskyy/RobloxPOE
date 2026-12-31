@@ -1,7 +1,7 @@
 --!native
 --!optimize 2
 -- Walka z OLD MOSSBACKIEM: ataki, trzy fazy i powódź na wyspie. Wygląd jest w Las2c.luau.
--- Faza 1: szyja, która strzela przez pół areny, maczuga na ogonie, skorupa odbijana od brzegów, otrząsanie się z całej wyspy, jaja z wirującymi maluchami i język udający robaka. Faza 2: szyja jeszcze zamiata, fontanna z dziur w skorupie, trzy wyspy (prawdziwa ma ślepia).
+-- Faza 1: szyja, która strzela przez pół areny, maczuga na ogonie, skorupa odbijana od brzegów, otrząsanie się z całej wyspy, curling maluchami w skorupach i język udający robaka. Faza 2: szyja jeszcze zamiata, fontanna z dziur w skorupie i pętla z błota, której środek wybucha.
 -- Na początku drugiej i trzeciej fazy woda zalewa wyspę: sucho jest tylko na sześciu kępach, a on na nie skacze.
 local PAL = require(script.Parent.Paleta)
 local O = require(script.Parent.Obraz)
@@ -28,11 +28,12 @@ local KEPY, KEPR = Bo.KEPY, 2.9
 local BLOTO = { PAL.l2bloto, PAL.l2blotoc, PAL.l2kora }
 local PLUSK = { PAL.l2wodaj, PAL.l2woda, PAL.papier }
 local JADK = { PAL.l2sluz, PAL.szlamj, PAL.szlam }
-Bo.STANY = { "l2szyja", "l2szyjd", "l2zamiata", "l2ogon", "l2kryje", "l2wir", "l2plecy", "l2padl", "l2trzep", "l2jaja", "l2wabi", "l2zatrz", "l2czka", "l2font", "l2nurza", "l2wyspy", "l2wynurza", "l2nurek", "l2plynie", "l2skacze", "l2lezy" }
+Bo.STANY = { "l2szyja", "l2szyjd", "l2zamiata", "l2ogon", "l2kryje", "l2wir", "l2plecy", "l2padl", "l2trzep", "l2curl", "l2wabi", "l2zatrz", "l2czka", "l2font", "l2tonie", "l2petla", "l2nurek", "l2plynie", "l2skacze", "l2lezy" }
 local ZALEWA = { l2nurek = true, l2plynie = true, l2skacze = true, l2lezy = true }
 local N, G, Be, kot
 function Bo.start(n) N, G, Be, kot = n, n.G, n.Be, n.kot end
 local cL = O.c(PAL.wodaj)
+local cN, cC = O.c(PAL.niebj), O.c(PAL.czerj)
 local cB, cJ, cP, cZ, cO = O.c(PAL.l2blotoc), O.c(PAL.szlamj), O.c(PAL.papier), O.c(PAL.zloto), O.c(PAL.ogien)
 
 -- ---------- pomocnicze ----------
@@ -98,11 +99,65 @@ function Bo.wyciag(w)
 	end
 	return nil
 end
+-- curling: ile kamieni i co ile sekund w kolejnych fazach; START = kiedy rzuca pierwszy, ZAP = na ile przed rzutem widać cały tor
+local CURL = { { 3, 1.15 }, { 4, .95 }, { 5, .78 } }
+local START, ZAP, VKAM = 1.15, .8, 13
+-- tor kamienia od x, y w stronę u, v: L = na ile starczy rozpędu, t = o której rusza. Trafiony kamień przejmuje rozpęd, a ten, który uderzył, skręca; kam = gdzie i od kiedy leżą kamienie
+local function trasa(kam, ja, x, y, u, v, L, t, gl)
+	local s, traf = 0, nil
+	while s < L and not traf do
+		local X, Y = x + u * (s + .25), y + v * (s + .25)
+		if not Bo.swoja(X + u * 1.2, Y + v * 1.2) or G.zajete(X + u * .9, Y + v * .9) then break end
+		s += .25
+		for j, k in kam do if j ~= ja and k.od <= t + s / VKAM and (X - k.x) ^ 2 + (Y - k.y) ^ 2 < 3.8 and (k.x - X) * u + (k.y - Y) * v > 0 then traf = k break end end
+	end
+	local X, Y, te = x + u * s, y + v * s, t + s / VKAM
+	local q, ten = { i = ja, x = x, y = y, u = u, v = v, l = s, t = t, nast = {} }, kam[ja]
+	ten.x, ten.y, ten.od = X, Y, te
+	if traf and gl < 4 then
+		local a, b = traf.x - X, traf.y - Y local r = max(.1, sqrt(a * a + b * b)) a /= r b /= r
+		local c, reszta = u * a + v * b, max(5, L - s)
+		q.nast[1] = trasa(kam, traf.i, traf.x, traf.y, a, b, reszta * max(.6, c), te, gl + 1)
+		local p, o = u - c * a, v - c * b local e = sqrt(p * p + o * o)
+		if e > .35 then q.dalej = true q.nast[2] = trasa(kam, ja, X, Y, p / e, o / e, reszta * e, te, gl + 1) end
+	end
+	return q
+end
+local function zapowiedz(w, q, f) if q.l > .3 or f then Be.pas(q.x, q.y, G.kat(q.u, q.v), q.l + .9, .95, max(.05, q.t - G.czas()), 0, w, f, { od = 0 }) end for _, n in q.nast do zapowiedz(w, n) end end
+local function rusza(w, q, kon)
+	if w.hp <= 0 then return end
+	local function dojechal(x, y)
+		if #q.nast > 0 then G.dzwiek("blokz", .8, 1.2) G.dzwiek("uderzenie", .5, 1.4) G.wstrzas(1.5) N.sypnij(x + q.u, y + q.v, .4, 6, PLUSK, 6) end
+		for _, n in q.nast do rusza(w, n, kon) end
+		if not q.dalej then table.insert(N.poc, { typ = "l2maly", x = x, y = y, z = 0, vx = 0, vy = 0, X = q.i, t = 0, dl = max(.4, kon - G.czas()), stoi = true, dmg = 0, kto = w }) end
+	end
+	if q.l < .3 then dojechal(q.x, q.y) return end
+	local p = { typ = "l2maly", x = q.x, y = q.y, z = 0, vx = q.u * VKAM, vy = q.v * VKAM, X = q.i, t = 0, dl = q.l / VKAM, r = 1.15, przez = true, dmg = N.sila(w, 21, 27), kto = w }
+	-- kto oberwie, ten zatrzymuje kamień: dalszego ciągu toru już nie ma
+	p.po = function(x, y) if p.t >= p.dl then dojechal(q.x + q.u * q.l, q.y + q.v * q.l) else N.sypnij(x, y, .6, 10, { PAL.mrokj, PAL.szary }, 6) G.dzwiek("rozbicie", .5, 1.2) end end
+	table.insert(N.poc, p)
+end
+-- pętla z błota: środek i promień koła dookoła kotka, które w całości mieści się na wyspie
+local function kolo(X, Y)
+	uklad()
+	for R_ = 6.6, 4.6, -.5 do
+		local x, y = X, Y
+		for _ = 1, 24 do
+			local ok = true
+			for i = 0, 15 do local a, b = obok(x, y, i * 22.5, R_ + 1.6) if not swoja(a, b) or G.wysokie(a, b) then ok = false break end end
+			if ok then return x, y, R_ end
+			local dx, dy = SRX - x, SRY - y local r = sqrt(dx * dx + dy * dy) if r < .4 then break end
+			x += dx / r * min(.5, r) y += dy / r * min(.5, r)
+		end
+	end
+	return SRX, SRY, 4.6
+end
 -- { od której fazy, najbliżej, najdalej, ile sekund przerwy }: z możliwych bierze ten, którego nie było najdłużej
 local ATAKI = {
-	l2szyja = { 1, 0, 11.5, 3.6 }, l2wabi = { 1, 0, 12, 15 }, l2trzep = { 1, 0, 40, 11 }, l2kryje = { 1, 3, 40, 15 }, l2jaja = { 1, 0, 40, 14 },
-	l2font = { 2, 0, 12, 17 }, l2nurza = { 2, 0, 40, 16 },
+	l2szyja = { 1, 0, 11.5, 3.6 }, l2wabi = { 1, 0, 12, 15 }, l2trzep = { 1, 0, 40, 11 }, l2kryje = { 1, 3, 40, 15 }, l2curl = { 1, 0, 40, 13 },
+	l2font = { 2, 0, 12, 17 }, l2tonie = { 2, 0, 40, 14 },
 }
+local PETLA = { 3, 3, 2.5 } -- ile sekund trwa okrążenie w kolejnych fazach
 local function wybierz(w, d)
 	local naj, jak = nil, -1
 	for a, q in ATAKI do
@@ -125,11 +180,11 @@ function Bo.RU.l2zolw(w, dt, dx, dy, d, gon)
 	if st == "l2szyja" or st == "l2szyjd" then
 		-- długa szyja: chowa głowę w skorupie i wystrzeliwuje ją wąskim torem; po ostatnim, najdłużej wstrzymywanym strzale szyja leży na ziemi
 		local prz = st == "l2szyja" and .52 or 1.15
-		if w.t < prz - .4 then N.obrot(w, G.kat(dx, dy), (st == "l2szyja" and 420 or 230) * dt) end
+		if w.t < prz - .4 then N.obrot(w, G.cel(w, dx, dy), (st == "l2szyja" and 420 or 230) * dt) end
 		if not w.bum and w.t > prz - (st == "l2szyja" and .42 or .7) then
 			w.bum = true
 			local dl = prz - w.t
-			N.obrot(w, G.kat(dx, dy), 45) ux, uy = G.kier(w.rot)
+			N.obrot(w, G.cel(w, dx, dy), 45) ux, uy = G.kier(w.rot)
 			local cz = st == "l2szyjd"
 			Be.pas(w.x, w.y, w.rot, Bo.SZ + 1.2, cz and 1.9 or 1.35, dl, cz and N.sila(w, 34, 42) or N.sila(w, 20, 25), w, function(x, y)
 				G.dzwiek("drewno", 1, cz and .5 or .75) G.dzwiek("zryw", .8, .6) G.wstrzas(cz and 7 or 3) if cz then G.dzwiek("wielkie", 1, .8) end
@@ -161,7 +216,7 @@ function Bo.RU.l2zolw(w, dt, dx, dy, d, gon)
 	elseif st == "l2kryje" then
 		-- chowa się w skorupie i pokazuje całą drogę: pojedzie i odbije się od brzegów jak kula bilardowa
 		if not w.bum then
-			w.bum = true w.rot = G.kat(dx, dy) ux, uy = G.kier(w.rot)
+			w.bum = true w.rot = G.cel(w, dx, dy) ux, uy = G.kier(w.rot)
 			local x, y, cz, v = w.x, w.y, 1.15, 14 + fa * 2.5
 			w.tory = {}
 			for i = 1, fa + 1 do
@@ -204,52 +259,53 @@ function Bo.RU.l2zolw(w, dt, dx, dy, d, gon)
 	elseif st == "l2plecy" then
 		-- leży na grzbiecie i przebiera łapami: najlepsza chwila na bicie
 		if w.t < .3 then w.z = sin(w.t / .3 * pi) * 1.4 elseif w.z > 0 then w.z = 0 G.wstrzas(5) G.dzwiek("uderzenie", 1, .6) end
-		if w.t > (w.lezy or 2.8) then w.z = 0 w.rot = G.kat(dx, dy) pusto(w, .5) G.krag(w.x, w.y, 4, .3) end
+		if w.t > (w.lezy or 2.8) then w.z = 0 w.rot = G.cel(w, dx, dy) pusto(w, .5) G.krag(w.x, w.y, 4, .3) end
 	elseif st == "l2padl" then
 		if w.t > ({ 1.7, 1.5, 1.3 })[fa] then pusto(w, .4) end
 	elseif st == "l2trzep" then
 		-- otrząsa się jak mokry pies i leci z niego wszystko, co miał na wyspie
 		local ile = ({ 5, 7, 9 })[fa]
 		w.nK = w.nK or 0
-		if w.t < .4 then N.obrot(w, G.kat(dx, dy), 200 * dt) end
+		if w.t < .4 then N.obrot(w, G.cel(w, dx, dy), 200 * dt) end
 		if w.t > .5 + w.nK * .2 and w.nK < ile then
 			w.nK += 1
 			-- co trzecia rzecz leci w kotka, reszta spada kręgiem dookoła żółwia
 			local X, Y
-			if w.nK % 3 == 1 then X, Y = kot.x + (kot.vx or 0) * .35, kot.y + (kot.vy or 0) * .35 else X, Y = obok(w.x, w.y, w.nK * 137, N.los(5, 10)) end
+			if w.nK % 3 == 1 then X, Y = kot.x + G.zx(w, .6), kot.y + G.zy(w, .6) else X, Y = obok(w.x, w.y, w.nK * 137, N.los(5, 10)) end
 			if brzeg(w.x, w.y, G.kat(X - w.x, Y - w.y), 40) > sqrt((X - w.x) ^ 2 + (Y - w.y) ^ 2) - 1 then rzecz(w, ({ "l2tabl", "l2bloto", "l2grzyb", "l2latar", "l2bloto" })[w.nK % 5 + 1], X, Y, 1.1) G.dzwiek("rzut", .8, .5 + w.nK % 3 * .1) end
 			G.wstrzas(1.5) N.sypnij(w.x, w.y, 2.4, 4, { PAL.mechj, PAL.drzewo2, PAL.l2lisc }, 8)
 		end
 		if w.t > .5 + ile * .2 + .5 then w.nK = nil pusto(w) end
-	elseif st == "l2jaja" then
-		-- turla jaja dookoła kotka; z każdego po chwili wyskakuje maluch i jedzie na wirującej skorupce. Od drugiej fazy maluchy wracają do mamy
-		if w.t > .55 and not w.bum then
-			w.bum = true G.dzwiek("pyk", 1, .6) G.dzwiek("cialo", .7, 1.2)
-			local n, a0 = 2 + fa, N.los(0, 360)
-			for i = 1, n do
-				local a = a0 + i * 360 / n
-				local X, Y = obok(kot.x, kot.y, a, min(7.5, max(2, brzeg(kot.x, kot.y, a, 8.5) - 1)))
-				table.insert(N.poc, { typ = "l2jajo", x = w.x, y = w.y, z = 1, X0 = w.x, Y0 = w.y, X = X, Y = Y, t = 0, dl = .7 })
-				local czek = .7 + i * .42
-				Be.strefa(X, Y, .9, .7, 0, w, function(x, y)
-					if w.hp <= 0 then return end
-					G.dzwiek("pyk", .6, .8) N.sypnij(x, y, .5, 4, BLOTO, 4)
-					table.insert(N.poc, { typ = "l2jajo", x = x, y = y, z = 0, vx = 0, vy = 0, t = 0, dl = czek + .7, stoi = true, dmg = 0, kto = w, pek = czek })
-					Be.strefa(x, y, .9, czek, 0, w, function(x, y)
-						if w.hp <= 0 then return end
-						local b = G.kat(kot.x - x, kot.y - y) local dal = brzeg(x, y, b, 17) if dal < 3 then return end
-						local u, v = G.kier(b)
-						Be.pas(x, y, b, dal, .95, .7, 0, w, function()
-							if w.hp <= 0 then return end
-							N.sypnij(x, y, .7, 9, { PAL.krem, PAL.papier }, 6) G.dzwiek("rozbicie", .5, 1.3) G.dzwiek("pisk", .6, 1.2)
-							local wr = (w.fazaB or 1) > 1
-							table.insert(N.poc, { typ = "l2maly", x = x, y = y, z = 0, vx = u * 13, vy = v * 13, t = 0, dl = wr and min(3.2, dal / 13 / .45) or dal / 13, r = 1.05, przez = true, wraca = wr or nil, dmg = N.sila(w, 19, 24), kto = w })
-						end)
-					end, cZ)
-				end, cZ)
-			end
+	elseif st == "l2curl" then
+		-- curling: popycha łapą maluchy schowane w skorupach. Kamień staje tam, gdzie był kotek, a następne odbijają się od tych, które już leżą; cały tor razem z odbiciami widać przed rzutem
+		local C = CURL[fa]
+		if not w.bum then w.bum = true w.kam = {} w.nR, w.odC = 0, G.czas() table.insert(N.poc, { typ = "l2dom", x = kot.x, y = kot.y, z = -.05, vx = 0, vy = 0, t = 0, dl = START + C[1] * C[2] + 2, stoi = true, dmg = 0, kto = w }) G.dzwiek("rzmetal", .6, .7) end
+		w.t = G.czas() - w.odC
+		N.obrot(w, G.cel(w, dx, dy), 200 * dt)
+		if w.nR < C[1] and w.t > START - ZAP + w.nR * C[2] then
+			w.nR += 1
+			local i, kam = w.nR, w.kam
+			local x, y = obok(w.x, w.y, G.cel(w, dx, dy), 2.2)
+			local u, v = G.kier(G.kat(kot.x - x, kot.y - y))
+			-- od drugiego kamienia celuje bokiem w leżący tak, żeby odbity poleciał prosto na kotka
+			local naj = 70
+			if i > 1 then for _, k in kam do
+				local a, b = k.x - x, k.y - y local r = sqrt(a * a + b * b)
+				if r > 3.5 and r < 17 then for _, o in { -1.4, -.9, -.4, .4, .9, 1.4 } do
+					local p, s = a / r, b / r
+					local X, Y = k.x - s * o - x, k.y + p * o - y local l = sqrt(X * X + Y * Y) X /= l Y /= l
+					local c = sqrt(max(0, 3.8 - o * o)) local h = G.kat(k.x - (k.x - s * o - X * c), k.y - (k.y + p * o - Y * c))
+					local q = abs((G.kat(kot.x - k.x, kot.y - k.y) - h + 180) % 360 - 180)
+					if q < naj then naj, u, v = q, X, Y end
+				end end
+			end end
+			kam[i] = { i = i, x = x, y = y, od = 1e9 }
+			local L = min(17, sqrt((kot.x - x) ^ 2 + (kot.y - y) ^ 2) + (i > 1 and 5 or 1.5))
+			local kon = w.odC + START + (C[1] - 1) * C[2] + 2.9
+			local q = trasa(kam, i, x, y, u, v, max(6, L), G.czas() + ZAP, 1)
+			zapowiedz(w, q, function() G.dzwiek("przewrot", .8, 1.1) G.dzwiek("pisk", .5, 1.3) N.sypnij(q.x, q.y, .7, 8, PLUSK, 6) rusza(w, q, kon) end)
 		end
-		if w.t > 1.2 then pusto(w, 1.1) end
+		if w.t > START + (C[1] - 1) * C[2] + 1.7 then w.kam, w.nR, w.odC = nil, nil, nil pusto(w, .9) end
 	elseif st == "l2wabi" then
 		-- otwiera pysk i macha językiem jak robakiem; woda lekko ciągnie w paszczę. Zatrzaśnie się, gdy ktoś podejdzie z przodu, a z boku można go spokojnie bić
 		if w.t < .6 then N.obrot(w, G.kat(dx, dy), 260 * dt) else N.obrot(w, G.kat(dx, dy), (10 + fa * 6) * dt) end
@@ -275,45 +331,41 @@ function Bo.RU.l2zolw(w, dt, dx, dy, d, gon)
 		local t = w.t - (w.nF - 1) * kon - 1.25
 		if w.nF > 0 and t > 0 and t < C.dl - .3 then w.rot += math.deg(C.v * w.kF) * dt if g:NextNumber() < dt * 30 then local X, Y = obok(w.x, w.y, w.rot + 45 + g:NextInteger(0, 3) * 90, N.los(3, 7)) G.kostka(X, Y, .6, PLUSK[g:NextInteger(1, 3)], 4) end end
 		if w.t > C.ile * kon + .3 then w.nF, w.kF = nil, nil pusto(w, .8) end
-	elseif st == "l2nurza" then
-		-- znika w błocie i zaraz wypływają trzy wyspy
-		w.gl = min(1, w.t / .7) * .5
+	elseif st == "l2tonie" then
+		-- zakopuje się w błocie i zaraz wypływa obok kotka
+		w.gl = min(1, w.t / .6) * .5
 		if g:NextNumber() < dt * 50 then G.kostka(w.x + N.los(-3, 3), w.y + N.los(-3, 3), .2, BLOTO[g:NextInteger(1, 3)], 7) end
-		if w.t > .7 then
+		if w.t > .6 then
 			w.raz_ = w.raz_ or fa - 1
-			stan(w, "l2wyspy") w.pod, w.gl = true, 1 w.kX, w.kY, w.aW = kot.x, kot.y, N.los(0, 360) w.wys = {}
-			for i = 1, 2 do local p = { typ = "l2wyspa", x = w.x, y = w.y, z = -2, vx = 0, vy = 0, t = 0, dl = 2.55, stoi = true, dmg = 0, kto = w, wys = true } w.wys[i] = p table.insert(N.poc, p) end
-			G.dzwiek("wybuch", .5, .5)
+			stan(w, "l2petla") w.pod, w.gl = true, 1 G.dzwiek("wybuch", .5, .5)
+			w.kX, w.kY, w.kR = kolo(kot.x, kot.y)
+			w.aW, w.odP, w.nP, w.kier_ = G.kat(w.x - w.kX, w.y - w.kY), G.czas(), 0, w.kier_ and -w.kier_ or g:NextInteger(0, 1) * 2 - 1
+			-- środek czerwienieje przez całe okrążenie i wybucha, gdy pętla się zamknie
+			Be.strefa(w.kX, w.kY, w.kR - .8, PETLA[fa], N.sila(w, 38, 46), w, function(x, y)
+				if w.hp <= 0 then return end
+				G.dzwiek("wybuch", 1.1, .6) G.dzwiek("wielkie", 1, .6) G.wstrzas(11) N.sypnij(x, y, 4, 44, BLOTO, 11)
+				table.insert(N.poc, { typ = "l2gejzer", x = x, y = y, z = 0, vx = 0, vy = 0, t = 0, dl = .7, stoi = true, dmg = 0, kto = w })
+				for i = 0, 4 do local X, Y = obok(x, y, i * 72 + 20, w.kR * .58) table.insert(N.poc, { typ = "l2gejzer", x = X, y = Y, z = -.6, vx = 0, vy = 0, t = -.05 - i % 2 * .08, dl = .6, stoi = true, dmg = 0, kto = w }) end
+			end)
 		end
-	elseif st == "l2wyspy" then
-		-- krążą dookoła kotka i zaciskają krąg; rusza tylko ta ze ślepiami
+	elseif st == "l2petla" then
+		-- opływa kotka dookoła i ciągnie za sobą błoto; z pętli trzeba wybiec albo przeturlać się przez błoto, zanim się domknie
 		w.gl = 1
-		local e = min(1, w.t / 1.75)
-		if w.t < 1.75 then
-			local kx, ky = kot.x - w.kX, kot.y - w.kY local r = sqrt(kx * kx + ky * ky) if r > .3 then local k = min(5 * dt, r) w.kX += kx / r * k w.kY += ky / r * k end
-			w.aW += (80 - 30 * e) * dt
-			for i = 0, 2 do
-				local a = w.aW + i * 120 local q = min(10 - e * 2, max(1.5, brzeg(w.kX, w.kY, a, 12) - 2.4)) local X, Y = obok(w.kX, w.kY, a, q)
-				local o = i == 0 and w or w.wys[i]
-				if w.t < .1 then o.x, o.y = X, Y else local h = 1 - math.exp(-7 * dt) o.x += (X - o.x) * h o.y += (Y - o.y) * h end
-				if i > 0 then o.z = min(0, w.t * 5 - 2) end
-			end
-			w.rot = G.kat(dx, dy)
-		elseif not w.bum then
-			w.bum = true w.rot = G.kat(dx, dy) w.dal = min(17, tor(w.x, w.y, G.kier(w.rot)))
-			Be.pas(w.x, w.y, w.rot, w.dal + 2.6, 2.5, .8, N.sila(w, 32, 39), w, nil, { od = 0 }) G.dzwiek("wielkie", .5, .5)
+		local T, u = PETLA[fa], G.czas() - w.odP
+		local a = w.aW + w.kier_ * 360 * min(1, u / T)
+		w.x, w.y = obok(w.kX, w.kY, a, w.kR) w.rot = a + w.kier_ * 90
+		local n = 18
+		while w.nP < n and u >= (w.nP - 2.4) * T / n do
+			local X, Y = obok(w.kX, w.kY, w.aW + w.kier_ * w.nP * 360 / n, w.kR) local dl = max(.1, w.nP * T / n - u)
+			w.nP += 1
+			Be.strefa(X, Y, 1.7, dl, dl > .3 and N.sila(w, 24, 30) or 0, w, function(x, y) N.sypnij(x, y, 1.2, 5, BLOTO, 5) Be.kaluza(x, y, 1.75, max(.6, w.odP + T - G.czas() + .9), { dmg = N.sila(w, 2, 3), ef = "lep", kolor = cB }) end, cB)
 		end
-		if w.t > 2.5 then
-			for _, p in w.wys or {} do N.sypnij(p.x, p.y, 2.2, 16, PLUSK, 6) if fa == 3 then Be.kaluza(p.x, p.y, 2.4, 5, { dmg = N.sila(w, 3, 4), ef = "jad", moc = w.mo, kolor = cJ }) end end
-			stan(w, "l2wynurza") w.pod, w.gl, w.wys = nil, nil, nil w.X0, w.Y0 = w.x, w.y ux, uy = G.kier(w.rot) w.cx, w.cy = w.x + ux * w.dal, w.y + uy * w.dal
-			G.dzwiek("wybuch", .8, .7) G.wstrzas(8) N.sypnij(w.x, w.y, 2.6, 30, PLUSK, 9)
+		if g:NextNumber() < dt * 40 then G.kostka(w.x + N.los(-2, 2), w.y + N.los(-2, 2), .3, BLOTO[g:NextInteger(1, 3)], 6) end
+		if u > T + .25 then
+			w.raz_ = (w.raz_ or 1) - 1
+			if w.raz_ > 0 then stan(w, "l2tonie") w.t = .1 -- w trzeciej fazie od razu druga pętla, w przeciwną stronę
+			else w.raz_, w.pod, w.gl = nil, nil, nil stan(w, "l2padl") G.dzwiek("wybuch", .7, .8) G.wstrzas(5) N.sypnij(w.x, w.y, 2.4, 24, PLUSK, 8) end
 		end
-		if g:NextNumber() < dt * 26 then G.kostka(w.x + N.los(-2.5, 2.5), w.y + N.los(-2.5, 2.5), .3, PLUSK[g:NextInteger(1, 3)], 4) end
-	elseif st == "l2wynurza" then
-		-- wyskakuje i sunie na brzuchu przez cały tor
-		local e = min(1, w.t / .5) w.x, w.y, w.z = w.X0 + (w.cx - w.X0) * e, w.Y0 + (w.cy - w.Y0) * e, sin(min(1, e * 1.4) * pi) * 2.6
-		if g:NextNumber() < dt * 50 then G.kostka(w.x, w.y, .2, BLOTO[g:NextInteger(1, 3)], 7) end
-		if e >= 1 then w.z = 0 G.wstrzas(5) G.dzwiek("uderzenie", 1, .6) w.raz_ = (w.raz_ or 1) - 1 if w.raz_ > 0 then stan(w, "l2nurza") else w.raz_ = nil stan(w, "l2padl") end end
 	elseif st == "ryczy" then
 		if not w.bum and w.t > .15 then w.bum = true G.dzwiek("wielkie", 1, .55) G.dzwiek("rozpad", .7, .5) G.wstrzas(8) G.krag(w.x, w.y, 8, .6) end
 		if w.t > 1.3 then ustawKepy() stan(w, "l2nurek") end
@@ -352,7 +404,7 @@ function Bo.RU.l2zolw(w, dt, dx, dy, d, gon)
 		local ma = w.hp > w.mhp * .66 and 1 or w.hp > w.mhp * .33 and 2 or 3
 		if ma > fa then w.fazaB = ma stan(w, "ryczy") return end
 		w.odp = max(0, (w.odp or 0) - dt)
-		local r = N.obrot(w, G.kat(dx, dy), (120 + fa * 20) * dt)
+		local r = N.obrot(w, G.cel(w, dx, dy), (120 + fa * 20) * dt)
 		if w.odp <= 0 then
 			if abs(r) > 95 and d < 8.4 and w.zeg - (w.cd.l2ogon or -9) > 3.4 then w.cd.l2ogon = w.zeg stan(w, "l2ogon") return end
 			if abs(r) < 60 then
@@ -441,6 +493,8 @@ function Bo.podloga(ekran, O_)
 		if wo.poz > .5 then for i = 0, 4 do local e = (t * .45 + i * .37) % 1 local a = floor(t * .45 + i * .37) * 2.4 + i * 1.7 local X, Y = ekran(SRX + cos(a) * (5 + i * 2.6), SRY + sin(a) * (4 + i * 1.9)) O_.krag(X, Y, .3 + e * 1.8, 0, cP) end end
 		if w and w.hp > 0 and w.pod then local X, Y = ekran(w.x, w.y) O_.krag(X, Y, 3.4 + (t * 2.4) % 1.6, 0, cP) end
 	end
+	-- dom z curlingu: trzy obręcze, do których lecą kamienie
+	for _, p in N.poc do if p.typ == "l2dom" then local X, Y = ekran(p.x, p.y) local e = min(1, p.t * 4) for i, c in { cN, cP, cC } do for k = 0, 2 do O_.krag(X, Y, (4.6 - i * 1.15 - k * .16) * e, 0, c) end end end end
 	local w = wo.w
 	if w and w.hp > 0 and not w.czeka then
 		-- zasięg pułapki z robakiem: przerywany łuk przed pyskiem
@@ -457,6 +511,7 @@ local function ciemna(...)
 end
 function Bo.duszki(dodaj, duszek, czas)
 	local w = szukaj()
+	Bo.kamienie()
 	if wo.poz > 0 then for i, q in KEPY do dodaj(duszek("l2kepa" .. i, Zo.kepa, i), { x = q[1], y = q[2] }, min(0, wo.poz * 1.2 - 1.2)) end end
 	-- wyciągnięta szyja: kręgi i głowa to osobne duszki, więc sięga dalej niż obrazek żółwia
 	if w and w.hp > 0 and not w.pod then
@@ -489,13 +544,16 @@ function Bo.rysuj(w, duszek, czas, r)
 	elseif st == "l2wir" then an, f, r8 = "wir", 0, false
 	elseif st == "l2plecy" then an, f = "plecy", floor(czas * 7) % 4
 	elseif st == "l2trzep" then an, f = "trzep", t < .3 and 0 or floor(t * 14) % 4
-	elseif st == "l2jaja" then an, f = "jaja", t > .3 and t < .7 and 1 or 0
+	elseif st == "l2curl" then
+		-- zamach tuż przed każdym rzutem, pchnięcie, a potem zamiata tor miotłą
+		local C = CURL[fa] local u = (t - START + .4) % C[2]
+		if t > START + (C[1] - 1) * C[2] + .4 or t < START - .4 then u = 9 end
+		an, f = "curl", u < .4 and 0 or u < .62 and 1 or 2 + floor(t * 7) % 2
 	elseif st == "l2wabi" then an, f = "wabi", floor(czas * 8) % 4
 	elseif st == "l2zatrz" then an, f = "wabi", t < .48 and floor(czas * 20) % 4 or 4
 	elseif st == "l2font" then an, f, r8 = "kryje", t < .2 and 0 or 1, false
-	elseif st == "l2nurza" then an, f = "kryje", 1
-	elseif st == "l2wyspy" then an, f = "garb", 4 + floor(czas * 5) % 4
-	elseif st == "l2wynurza" then an, f = "skok", t < .22 and 0 or 1
+	elseif st == "l2tonie" then an, f = "kryje", 1
+	elseif st == "l2petla" then an, f = "garb", 4 + floor(czas * 7) % 4
 	elseif st == "l2padl" or st == "l2lezy" then an, f = "staje", 3
 	elseif st == "l2czka" then an, f = "lyk", t % .45 < .14 and 1 or 3
 	elseif st == "l2nurek" then an, f = "kryje", 1
@@ -507,14 +565,25 @@ function Bo.rysuj(w, duszek, czas, r)
 end
 function Bo.zadania(l, duszek)
 	for r = 0, 15 do for an, n in { stoi = 4, idzie = 8, wir = 1 } do for f = 0, n - 1 do table.insert(l, function() duszek(`l2Z{an}{r}{f}1`, Zo.zolw, r * 22.5, an, f, 1) end) end end end
-	for r = 0, 14, 2 do for an, n in { klap = 2, bezgl = 1, kryje = 2, wabi = 5, trzep = 4, jaja = 2, ogon = 5, ryk = 4, skok = 2 } do for f = 0, n - 1 do table.insert(l, function() duszek(`l2Z{an}{r}{f}1`, Zo.zolw, r * 22.5, an, f, 1) end) end end end
+	for r = 0, 14, 2 do for an, n in { klap = 2, bezgl = 1, kryje = 2, wabi = 5, trzep = 4, curl = 4, ogon = 5, ryk = 4, skok = 2 } do for f = 0, n - 1 do table.insert(l, function() duszek(`l2Z{an}{r}{f}1`, Zo.zolw, r * 22.5, an, f, 1) end) end end end
+	for r = 0, 14, 2 do for f = 4, 7 do table.insert(l, function() duszek(`l2Zgarb{r}{f}2`, Zo.zolw, r * 22.5, "garb", f, 2) end) end end
+	for n, ile in { maly = 16, gejzer = 4, dom = 1 } do for f = 0, ile - 1 do table.insert(l, function() duszek(`bel2{n}{f}`, Zo[n], f) end) end end
 end
--- jajo pęka, gdy maluch zaraz ruszy; wyspy na niby kołyszą się na wodzie
+-- klatki tego, co robi żółw, liczy u siebie każdy gracz (z sieci przychodzi samo miejsce i czas); X = numer kamienia, vx i vy = czy jedzie
 function Bo.pocisk(p)
-	if p.typ == "l2jajo" and p.stoi then p.fr = function(q) return q.t > (q.pek or 1) and (floor(q.t * 14) % 2 == 0 and 2 or 1) or floor(q.t * 5) % 3 == 0 and 1 or 0 end
-	elseif p.typ == "l2jajo" then p.fr = function(q) return floor(q.t * 12) % 2 end
-	elseif p.typ == "l2wyspa" then p.fr = function(q) return floor(G.czas() * 5) % 4 + ((q.kto and q.kto.fazaB or 1) - 1) * 4 end
-	elseif p.typ == "l2maly" then p.fr = function(q) return floor(q.t * 26) % 8 end end
+	if p.typ == "l2dom" then p.fr = function() return 0 end
+	elseif p.typ == "l2gejzer" then p.fr = function(q) return q.t < .08 and 0 or q.t < .5 and 1 + floor(q.t * 12) % 2 or 3 end
+	elseif p.typ == "l2maly" then p.fr = function(q) return floor((q.X or 0) + .5) % 2 * 8 + (q.stoi and floor((q.X or 0) * 3 + .5) or floor(q.t * 14)) % 8 end end
+end
+-- leżący kamień znika, gdy ktoś go popchnął (jedzie już ten sam numer); na koniec zapada się w błoto
+function Bo.kamienie()
+	for _, p in N.poc do
+		if p.typ:sub(1, 2) == "l2" and p.stoi and not p.kl_ then p.kl_ = true Bo.pocisk(p) end
+		if p.typ == "l2maly" and p.stoi then
+			p.z = -max(0, p.t - p.dl + .45) * 2.4
+			for _, q in N.poc do if q ~= p and q.typ == "l2maly" and q.t < p.t and abs((q.X or 0) - (p.X or 0)) < .5 then p.dl = 0 end end
+		end
+	end
 end
 -- ---------- pokonany ----------
 -- wraca do tego, czym był na początku: ziewa, chowa się po kolei i zasypia, skorupa zarasta kwiatami, siada na niej kaczka, a wyspa powoli odpływa w błoto

@@ -11,7 +11,7 @@ local L = {}
 local sin, cos, abs, pi, max, min, floor, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.sqrt
 local g = Random.new()
 L.N, L.MO, L.MAPA = "MIRAGE OASIS", 4, "p2pias"
-L.WAGA = { 2.9, 2.1 }
+L.WAGA = { 3.7, 3.1 }
 L.UKLAD = require(script.Parent.UkladPus2)
 L.KTO = {
 	f = "p2flam p2flam p2flam", w = "p2wiel p2krab", c = "p2krab p2krab p2krab", e = "p2fen p2flam", o = "p2zakl p2krab", g = "p2hipo", s = "p2duch p2duch p2duch p2duch", N = "p2dzban",
@@ -36,9 +36,9 @@ L.T = {
 	p2hipo = { n = "HIPPOFLOATAMUS", hp = 420, exp = 116, zl = { 28, 45 }, r = 1.5, wys = 3, pas = 4.6, prog = 12, hoj = 2, od = 18, go = 38, re = .5, glos = { "cialo", 1, .4 }, odr = .05, panc = 25, zyw = 10, dud = true, kol = { PAL.p2hip, PAL.p2gum, PAL.papier } },
 	p2dzban = { n = "BOTTOMLESS JUG", hp = 560, exp = 135, zl = { 38, 58 }, r = 1.4, wys = 2.6, pas = 4.4, prog = 99, hoj = 2, od = 18, go = 20, re = 0, odr = 0, stoi = true, dud = true, rodzi = "p2duch", kon = "CORK IT!", kol = { PAL.pturkus, PAL.zloto, PAL.p2dymj } },
 	p2duch = { n = "JUG SPOOK", hp = 48, exp = 20, zl = { 4, 8 }, r = .6, wys = 1.8, pas = 3, prog = 6, hoj = 1, od = 18, go = 34, re = .2, glos = { "pyk", .5, 1.6 }, odr = 1, kol = { PAL.p2dymj, PAL.p2dym, PAL.czer } },
-	p2dzin = { n = "PURRKHAN, DJINN OF THREE WISHES", hp = 165000, bije = 3.8, exp = 330, zl = { 500, 680 }, r = 1.9, wys = 7, pas = 10, prog = 30, hoj = 6, od = 30, odr = .01, panc = 30, zyw = 20, boss = true, kol = { PAL.p2dym, PAL.p2dymj, PAL.zloto, PAL.papier } },
+	p2dzin = { n = "PURRKHAN, DJINN OF THREE WISHES", hp = 124000, bije = 3.1, exp = 330, zl = { 500, 680 }, r = 1.9, wys = 7, pas = 10, prog = 30, hoj = 6, od = 30, odr = .01, panc = 30, zyw = 20, boss = true, kol = { PAL.p2dym, PAL.p2dymj, PAL.zloto, PAL.papier } },
 	p2lampa = { n = "WHICH LAMP?", hp = 20000, exp = 0, zl = { 0, 0 }, r = 1.3, wys = 2, pas = 4.2, prog = 99, hoj = 0, od = 60, go = 90, re = 0, odr = 0, stoi = true, dud = true, kol = { PAL.zloto, PAL.zlotoc, PAL.blyskj } },
-	p2dlon = { n = "PURRKHAN'S PAW", hp = 60000, exp = 0, zl = { 0, 0 }, r = 1.9, wys = 3.4, pas = 8, prog = 99, hoj = 0, od = 60, go = 90, re = 0, odr = 0, panc = 30, zyw = 20, bije = 3.3, kol = { PAL.p2dym, PAL.p2dymj, PAL.zloto } },
+	p2dlon = { n = "PURRKHAN'S PAW", hp = 60000, exp = 0, zl = { 0, 0 }, r = 1.9, wys = 3.4, pas = 8, prog = 99, hoj = 0, od = 60, go = 90, re = 0, odr = 0, panc = 30, zyw = 20, bije = 3, kol = { PAL.p2dym, PAL.p2dymj, PAL.zloto } },
 }
 L.STANY = { "p2salut", "p2wypad", "p2odskok", "p2wbity", "p2dmucha", "p2pluje", "p2bierze", "p2czaruje", "p2krazy", "p2kuca", "p2skok", "p2smieje", "p2gra", "p2celuje", "p2slizg", "p2leb", "p2bu" }
 for _, s in Bo.STANY do table.insert(L.STANY, s) end
@@ -64,7 +64,7 @@ function L.start(N)
 		if st == "p2salut" then
 			local ost = (w.ile or 1) <= 1
 			local prz = w.pier and .62 or .4
-			if w.t < prz - .24 then N.obrot(w, G.kat(dx, dy), 560 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, ost and 8.4 or 6.4, ost and .6 or .45, .24, 0, w) G.dzwiek("osc", .5, ost and 1.3 or 1.8) end
+			if w.t < prz - .24 then N.obrot(w, G.cel(w, dx, dy), 560 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, ost and 8.4 or 6.4, ost and .6 or .45, .24, 0, w) G.dzwiek("osc", .5, ost and 1.3 or 1.8) end
 			if w.t > prz then stan(w, "p2wypad") w.bum, w.traf = nil, false w.sx, w.sy = G.kier(w.rot) G.dzwiek("ciecie1", .7, ost and 1.1 or 1.5) end
 		elseif st == "p2wypad" then
 			local ost = (w.ile or 1) <= 1
@@ -75,12 +75,12 @@ function L.start(N)
 		elseif st == "p2odskok" then
 			local e = min(1, w.t / .26) w.z = sin(e * pi) * 1.1
 			if e < 1 then G.rusz(w, (-w.sx * 9 + w.sy * w.bo * 7) * dt, (-w.sy * 9 - w.sx * w.bo * 7) * dt) else w.z = 0 end
-			N.obrot(w, G.kat(dx, dy), 500 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 500 * dt)
 			if w.t > .34 then w.z = 0 if d < 8 then stan(w, "p2salut") w.pier, w.bum = nil, nil else stan(w, "stoi") w.odp = .4 end end
 		elseif st == "p2wbity" then if w.t > 1.5 then stan(w, "stoi") w.odp = los(.7, 1.4) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(0, .8)) - dt)
-			N.obrot(w, G.kat(dx, dy), 460 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 460 * dt)
 			if d < 6 and w.odp <= 0 then stan(w, "p2salut") w.ile, w.pier, w.bum = 3, true, nil return end
 			-- krąży jak na planszy szermierczej, dopóki nie przyjdzie jego kolej
 			w.str = w.str or (g:NextInteger(0, 1) * 2 - 1)
@@ -92,8 +92,8 @@ function L.start(N)
 		w.t += dt
 		local st = w.stan
 		if st == "p2dmucha" then
-			if w.t < 1 then N.obrot(w, G.kat(dx, dy), 200 * dt) end
-			if not w.bum then w.bum = true G.dzwiek("miech", .8, 1.2) end
+			if w.t < 1 then N.obrot(w, G.cel(w, dx, dy), 200 * dt) end
+			if not w.bum then w.bum = true G.dzwiek("g_miech", .8, 1.2) end
 			if w.t > 1.25 then
 				stan(w, "p2pluje") w.bum = nil G.dzwiek("pyk", 1, .5)
 				local x, y = G.kier(w.rot)
@@ -104,7 +104,7 @@ function L.start(N)
 		elseif st == "p2pluje" then if w.t > .5 then stan(w, "stoi") w.odp = los(1.4, 2.2) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, 1.2)) - dt)
-			local r = N.obrot(w, G.kat(dx, dy), 240 * dt)
+			local r = N.obrot(w, G.cel(w, dx, dy), 240 * dt)
 			if d < 13 and w.odp <= 0 and abs(r) < 30 then stan(w, "p2dmucha") w.bum = nil return end
 			if d > 9 then w.stan = "idzie" N.gonKota(w, dx, dy, 4.8, dt) elseif d < 4.5 then w.stan = "idzie" N.gonKota(w, -dx, -dy, 3.4, dt) else w.stan = "stoi" end
 		else return true end
@@ -113,7 +113,7 @@ function L.start(N)
 	function RU.p2krab(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "p2bierze" then
-			if w.t < .4 then N.obrot(w, G.kat(dx, dy), 300 * dt)
+			if w.t < .4 then N.obrot(w, G.cel(w, dx, dy), 300 * dt)
 			elseif not w.bum then
 				w.bum = true local x, y = G.kier(w.rot)
 				for i = 1, 4 do Be.strefa(w.x + x * ODB[i], w.y + y * ODB[i], 1.45, .25 + CZ[i], sila(w, 11, 15), w, function(X, Y) N.sypnij(X, Y, .8, 5, i == 4 and KOK or PIACH, 5) G.dzwiek("g_p2kokos", 1 - i * .1, .8 + i * .12) end) end
@@ -126,7 +126,7 @@ function L.start(N)
 		elseif w.stan == "rzut" then if w.t > .5 then stan(w, "stoi") w.odp = los(1.5, 2.4) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, 1.4)) - dt)
-			local r = N.obrot(w, G.kat(dx, dy), 300 * dt)
+			local r = N.obrot(w, G.cel(w, dx, dy), 300 * dt)
 			if d < 13.5 and w.odp <= 0 and abs(r) < 25 then stan(w, "p2bierze") w.bum = nil return end
 			-- chodzi bokiem, jak to krab
 			w.str = w.str or (g:NextInteger(0, 1) * 2 - 1)
@@ -140,10 +140,10 @@ function L.start(N)
 			w.kat_ = (w.kat_ or 0) + 95 * dt
 			local x, y = G.kier(w.kat_) local X, Y = w.x + dx + x * 5.6, w.y + dy + y * 5.6
 			local a, b = X - w.x, Y - w.y local n = sqrt(a * a + b * b) if n > .2 then local v = min(11 * dt, n) G.rusz(w, a / n * v, b / n * v) end
-			w.rot = G.kat(dx, dy) w.faza += dt * 9
+			w.rot = G.cel(w, dx, dy) w.faza += dt * 9
 			if w.t > w.kol_ then stan(w, "p2kuca") w.bum = nil end
 		elseif w.stan == "p2kuca" then
-			if w.t < .18 then w.rot = G.kat(dx, dy)
+			if w.t < .18 then w.rot = G.cel(w, dx, dy)
 			elseif not w.bum then w.bum = true local q = min(1, 7.4 / max(d, .1)) w.cx, w.cy = G.wolne(w.x + dx * q, w.y + dy * q) if praw then Be.strefa(w.cx, w.cy, 1.8, .62, sila(w, 16, 21), w, function(X, Y) N.sypnij(X, Y, 1.2, 8, PIACH, 5) G.dzwiek("cialo", .8, 1.2) end) end end
 			if w.t > .42 then stan(w, "p2skok") w.x0, w.y0 = w.x, w.y G.dzwiek("zryw", .5, praw and 1.4 or 1.8) end
 		elseif w.stan == "p2skok" then
@@ -156,7 +156,7 @@ function L.start(N)
 		w.t += dt
 		local st = w.stan
 		if st == "p2czaruje" then
-			w.rot = G.kat(dx, dy)
+			w.rot = G.cel(w, dx, dy)
 			if w.t > .6 and not w.bum then
 				w.bum = true G.dzwiek("chaos", .5, 1.7) G.dzwiek("pyk", .8, 1.4)
 				local a0, ja = los(0, 360), g:NextInteger(0, 3)
@@ -170,10 +170,10 @@ function L.start(N)
 				stan(w, "p2krazy")
 			end
 		elseif st == "p2krazy" or st == "p2kuca" or st == "p2skok" then if skacze(w, dt, dx, dy, d, true) then stan(w, "p2smieje") G.dzwiek("pisk", .7, 1.1) end
-		elseif st == "p2smieje" then w.rot = G.kat(dx, dy) if w.t > 1.5 then stan(w, "stoi") w.odp = los(1.4, 2.4) end
+		elseif st == "p2smieje" then w.rot = G.cel(w, dx, dy) if w.t > 1.5 then stan(w, "stoi") w.odp = los(1.4, 2.4) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, 1)) - dt)
-			N.obrot(w, G.kat(dx, dy), 520 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 520 * dt)
 			if d < 9 and w.odp <= 0 then stan(w, "p2czaruje") w.bum = nil return end
 			if d > 7 then w.stan = "idzie" N.gonKota(w, dx, dy, 7.8, dt) elseif d < 4 then w.stan = "idzie" w.rot = G.kat(-dx, -dy) N.gonKota(w, -dx, -dy, 6.4, dt) else w.stan = "stoi" end
 		else w.z = 0 return true end
@@ -187,11 +187,11 @@ function L.start(N)
 	function RU.p2zakl(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "p2gra" then
-			N.obrot(w, G.kat(dx, dy), 260 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 260 * dt)
 			if not w.bum then w.bum, w.ko = true, 0 w.a0 = los(0, 360) G.dzwiek("pisk", .6, .6) end
 			if w.ko < 3 and w.t > .25 + w.ko * .42 then
 				local a = w.a0 + w.ko * 120 + los(-20, 20) w.ko += 1
-				local x, y = G.kier(a) local kx, ky = w.x + dx + kot.vx * .2, w.y + dy + kot.vy * .2
+				local x, y = G.kier(a) local kx, ky = w.x + dx + G.zx(w, .45), w.y + dy + G.zy(w, .45)
 				local X, Y = G.wolne(kx + x * 4.2, ky + y * 4.2) local r = floor(G.kat(kx - X, ky - Y) / 22.5 + .5) * 22.5 local u, v = G.kier(r)
 				table.insert(N.poc, { typ = "p2kosz", x = X, y = Y, z = 0, vx = u, vy = v, t = 0, dl = 1.75, stoi = true, kto = w })
 				N.sypnij(X, Y, .6, 6, PIACH, 4) G.dzwiek("szur", .6, 1 + w.ko * .15)
@@ -200,7 +200,7 @@ function L.start(N)
 			if w.t > 2.4 then stan(w, "stoi") w.odp = los(1.8, 2.8) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, 1.2)) - dt)
-			N.obrot(w, G.kat(dx, dy), 300 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 300 * dt)
 			if d < 13 and w.odp <= 0 then stan(w, "p2gra") w.bum = nil return end
 			if d > 10 then w.stan = "idzie" N.gonKota(w, dx, dy, 5.2, dt) elseif d < 5.5 then w.stan = "idzie" N.gonKota(w, -dx, -dy, 4.6, dt) else w.stan = "stoi" end
 		else return true end
@@ -224,11 +224,11 @@ function L.start(N)
 		w.t += dt
 		local st = w.stan
 		if st == "p2celuje" then
-			if w.t < .3 then N.obrot(w, G.kat(dx, dy), 300 * dt)
+			if w.t < .3 then N.obrot(w, G.cel(w, dx, dy), 300 * dt)
 			elseif not w.bum then
 				w.bum = true w.tor = odbicia(w, w.rot, 24)
 				for i = 1, #w.tor - 1 do local p, q = w.tor[i], w.tor[i + 1] local a, b = q[1] - p[1], q[2] - p[2] local n = sqrt(a * a + b * b) if n > .6 then Be.pas(p[1], p[2], G.kat(a, b), n, 1.5, .85, 0, w) end end
-				G.dzwiek("miech", .9, .6)
+				G.dzwiek("g_miech", .9, .6)
 			end
 			if g:NextNumber() < dt * 20 then N.sypnij(w.x, w.y, 1.4, 1, PIACH, 4) end
 			if w.t > 1.1 then stan(w, "p2slizg") w.bum, w.od_, w.dr = nil, 1, 0 w.traf = false G.dzwiek("zryw", 1, .5) end
@@ -252,7 +252,7 @@ function L.start(N)
 		elseif st == "p2leb" then if w.t > 2 then stan(w, "stoi") w.odp = los(.8, 1.4) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, .8)) - dt)
-			local r = N.obrot(w, G.kat(dx, dy), 220 * dt)
+			local r = N.obrot(w, G.cel(w, dx, dy), 220 * dt)
 			if d < 13 and w.odp <= 0 and abs(r) < 30 then stan(w, "p2celuje") w.bum = nil return end
 			if d > 3.4 then w.stan = "idzie" N.gonKota(w, dx, dy, 4.4, dt) else w.stan = "stoi" end
 		else return true end
@@ -265,7 +265,7 @@ function L.start(N)
 			if w.t > .85 then stan(w, "stoi") w.bum = nil w.odp = los(1, 1.8) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(0, .6)) - dt)
-			N.obrot(w, G.kat(dx, dy), 400 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 400 * dt)
 			if d < 1.8 and w.odp <= 0 then stan(w, "p2bu") w.bum = nil return end
 			local a = sin(G.czas() * 2.6 + w.dx * 3) * .9 local r = w.odp > 0 and d < 5 and -.6 or 1
 			w.stan = "idzie" N.gonKota(w, dx * r - dy * a, dy * r + dx * a, 5.6, dt)
@@ -320,7 +320,7 @@ function L.zadania(l, duszek)
 	end
 	Bo.zadania(l, duszek)
 end
-L.POC = { p2balon = W.balon, p2kokos = W.kokos, p2kosz = function(f) return W.kosz(f // 8 * 22.5, f % 8) end }
+L.POC = { p2balon = W.balon, p2kokos = W.kokos, p2kosz = function(f) return W.kosz(f // 8 * 22.5, math.min(f % 8, 6)) end }
 for k, f in Bo.POC do L.POC[k] = f end
 -- co klatkę u każdego gracza: skaczący kokos i lina, która wstaje z kosza i pada
 local function pocisk(p, dt)
@@ -335,6 +335,10 @@ local function pocisk(p, dt)
 		p.fr = function(q) local t = q.t return r * 8 + (t < .15 and 0 or t < .3 and 1 or t < 1 and 2 + floor(t * 6) % 2 or t < 1.12 and 4 or t < 1.2 and 5 or 6) end
 	elseif not p.fr then Bo.pocisk(p) end
 end
+
+-- kokos, kosz i guma w poziomach 1 i 2 (mają własne krok i podloga)
+function L.pociski(dt) for _, p in Be.poc do if p.typ == "p2kokos" or p.typ == "p2kosz" then pocisk(p, dt) end end end
+function L.balony(ekran, O_) for _, p in Be.poc do if p.typ == "p2balon" then local X, Y = ekran(p.x, p.y) O_.krag(X, Y, 2.3, min(1, p.t / p.dl), cG) end end end
 
 -- ---------- przeszkody: miraże i fontanny ----------
 -- Miraż: skrzynia albo palmowy pień, które falują i nie mają cienia. Dotknięty rozpływa się, a czasem coś w nim siedziało.
@@ -463,6 +467,32 @@ L.MOWA = {
 	rzecz = { k = "p2kaczka", tab = "SIR QUACK", n = "SIR QUACK RESCUED", m = E.kaczka }, nag = "helms", jak = 4,
 }
 L.RADAK = "Sir Quack floats by the far fountain, past the bazaar."
+-- ---------- losowe mapy poziomów 1 i 2 (opis pól: Skladak.luau; rzeczy rysuje atlas w narzedzia/las/mapa_pus2.py) ----------
+L.LOSUJ = { gr = { f = 4, w = 3, c = 4, e = 3, o = 3, g = 2, s = 3 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 2 }
+-- kępy trawy tam, gdzie pod piaskiem jest woda
+local function kepa(x, y) return sin(x * .19 + 1.4 * sin(y * .11)) + sin(y * .23 + 1.2 * sin(x * .15 + 2)) end
+L.kepa = kepa
+L.KRAJ = {
+	rozstaw = 4.2, prog = 3.3,
+	zie = function(x, y, q)
+		if q.sz < 1.5 and not q.r then return q.sz < .9 and q.k == 1 and "p2plyt" or "p2piasc", 1 end
+		if q.mokro then return "p2traw", 0 end
+		if q.rd and q.rd < 11 then return q.rd > 10 and "p2kaf" or q.rd < 2.6 and (q.k == 1 and "p2kaf" or "p2plyt") or q.k == 1 and "p2plyt" or "p2plytc", 1 end
+		local f = kepa(x, y)
+		return f > .95 and "p2traw" or f > .7 and "p2trawc" or f > -.5 and "p2pias" or f > -1.1 and "ppiasekj" or "p2piasc", 0
+	end,
+	spod = function(x, y) return kepa(x, y) > .3 and "p2trawc" or "p2piasc" end,
+	woda = { "p2woda", "p2woda", "p2woda", "p2wodaj" }, brzeg = { "palki", .4, "trawka", .3 }, naWodzie = { { "lotos", .16 } },
+	sciany = { { "palma", 14, 7 }, { "krzak", 16, 5 }, { "agawa", 10, 8 }, { "glaz", 8, 9 }, { "dzban", 6, 12 }, { "ostaniec", 5, 14 } },
+	luz = { { "trawka", 170, 1.2 }, { "kwiat", 60, 2 }, { "poduszka", 8, 9 }, { "worki", 10, 8 }, { "skrzynka", 10, 8 } },
+	jezioro = {},
+	arena = { mur = { { "dzban", 5 } } },
+	duza = { mur = { { "fontanna", 1 }, { "palma", 3 }, { "dzban", 3 } }, luz = { { "kwiat", 10 } } },
+	tematy = {
+		{ mur = { { "studnia", 1 }, { "palma", 2 }, { "siodlo", 2 } }, luz = { { "trawka", 10 } } }, -- postój karawany
+		{ tyl = { "namiot" }, mur = { { "koksownik", 2 }, { "stolik", 1 } }, luz = { { "poduszka", 4 } } }, -- herbatka
+	},
+}
 L.GLOSY = require(script.Parent.Pus2g)
 L.OTOCZ = require(script.Parent.Pus2o)
 return L

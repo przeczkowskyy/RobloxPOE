@@ -17,7 +17,7 @@ function Ko.rzecz(it)
 	if it.d.kr then return { i = it.id, n = it.ile } end
 	local b = {}
 	for i, q in it.bon do b[i] = bonus(q) end
-	return { i = it.id, w = it.wers, l = it.lv, b = #b > 0 and b or nil, p = bonus(it.pre), p2 = bonus(it.pre2), t = bonus(it.tecz), c = it.chaos and { t = it.chaos.t, b = bonus(it.chaos.b) } or nil }
+	return { i = it.id, w = it.wers, l = it.lv, y = it.wym and 1 or nil, b = #b > 0 and b or nil, p = bonus(it.pre), p2 = bonus(it.pre2), t = bonus(it.tecz), c = it.chaos and { t = it.chaos.t, b = bonus(it.chaos.b) } or nil }
 end
 function Ko.zRzeczy(q)
 	if type(q) ~= "table" then return nil end
@@ -45,6 +45,7 @@ function Ko.zRzeczy(q)
 	end
 	it.jak = d.unik and Rz.UNI or Rz.jakosc(#it.bon)
 	-- wymagany poziom; stary zapis go nie ma, wtedy rzecz nigdy nie wymaga więcej, niż kotek już osiągnął
+	it.wym = q.y == 1 or nil -- rzecz sprzed cech nie wymaga ich nigdy
 	it.lv = type(q.l) == "number" and clamp(floor(q.l), 1, 99) or math.min(Rz.poziom(it), Po.lvl)
 	return it
 end
@@ -57,13 +58,14 @@ function Ko.zbierz(x)
 	for s, it in Po.eq do eq[s] = Ko.rzecz(it) end
 	for b, l in Um.sloty do local t = {} for i = 1, 5 do t[i] = l[i] or "" end sloty[b] = t end
 	for i, z in Qu.Z do zad[Qu.L[i].id] = { st = z.st or "", s = z.s, n = z.n } end
-	for i in Po.kup do table.insert(kup, Po.WEZ[i].id) end
+	local ce = {} -- wybrane cechy: nazwa heksu = cecha
+	for i in Po.kup do table.insert(kup, Po.WEZ[i].id) if Po.ce[i] then ce[Po.WEZ[i].id] = Po.ce[i] end end
 	table.sort(kup)
 	local st = table.clone(Ka.st)
 	return {
 		v = 1, lvl = x.kot.lvl, exp = floor(x.kot.exp), zl = floor(x.kot.zl), hpm = x.mik.hp.lv, mpm = x.mik.mp.lv,
 		eq = eq, plecak = lista(Po.plecak), inne = lista(Po.inne), skrytka = lista(Po.skrytka),
-		orz = Po.otw.rz, oin = Po.otw["in"], ost = Po.otwS, slot5 = Po.slot5, klasa = Po.klasa or 0, kup = kup, punkty = Po.punkty,
+		orz = Po.otw.rz, oin = Po.otw["in"], ost = Po.otwS, slot5 = Po.slot5, klasa = Po.klasa or 0, kup = kup, ukl = Po.UKL, ce = ce, ceO = Po.ceO, punkty = Po.punkty,
 		zna = table.clone(Um.zna), tomy = table.clone(Um.tomy), sloty = sloty, zad = zad, st = st,
 	}
 end
@@ -86,13 +88,18 @@ function Ko.zastosuj(d, x)
 	-- drzewko: heksy zapisują się po nazwie, więc przetrwają jego powiększenie; za usunięte wracają punkty
 	Po.klasa = Po.KLASA[d.klasa] and d.klasa or nil
 	Po.kup, Po.punkty = {}, d.punkty or 0
+	table.clear(Po.ce)
+	local dce = type(d.ce) == "table" and d.ce or {}
+	Po.ceO = Rz.CNAZ[d.ceO] and d.ceO or nil
 	if Po.klasa then
 		Po.kup[Po.KLASA[Po.klasa]] = true
 		local nr = {}
 		for i, e in Po.WEZ do nr[e.id] = i end
 		for _, id in type(d.kup) == "table" and d.kup or {} do
 			local i = nr[id]
-			if not i then Po.punkty += 1 elseif not Po.WEZ[i].kl then Po.kup[i] = true end
+			-- zapis z dawnym układem drzewka: punkty wracają, klasa zostaje
+			if d.ukl ~= Po.UKL then if not (i and Po.WEZ[i].kl) and not id:match("^%d:S$") then Po.punkty += 1 end
+			elseif not i then Po.punkty += 1 elseif not Po.WEZ[i].kl then Po.kup[i] = true if Po.WEZ[i].wyb then Po.ce[i] = Rz.CNAZ[dce[id]] and dce[id] or Po.WEZ[i].dom end end
 		end
 	end
 	Po.wersjaD += 1
@@ -106,8 +113,9 @@ function Ko.zastosuj(d, x)
 	for k, v in d.st do Ka.st[k] = v end
 	for _, k in { "skrz", "zad", "mini", "rady" } do if type(Ka.st[k]) ~= "table" then Ka.st[k] = {} end end
 	Ka.st.naj, Ka.st.krol = clamp(tonumber(Ka.st.naj) or 1, 1, 3), tonumber(Ka.st.krol) or 0
+	if Ka.st.zlo ~= nil then Ka.st.zlo = clamp(floor(tonumber(Ka.st.zlo) or 1), 1, 3) end
 	if Ka.st.muz ~= nil then Ka.st.muz = clamp(floor(tonumber(Ka.st.muz) or 1), 1, 3) end
-	if Ka.st.las ~= nil then Ka.st.las = clamp(floor(tonumber(Ka.st.las) or 1), 1, 10) end -- 1..5 las, 6..10 pustynia
+	if Ka.st.las ~= nil then Ka.st.las = clamp(floor(tonumber(Ka.st.las) or 1), 1, 25) end -- numer najdalszej otwartej krainy: 1..5 las, 6..10 pustynia, 11..15 królestwo, 16..20 ruiny, 21..25 podziemia
 	for _, k in { "zn", "komiks" } do if Ka.st[k] ~= nil and type(Ka.st[k]) ~= "table" then Ka.st[k] = nil end end -- zguby z podziemi i obejrzane komiksy
 	Ka.wersja += 1 Po.wersja += 1
 	Po.licz()

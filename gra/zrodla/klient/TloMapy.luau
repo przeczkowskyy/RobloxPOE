@@ -440,7 +440,8 @@ function Tm.rys(rodz, w, h, q)
 	q.kmx = {} for i = -2, 2 do for j = -2, 2 do local e = { q.mx + i * q.mr * .7, q.my + j * q.mr * .7 } table.insert(q.kmx, e) table.insert(q.kmx, e) end end -- księżyca nic nie zasłania
 	local b = buffer.create(w * h * 4)
 	O.naBuforze(b, w, h, function()
-		if rodz == "las" then las(w, h, q) elseif rodz == "pustynia" then pustynia(w, h, q) else miasto(w, h, q) end
+		if type(rodz) == "function" then rodz(w, h, q, { mie = mie, wal = wal, mo = mo, romb = romb, elipsa = elipsa, wstega = wstega, przejscie = przejscie, ksiezyc = ksiezyc, pusto = pusto, obr = obr, ma = MA }) -- tło narysowane w pliku strefy (Sre, Azt, Pie)
+		elseif rodz == "las" then las(w, h, q) elseif rodz == "pustynia" then pustynia(w, h, q) else miasto(w, h, q) end
 		brzegi(w, h, c(PAL.mapac))
 	end)
 	return b

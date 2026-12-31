@@ -62,8 +62,8 @@ function L.start(N)
 		w.t += dt
 		if w.stan == "p5slizg" then
 			w.pod = true
-			obrot(w, G.kat(dx, dy), 420 * dt) w.faza += dt * 9
-			if d > .7 then local q = sin(G.czas() * 3 + w.dx) * .5 gonKota(w, dx - dy * q + kot.vx * .15, dy + dx * q + kot.vy * .15, 7.2, dt) end
+			obrot(w, G.cel(w, dx, dy), 420 * dt) w.faza += dt * 9
+			if d > .7 then local q = sin(G.czas() * 3 + w.dx) * .5 gonKota(w, dx - dy * q + G.zx(w, .15), dy + dx * q + G.zy(w, .15), 7.2, dt) end
 			w.co = (w.co or 0) - dt if w.co <= 0 then w.co = .34 Be.kaluza(w.x, w.y, .75, 1.3, { dmg = sila(w, 2, 3), kolor = cNOC }) end
 			if d < 1.4 and w.t > .5 or w.t > 6 then dalej(w, "p5wstaje") end
 		elseif w.stan == "p5wstaje" then
@@ -77,7 +77,7 @@ function L.start(N)
 			w.pod = nil w.odp = max(0, (w.odp or los(.1, .9)) - dt)
 			if w.odp <= 0 then dalej(w, "p5pada") G.dzwiek("papier", .5, 1.2) return end
 			-- drepcze bokiem jak na malowidle
-			obrot(w, G.kat(dx, dy), 400 * dt) w.stan = "idzie" local s = w.dx * 7 % 2 < 1 and 1 or -1 gonKota(w, -dy * s - dx * (d < 4 and .6 or -.4), dx * s - dy * (d < 4 and .6 or -.4), 3.4, dt)
+			obrot(w, G.cel(w, dx, dy), 400 * dt) w.stan = "idzie" local s = w.dx * 7 % 2 < 1 and 1 or -1 gonKota(w, -dy * s - dx * (d < 4 and .6 or -.4), dx * s - dy * (d < 4 and .6 or -.4), 3.4, dt)
 		else w.pod = nil return true end
 	end
 	-- URNOLD: duch wychyla się z urny i wciąga wszystko do środka; kto nie ucieknie, tego przytrzaśnie wieko. Potem kaszle kurzem
@@ -85,14 +85,14 @@ function L.start(N)
 		w.t += dt
 		if w.stan == "p5wciaga" then
 			if not w.bum then w.bum = true Be.ciag(w.x, w.y, 9.5, 6.4, 1.7, w) Be.strefa(w.x, w.y, 2.5, 1.75, sila(w, 24, 30), w, function(x, y) sypnij(x, y, 1.4, 12, GLINA, 6) G.wstrzas(3) G.dzwiek("g_p5wieko", 1, 1) end, cTUR) G.dzwiek("g_p5wdech", .9, 1) end
-			obrot(w, G.kat(dx, dy), 160 * dt)
+			obrot(w, G.cel(w, dx, dy), 160 * dt)
 			if g:NextNumber() < dt * 22 then local a, r = los(0, 6.28), los(3, 8) G.kostka(w.x + cos(a) * r, w.y + sin(a) * r, .3, ISKR[g:NextInteger(1, 3)], 2) end
 			if w.t > 1.75 then dalej(w, "p5klapn") end
 		elseif w.stan == "p5klapn" then if w.t > .35 then dalej(w, "p5kaszle") G.dzwiek("g_p5kaszel", .8, los(.9, 1.1)) end
 		elseif w.stan == "p5kaszle" then if g:NextNumber() < dt * 8 then sypnij(w.x, w.y, .7, 1, PIACH, 3) end if w.t > 1.6 then odpocz(w, 1.4, 2.4) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, .9)) - dt)
-			obrot(w, G.kat(dx, dy), 300 * dt)
+			obrot(w, G.cel(w, dx, dy), 300 * dt)
 			if w.odp <= 0 and d < 7.5 then dalej(w, "p5wciaga") return end
 			if d > 4 then w.stan = "idzie" gonKota(w, dx, dy, 4.8, dt) else w.stan = "stoi" end
 		else return true end
@@ -101,17 +101,17 @@ function L.start(N)
 	function RU.p5luk(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "p5pisze" then
-			obrot(w, G.kat(dx, dy), 200 * dt) w.ile_ = w.bum and w.ile_ or 0 if not w.bum then w.bum, w.hie = true, {} end
+			obrot(w, G.cel(w, dx, dy), 200 * dt) w.ile_ = w.bum and w.ile_ or 0 if not w.bum then w.bum, w.hie = true, {} end
 			if w.ile_ < 4 and w.t > .2 + w.ile_ * .22 then
 				w.ile_ += 1 local X, Y = przed(w, 1.5, (w.ile_ - 2.5) * 62) local n = g:NextInteger(1, 4) w.hie[w.ile_] = { n, X, Y }
 				table.insert(poc, { typ = "p5gl" .. n, x = X, y = Y, z = 1.6, t = 0, dl = .95 - w.ile_ * .22 + .2 + w.ile_ * .3, stoi = true, kto = w }) G.dzwiek("g_p5znak", .5, .9 + w.ile_ * .12)
 			end
 			if w.t > 1.25 then dalej(w, "p5strzela") end
 		elseif w.stan == "p5strzela" then
-			obrot(w, G.kat(dx, dy), 360 * dt) w.ile_ = w.bum and w.ile_ or 0 w.bum = true
+			obrot(w, G.cel(w, dx, dy), 360 * dt) w.ile_ = w.bum and w.ile_ or 0 w.bum = true
 			if w.ile_ < 4 and w.t > w.ile_ * .3 then
 				w.ile_ += 1 local q = w.hie and w.hie[w.ile_] if q then
-					local x, y = kot.x + kot.vx * .22 - q[2], kot.y + kot.vy * .22 - q[3] local l = max(.1, sqrt(x * x + y * y))
+					local x, y = kot.x + G.zx(w, .5) - q[2], kot.y + G.zy(w, .5) - q[3] local l = max(.1, sqrt(x * x + y * y))
 					table.insert(poc, { typ = "p5gl" .. q[1], x = q[2], y = q[3], z = 1.1, vx = x / l * 15, vy = y / l * 15, t = 0, dl = 1.3, dmg = sila(w, 11, 14), kto = w, r = .9 }) G.dzwiek("g_p5strzal", .5, 1 + w.ile_ * .06) sypnij(q[2], q[3], .3, 3, ISKR, 3)
 				end
 			end
@@ -121,7 +121,7 @@ function L.start(N)
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, .9)) - dt)
 			if d < 3.4 and (w.hop or 0) < G.czas() then w.hop = G.czas() + 3.4 w.rot = G.kat(dx, dy) local s = g:NextInteger(0, 1) * 2 - 1 local x, y = -dx - dy * s * .6, -dy + dx * s * .6 local q = max(.1, sqrt(x * x + y * y)) w.sx, w.sy = x / q, y / q dalej(w, "p5hop") G.dzwiek("zryw", .5, 1.2) return end
-			obrot(w, G.kat(dx, dy), 400 * dt)
+			obrot(w, G.cel(w, dx, dy), 400 * dt)
 			if w.odp <= 0 and d < 14 then dalej(w, "p5pisze") return end
 			if d > 10 then w.stan = "idzie" gonKota(w, dx, dy, 5.6, dt) elseif d < 5.5 then w.stan = "idzie" gonKota(w, -dx, -dy, 4.4, dt) else w.stan = "stoi" end
 		else return true end
@@ -130,13 +130,13 @@ function L.start(N)
 	function RU.p5dlon(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "p5staje" then
-			if w.t < .3 then obrot(w, G.kat(dx, dy), 340 * dt) elseif not w.bum then
+			if w.t < .3 then obrot(w, G.cel(w, dx, dy), 340 * dt) elseif not w.bum then
 				w.bum, w.mam = true, nil local X, Y = przed(w, 2.2)
 				Be.strefa(X, Y, 2.1, .5, sila(w, 14, 18), w, function(x, y) sypnij(x, y, 1.6, 12, PIACH, 6) G.wstrzas(3) G.dzwiek("g_p5klaps", 1, .7) if (kot.x - x) ^ 2 + (kot.y - y) ^ 2 < 5.8 and kot.niet <= .5 and kot.hp > 0 then w.mam = true end end, cPIA, "korzen")
 			end
 			if w.t > .82 then dalej(w, w.mam and "p5trzyma" or "p5wbita") end
 		elseif w.stan == "p5trzyma" then
-			if w.t < .1 then w.rot = G.kat(dx, dy) end
+			if w.t < .1 then w.rot = G.cel(w, dx, dy) end
 			if w.t > .75 then dalej(w, "p5pstryk") end
 		elseif w.stan == "p5pstryk" then
 			if not w.bum and w.t > .16 then w.bum = true G.dzwiek("g_p5pstryk", 1, 1) if d < 3.6 then local x, y = G.kier(w.rot) G.boli(sila(w, 12, 16), x, y, 26, w) sypnij(kot.x, kot.y, .8, 10, PIACH, 7) end end
@@ -144,7 +144,7 @@ function L.start(N)
 		elseif w.stan == "p5wbita" then if g:NextNumber() < dt * 7 then local X, Y = przed(w, 1.8) sypnij(X, Y, .8, 1, PIACH, 3) end if w.t > 2 then odpocz(w, .3, .8) end
 		elseif gon then
 			w.odp = max(0, (w.odp or 0) - dt)
-			local r = obrot(w, G.kat(dx, dy), 320 * dt)
+			local r = obrot(w, G.cel(w, dx, dy), 320 * dt)
 			if d < 3.2 and w.odp <= 0 and abs(r) < 45 then dalej(w, "p5staje") G.dzwiek("grzeb", .7, .7) return end
 			if d > 1.8 then w.stan = "idzie" gonKota(w, dx, dy, 6.2, dt) if g:NextNumber() < dt * 8 then G.kostka(w.x, w.y, .1, PIACH[g:NextInteger(1, 3)], 2) end else w.stan = "stoi" end
 		else return true end
@@ -164,7 +164,7 @@ function L.start(N)
 		elseif w.stan == "p5razi" then if g:NextNumber() < dt * 14 then sypnij(w.x, w.y, .8, 1, ISKR, 5) end if w.t > .85 then odpocz(w, 1.3, 2.2) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.3, 1.1)) - dt)
-			obrot(w, G.kat(dx, dy), 260 * dt)
+			obrot(w, G.cel(w, dx, dy), 260 * dt)
 			local v, e = para(w)
 			if w.odp <= 0 and d < 12 then
 				if v then
@@ -192,7 +192,7 @@ function L.start(N)
 		w.t += dt
 		w.tar = w.stan ~= "p5opusc" and not (w.stan == "p5pchn") or nil
 		if w.stan == "p5mierzy" then
-			if w.t < .2 then obrot(w, G.kat(dx, dy), 160 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 5.6, .75, .5, sila(w, 15, 19), w, function() local x, y = przed(w, 4) sypnij(x, y, .5, 3, KAM, 4) if w.nr == 1 then G.dzwiek("g_p5wlocz", .9, 1) G.wstrzas(2) end end, { od = .6 }) end
+			if w.t < .2 then obrot(w, G.cel(w, dx, dy), 160 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 5.6, .75, .5, sila(w, 15, 19), w, function() local x, y = przed(w, 4) sypnij(x, y, .5, 3, KAM, 4) if w.nr == 1 then G.dzwiek("g_p5wlocz", .9, 1) G.wstrzas(2) end end, { od = .6 }) end
 			if w.t > .7 then dalej(w, "p5pchn") w.sx, w.sy = G.kier(w.rot) end
 		elseif w.stan == "p5pchn" then if w.t < .16 then G.rusz(w, w.sx * 8 * dt, w.sy * 8 * dt) end if w.t > .4 then dalej(w, "p5opusc") end
 		elseif w.stan == "p5opusc" then if w.t > 1.6 then odpocz(w, .7, 1.1) G.dzwiek("bron", .4, .8) end
@@ -252,6 +252,36 @@ function L.zadania(l, duszek)
 		if r % 2 == 0 then for f = 0, 3 do table.insert(l, function() duszek(`p5pl{r}{f}`, M.plaski, r * 22.5, f) end) end end
 	end
 end
+
+-- ---------- losowe mapy poziomów 1 i 2 ----------
+-- Grobowiec to korytarze i sale: mur układa się sam z kawałków 2 na 2 klocki ("kuku" wysoki, "zboze" niski bliżej kamery), a wzdłuż ścian biegnie malowany pas posadzki.
+L.LOSUJ = { gr = { r = 5, t = 3, g = 3, o = 3, s = 3, v = 3, w = 2 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
+L.KRAJ = {
+	rozstaw = 2.5, prog = 3.2, areny = "kuku",
+	zie = function(x, y, q)
+		local i, j = floor(x), floor(y)
+		if q.dw < 1.5 then return "p5posd", 0 end
+		if q.dw < 2.5 then return (i + j) % 4 == 0 and "zlotoc" or "pindygo", 1 end
+		if q.sz < 1.5 then return "p5szlak", 1 end
+		if q.rd then
+			local r = q.rd
+			if r < 1.5 or r > 5.6 and r < 6.6 then return "pturkus", 1 elseif r < 5.6 then return q.k == 1 and "p5tynk" or "p5szlak", 1 end
+		end
+		if q.s > .6 then return "ppiasek", 1 end
+		return q.k == 1 and "p5pos" or "p5posc", 0
+	end,
+	spod = function() return "p5spod" end,
+	sciany = { { "waza", 12, 7 }, { "misa", 9, 13 }, { "gruz", 9, 8 }, { "kolumna", 6, 12 } },
+	luz = { { "okruch", 60, 2 }, { "lapka", 26, 4 }, { "piach", 14, 6 }, { "monety", 24, 4 }, { "osc", 8, 9 } },
+	jezioro = {},
+	arena = { tyl = { "wrota" }, mur = { { "misa", 5 }, { "posag", 4 } } },
+	duza = { tyl = { "kolos" }, pole = "kuku", mur = { { "posag", 4 }, { "misa", 3 } }, luz = { { "monety", 6 } } },
+	tematy = {
+		{ pole = "kuku", mur = { { "posag", 3 }, { "misa", 2 } } },
+		{ pole = "kuku", mur = { { "lezacy", 2 }, { "waza", 2 } } },
+		{ pole = "kuku", mur = { { "skarb", 3 }, { "misa", 1 } }, luz = { { "monety", 5 } } },
+	},
+}
 
 -- ---------- haki ----------
 local cPRA, cPRJ = R.u32(R.hx(PAL.oslonaj)), R.u32(R.hx(PAP))

@@ -6,7 +6,7 @@ local Run, RS = game:GetService("RunService"), game:GetService("ReplicatedStorag
 local PAL = require(script.Parent.Paleta)
 local R, O, K = require(script.Parent.Rysik), require(script.Parent.Obraz), require(script.Parent.Kotek)
 local Rz, Po, Um = require(script.Parent.Rzeczy), require(script.Parent.Postac), require(script.Parent.Umiejetnosci)
-local Ma = require(script.Parent.Mapa)
+local Ma, Mz = require(script.Parent.Mapa), require(script.Parent.Mierz)
 local St, Be, Ka, Sc = require(script.Parent.Stany), require(script.Parent.Bestie), require(script.Parent.Kampania), require(script.Parent.Scenka)
 local El, Ef = require(script.Parent.Elity), require(script.Parent.Efekty)
 local floor, sin, cos, abs, min, max, sqrt, exp, clamp = math.floor, math.sin, math.cos, math.abs, math.min, math.max, math.sqrt, math.exp, math.clamp
@@ -23,10 +23,11 @@ local N = nil -- połączenie: zd(lista, cel), klatka(bufor), wejdz(nr, miejsce,
 local ID, nast = {}, 1 -- potwory po numerze, wspólnym dla wszystkich w pokoju
 local nr, zeg = 0, 0
 local wych = {} -- co wyśle najbliższa paczka
+local nrA, zyje = 0, { p = {}, s = {}, r = {}, k = {}, cg = {} } -- wysłane ataki, które jeszcze trwają: gdy znikną przed czasem, goście też mają je skasować
 local akt = nil -- kotek, na którego patrzy właśnie liczony potwór
 local tu = nil -- gdzie dzieje się to, co teraz słychać: { x, y }
 
-local NIKT = { hp = 1, mhp = 1, x = 0, y = 0, r = 1, bt = {}, k = 1 } -- właściciel ataku, którego potwora już tu nie ma
+local NIKT = { nikt = true, hp = 1, mhp = 1, x = 0, y = 0, r = 1, bt = {}, k = 1 } -- właściciel ataku, którego potwora już tu nie ma
 
 local function razem() return Ra.ile > 1 and N ~= nil end
 function Ra.gosc() return not Ra.gosp end
@@ -63,6 +64,7 @@ function Ra.wyjdz()
 	nr += 1
 	for _, k in Ra.inni do koniecKota(k) end
 	table.clear(ID) table.clear(wych) table.clear(Ra.inni) nast = 1
+	for _, Z in zyje do table.clear(Z) end
 	Ra.ile, Ra.gosp, Ra.czeka = 1, true, nil
 	for i = #G.wrogowie, 1, -1 do
 		local w = G.wrogowie[i]
@@ -155,8 +157,9 @@ function Ra.cel(w)
 	return n
 end
 -- kod potworów widzi „kotka” przez to okienko: raz to mój kot, a raz kot innego gracza
-Ra.KOT = setmetatable({}, { __index = function(_, k) return akt[k] end, __newindex = function(_, k, v) akt[k] = v end })
+Ra.KOT = setmetatable({}, { __index = function(_, k) if k == "wx" or k == "wy" then return Mz.ped(akt, k) end return akt[k] end, __newindex = function(_, k, v) akt[k] = v end })
 function Ra.moj() akt = kot end
+function Ra.kogo() return akt end -- prawdziwy kot, na którego patrzy właśnie liczony potwór
 function Ra.boli(ile, dx, dy, sila, w, ef, moc)
 	if w == NIKT then w = nil end
 	if akt == kot then G.boli(ile, dx, dy, sila, w, ef, moc) return end
@@ -231,21 +234,39 @@ function Ra.czar(id, kie, x, y) if razem() then slij("u", id, kie, x, y) end end
 
 -- ataki gospodarza: nowe pociski, koła, fale, promienie i kałuże lecą do gości same, bez zmian w kodzie potworów
 local function b_(v) if v == nil then return false end return v end
+local function nowyA(co, q) nrA = nrA % 1000000 + 1 q.nw, q.konA = nrA, zeg + (q.uprz or 0) + q.dl - q.t zyje[co][nrA] = q return nrA end
+-- klatka stojącego pocisku: pytamy kopię, bo funkcja bossa może sięgnąć po każde jego pole
+local function mruga(p) if not p.stoi or not p.fr then return false end local q = table.clone(p) q.t = 1 local ok, f = pcall(p.fr, q) return ok and f == 1 end
+-- atak skasowany przed czasem (rozbita pułapka, przerwany cios) znika też u gości; lecące pociski pomijamy, bo znikają u tego, kogo trafią
+local function zniklo(co, l)
+	local Z, m = zyje[co], nil
+	if next(Z) == nil then return end
+	for _, q in l do if q.nw then q.widA = zeg end end
+	for n, q in Z do if q.widA ~= zeg then
+		Z[n] = nil
+		if zeg < q.konA - .3 then
+			if not m or #m >= 20 then m = { "zn", co } table.insert(wych, m) end
+			table.insert(m, n)
+		end
+	end end
+end
 local function ataki()
-	for _, p in Be.poc do if not p.wy then p.wy = true slij("p", p.typ, p.x, p.y, p.z, b_(p.vx), b_(p.vy), p.t, p.dl, b_(p.dmg), p.kto and p.kto.id or 0, b_(p.X0), b_(p.Y0), b_(p.X), b_(p.Y), b_(p.spad), b_(p.odb), b_(p.r), p.stoi == true, p.stoi and p.fr and p.fr({ t = 1 }) == 1 or false, b_(p.ef), b_(p.goni), b_(p.wraca), b_(p.przez)) end end
-	for _, q in Be.strefy do if not q.wy then q.wy = true slij("s", q.x, q.y, q.ro, q.t, q.dl, q.dmg or 0, q.kto and q.kto.id or 0, b_(q.kolor), b_(q.ef), b_(q.ks), b_(q.rot), b_(q.luk or q.sz), b_(q.od)) end end
+	zniklo("p", Be.poc) zniklo("s", Be.strefy) zniklo("r", Be.prom) zniklo("k", Be.kal) zniklo("cg", Be.cia)
+	for _, p in Be.poc do if not p.wy then p.wy = true slij("p", p.typ, p.x, p.y, p.z, b_(p.vx), b_(p.vy), p.t, p.dl, b_(p.dmg), p.kto and p.kto.id or 0, b_(p.X0), b_(p.Y0), b_(p.X), b_(p.Y), b_(p.spad), b_(p.odb), b_(p.r), p.stoi == true, mruga(p), b_(p.ef), b_(p.goni), b_(p.wraca), b_(p.przez), p.stoi and nowyA("p", p) or false) end end
+	for _, q in Be.strefy do if not q.wy then q.wy = true slij("s", q.x, q.y, q.ro, q.t, q.dl, q.dmg or 0, q.kto and q.kto.id or 0, b_(q.kolor), b_(q.ef), b_(q.ks), b_(q.rot), b_(q.luk or q.sz), b_(q.od), nowyA("s", q)) end end
 	for _, q in Be.fale do if not q.wy then q.wy = true slij("f", q.x, q.y, q.r, q.ro, q.v, q.dmg or 0, q.kto and q.kto.id or 0, b_(q.ef), b_(q.kolor), b_(q.rot), b_(q.luk)) end end
-	for _, q in Be.prom do if not q.wy then q.wy = true slij("r", q.x, q.y, q.a, q.da or 0, q.od, q.za, q.t, q.uprz, q.dl, q.sz, q.dmg or 0, q.kto and q.kto.id or 0, b_(q.ef)) end end
-	for _, q in Be.kal do if not q.wy then q.wy = true slij("k", q.x, q.y, q.ro, q.t, q.dl, b_(q.dmg), b_(q.ef), b_(q.kolor), b_(q.moc)) end end
-	for _, q in Be.cia do if not q.wy then q.wy = true slij("cg", q.x, q.y, q.ro, q.sila, q.t, q.dl, q.kto and q.kto.id or 0) end end
+	for _, q in Be.prom do if not q.wy then q.wy = true slij("r", q.x, q.y, q.a, q.da or 0, q.od, q.za, q.t, q.uprz, q.dl, q.sz, q.dmg or 0, q.kto and q.kto.id or 0, b_(q.ef), b_(q.ciag), b_(q.kol), nowyA("r", q)) end end
+	for _, q in Be.kal do if not q.wy then q.wy = true slij("k", q.x, q.y, q.ro, q.t, q.dl, b_(q.dmg), b_(q.ef), b_(q.kolor), b_(q.moc), nowyA("k", q)) end end
+	for _, q in Be.cia do if not q.wy then q.wy = true slij("cg", q.x, q.y, q.ro, q.sila, q.t, q.dl, q.kto and q.kto.id or 0, nowyA("cg", q)) end end
 end
 local PYL = { PAL.skala, PAL.kanalj, PAL.latarnia }
 local function bum(x, y, ro) return function(X, Y) for _ = 1, clamp(floor(ro * 6), 3, 26) do G.kostka(X + g:NextNumber(-1, 1) * ro * .7, Y + g:NextNumber(-1, 1) * ro * .7, .2, PYL[g:NextInteger(1, 3)], 5) end end end
 -- z sieci bierze się tylko to, co zna gra: inaczej zepsuta wiadomość wywaliłaby rysowanie kilka klatek później
-local POCISKI = { kamyk = true, ser = true, kleks = true, auto = true, kosc = true, mieczS = true, dysk = true, bandaz = true, trumna = true, elrzep = true,
-	kgruda = true, kcegla = true, kwozek = true, gopona = true, gbanka = true, rszczur = true, rpulapka = true, bkosc = true, bolej = true,
-	ckcz1 = true, ckcz2 = true, ckcz3 = true, ckcz4 = true, ckwbity = true, ckmiecz = true, rxczaszka = true, rxzebro = true, r2met = true, r2metm = true, r2plyta = true, r2jajo = true } -- bossowie muzeum
-for n in require(script.Parent.Las).POC do POCISKI[n] = true end
+local POCISKI = { kamyk = true, ser = true, kleks = true, auto = true, kosc = true, bandaz = true, trumna = true, elrzep = true,
+	kgruda = true, kcegla = true, kwozek = true, gbanka = true, rszczur = true, bkosc = true, bolej = true, worek = true, zlomek = true, rpokrywa = true, rkostka = true, bciezar = true, bogniwo = true, rkosc = true, rkosc1 = true, rkosc2 = true, rkosc3 = true, rkosc4 = true, rkosc5 = true, rkosc6 = true, rgazeta = true, rsmuga = true, rreflektor = true, rsmiec = true, mauto = true,
+	ckcz1 = true, ckcz2 = true, ckcz3 = true, ckcz4 = true, ckrekaw = true, ckslup = true, ckplyta = true, froko = true, frszar = true, frdziura = true, frkolce = true, frtrz = true, frtru = true, frtro = true, rxczaszka = true, rxzebro = true, rxbursz = true, rxbryla = true, rxslad0 = true, rxslad1 = true, rxslad2 = true, rxslad3 = true, rxslad4 = true, rxslad5 = true, rxslad6 = true, rxslad7 = true } -- bossowie muzeum
+for _, l in { require(script.Parent.Kanaly).POC, require(script.Parent.Las).POC, require(script.Parent.Rex2).POC } do for n in l do POCISKI[n] = true end end
+local LADY = require(script.Parent.Las).POC
 local function ef_(v) return type(v) == "string" and Ef.T[v] and v or nil end
 local function kol_(v) return type(v) == "number" and v >= 0 and v < 2 ^ 32 and v % 1 == 0 and v or nil end
 local function kto_(id) return ID[id] or NIKT end
@@ -263,18 +284,18 @@ function ZD.o(e) local w = ID[e[2]] if w then G.ozyw(w) w.tx, w.ty, w.tz = w.dx,
 function ZD.x(e) local w = ID[e[2]] if not w then return end ID[e[2]] = nil if w.hp > 0 then w.hp, w.umar, w.bezl, w.t = 0, true, true, 0 bum(w.x, w.y, .8)(w.x, w.y) end end
 function ZD.p(e)
 	if not POCISKI[e[2]] or #Be.poc > 300 then return end
-	local p = { wy = true, typ = e[2], x = xy(e[3]), y = xy(e[4]), z = lb(e[5], -5, 40, 1), vx = lb(e[6], -60, 60), vy = lb(e[7], -60, 60), t = lb(e[8], -5, 60, 0), dl = lb(e[9], .05, 60, 1), dmg = lb(e[10], 0, 1e5, 0), kto = kto_(e[11]), X0 = lb(e[12], -PL, PL), Y0 = lb(e[13], -PL, PL), X = lb(e[14], -PL, PL), Y = lb(e[15], -PL, PL), spad = lb(e[16], 0, 60), odb = e[17] == true or type(e[17]) == "number" or nil, r = lb(e[18], .1, 8), stoi = e[19] == true or nil, ef = ef_(e[21]), goni = lb(e[22], 0, 2000), wraca = e[23] and true or nil, przez = e[24] and true or nil }
+	local p = { wy = true, typ = e[2], x = xy(e[3]), y = xy(e[4]), z = lb(e[5], -5, 40, 1), vx = lb(e[6], -60, 60), vy = lb(e[7], -60, 60), t = lb(e[8], -5, 60, 0), dl = lb(e[9], .05, 60, 1), dmg = lb(e[10], 0, 1e5, 0), kto = kto_(e[11]), X0 = lb(e[12], -PL, PL), Y0 = lb(e[13], -PL, PL), X = lb(e[14], -PL, PL), Y = lb(e[15], -PL, PL), spad = lb(e[16], 0, 60), odb = e[17] == true or type(e[17]) == "number" or nil, r = lb(e[18], .1, 8), stoi = e[19] == true or nil, ef = ef_(e[21]), goni = lb(e[22], 0, 2000), wraca = e[23] and true or nil, przez = e[24] and true or nil, nw = lb(e[25], 0, 1e6) }
 	-- lot łukiem potrzebuje obu końców, a zwykły prędkości i promienia
 	if p.odb then p.X0 = nil end
 	if p.X0 then if not (p.Y0 and p.X and p.Y) then return end elseif not p.stoi then p.vx, p.vy = p.vx or 0, p.vy or 0 end
 	if p.odb then p.r = p.r or 1 end
-	if p.stoi then local dr = e[20] p.fr = function(q) return q.t > 1.5 and 2 or dr and q.t % .3 < .2 and 1 or 0 end end
+	if p.stoi then local dr = e[20] p[LADY[p.typ] and "frZ" or "fr"] = function(q) return q.t > 1.5 and 2 or dr and q.t % .3 < .2 and 1 or 0 end end -- frZ = zapasowa klatka: kraina może mieć własną
 	table.insert(Be.poc, p)
 end
 function ZD.s(e)
 	if #Be.strefy >= 200 then return end
 	local x, y, ro, ks = xy(e[2]), xy(e[3]), lb(e[4], .2, 60, 2), (e[11] == "st" or e[11] == "pas") and e[11] or nil
-	table.insert(Be.strefy, { wy = true, x = x, y = y, ro = ro, t = lb(e[5], 0, 20, 0), dl = lb(e[6], .05, 20, 1), dmg = lb(e[7], 0, 1e5, 0), kto = kto_(e[8]), kolor = kol_(e[9]), ef = ef_(e[10]), ks = ks, rot = ks and lb(e[12], -1e5, 1e5, 0), luk = ks == "st" and lb(e[13], .1, 180, 30) or nil, sz = ks == "pas" and lb(e[13], .1, 30, 1) or nil, od = ks and lb(e[14], 0, 60, 0), f = bum(x, y, min(3, ro)) })
+	table.insert(Be.strefy, { wy = true, x = x, y = y, ro = ro, t = lb(e[5], 0, 20, 0), dl = lb(e[6], .05, 20, 1), dmg = lb(e[7], 0, 1e5, 0), kto = kto_(e[8]), kolor = kol_(e[9]), ef = ef_(e[10]), ks = ks, rot = ks and lb(e[12], -1e5, 1e5, 0), luk = ks == "st" and lb(e[13], .1, 180, 30) or nil, sz = ks == "pas" and lb(e[13], .1, 30, 1) or nil, od = ks and lb(e[14], 0, 60, 0), nw = lb(e[15], 0, 1e6), f = bum(x, y, min(3, ro)) })
 end
 function ZD.f(e)
 	if #Be.fale >= 60 then return end
@@ -283,10 +304,15 @@ function ZD.f(e)
 end
 function ZD.r(e)
 	if #Be.prom >= 60 then return end
-	table.insert(Be.prom, { wy = true, x = xy(e[2]), y = xy(e[3]), a = lb(e[4], -1e4, 1e4, 0), da = lb(e[5], -20, 20, 0), od = lb(e[6], 0, 40, 0), za = lb(e[7], 0, 40, 10), dz = lb(e[7], 0, 40, 10), t = lb(e[8], 0, 60, 0), uprz = lb(e[9], 0, 20, .8), dl = lb(e[10], .05, 60, 1), sz = lb(e[11], .1, 10, .7), dmg = lb(e[12], 0, 1e5, 0), kto = kto_(e[13]), ef = ef_(e[14]) })
+	table.insert(Be.prom, { wy = true, x = xy(e[2]), y = xy(e[3]), a = lb(e[4], -1e4, 1e4, 0), da = lb(e[5], -20, 20, 0), od = lb(e[6], 0, 40, 0), za = lb(e[7], 0, 40, 10), dz = lb(e[7], 0, 40, 10), t = lb(e[8], 0, 60, 0), uprz = lb(e[9], 0, 20, .8), dl = lb(e[10], .05, 60, 1), sz = lb(e[11], .1, 10, .7), dmg = lb(e[12], 0, 1e5, 0), kto = kto_(e[13]), ef = ef_(e[14]), ciag = lb(e[15], 0, 30), kol = lb(e[16], 1, 3), nw = lb(e[17], 0, 1e6) })
 end
-function ZD.k(e) if #Be.kal < 120 then table.insert(Be.kal, { wy = true, x = xy(e[2]), y = xy(e[3]), ro = lb(e[4], .3, 30, 1.5), t = lb(e[5], 0, 60, 0), dl = lb(e[6], .1, 60, 3), dmg = lb(e[7], 0, 1e5), ef = ef_(e[8]), kolor = kol_(e[9]), moc = lb(e[10], .1, 50) }) end end
-function ZD.cg(e) if #Be.cia < 40 then table.insert(Be.cia, { wy = true, x = xy(e[2]), y = xy(e[3]), ro = lb(e[4], .5, 40, 5), sila = lb(e[5], -14, 14, 0), t = lb(e[6], 0, 30, 0), dl = lb(e[7], .05, 30, 1), kto = kto_(e[8]) }) end end
+function ZD.k(e) if #Be.kal < 120 then table.insert(Be.kal, { wy = true, x = xy(e[2]), y = xy(e[3]), ro = lb(e[4], .3, 30, 1.5), t = lb(e[5], 0, 60, 0), dl = lb(e[6], .1, 60, 3), dmg = lb(e[7], 0, 1e5), ef = ef_(e[8]), kolor = kol_(e[9]), moc = lb(e[10], .1, 50), nw = lb(e[11], 0, 1e6) }) end end
+function ZD.cg(e) if #Be.cia < 40 then table.insert(Be.cia, { wy = true, x = xy(e[2]), y = xy(e[3]), ro = lb(e[4], .5, 40, 5), sila = lb(e[5], -14, 14, 0), t = lb(e[6], 0, 30, 0), dl = lb(e[7], .05, 30, 1), kto = kto_(e[8]), nw = lb(e[9], 0, 1e6) }) end end
+function ZD.zn(e)
+	local l = e[2] == "p" and Be.poc or e[2] == "s" and Be.strefy or e[2] == "r" and Be.prom or e[2] == "k" and Be.kal or e[2] == "cg" and Be.cia
+	if not l or Ra.gosp then return end
+	for i = #l, 1, -1 do local n = l[i].nw if n and table.find(e, n, 3) then table.remove(l, i) end end
+end
 function ZD.wej(e) local w = ID[e[2]] if w and w.hp > 0 then Ka.wejscie(w) end end
 function ZD.b(e) local w = ID[e[6]] G.boli(min(lb(e[2], 0, 1e5, 1), kot.mhp * .8), lb(e[3], -1, 1, 0), lb(e[4], -1, 1, 0), lb(e[5], 0, 24, 0), w, ef_(e[7]), lb(e[8], .1, 50)) end -- jeden cios nigdy nie zabija od razu
 function ZD.zl(e) G.zabierz(floor(lb(e[2], 0, 20, 0))) end
@@ -349,12 +375,13 @@ end
 -- ---------- klatki: ruch kotów i potworów ----------
 local ANIM = { "stoi", "idzie", "tnie", "zryw", "skill", "czyta", "pada" }
 local STAN = { "stoi", "idzie", "bije", "sklad", "gryzie", "mierzy", "skok", "ryczy", "szarza", "celuje", "oglusz", "ziemia", "rzuca", "leci", "wychodzi", "wola", "tupie", "szczeka", "ser", "rzut", "promien", "pikuje", "piasek", "ogon", "nalot", "deszcz", "wchodzi", "pod", "scena",
-	"kdrap", "kwchodzi", "kpod", "kwychodzi", "kkopie", "ktunel", "koglusz", "kstrop", "klampa", "kwozek", -- Gnaw
-	"ghop", "gplask", "gklap", "gklapp", "gobie", "gwielki", "gplacek", "gpluj", "gwdech", "gwypluj", "gbanki", "gpaczki", -- Big Gloop
-	"rwidel", "rplaszcz", "rcel", "rjazda", "roglusz", "rbieg", "rpulapki", -- Król Szczurów
-	"bgryz", "bszarpie", "bziaje", "blancuch", "baport", "bbieg", "bchrup", "botrzep",
-	"ckpch", "ckciea", "ckcieb", "ckgora", "ckblok", "ckkontra", "ckdosiad", "ckkon", "ckmagnes", "ckrozpad", "cklata", "ckskl", "frhak", "frklask", "frbicz", "frwir", "frplyty", "frziewa", "frspi", "frtrumny", -- Sir Clanks i Purramses
-	"rxchap", "rxchapd", "rxglowa", "rxbezg", "rxkopie", "rxosc", "rxsterta", "r2zadlo", "r2wbity", "r2szczyp", "r2meteor", "r2oddech", "r2plyty", "r2zwija", "r2turla", "r2jaja" } -- T-Rex w obu postaciach
+	"kdrap", "kwchodzi", "kkrety", "kwychodzi", "kkopie", "kbeczka", "kzgasla", "koglusz", "kstrop", "klampa", "kwozek", -- Gnaw
+	"ghop", "gplask", "gjojo", "ggulp", "gsplit", "gplacek", "gpluj", "gwdech", "gbanki", "gpaczki", -- Big Gloop
+	"rwidel", "rplaszcz", "rcel", "rjazda", "roglusz", "rser", "rstos", "rlapka", -- Król Szczurów
+	"bgryz", "bszarpie", "bziaje", "blancuch", "baport", "bbieg", "bchrup", "botrzep", "bsmycz", "buwiaz", -- Brutus
+	"ckskok", "ckskokd", "ckduel", "ckgora", "ckblok", "ckkontra", "ckdosiad", "ckkon", "ckrozpad", "cklata", "ckskl", "frhak", "frklask", "frbicz", "frklatwa", "frszar", "frspi", "frstoj", "frrzeki", "frbiegt", "frtrumna", "frpedzi", -- Sir Clanks i Purramses
+	"rxlapki", "rxwola", "rxpluje", "rxklej", "rxglowa", "rxbezg", "rxosc", "rxsterta", "r2zadlo", "r2wbity", "r2szczyp", "r2meteor", "r2oddech", "r2ksylo", "r2waz", -- T-Rex w obu postaciach
+	"rplecy", "rkosci", "rswiatla", "rwryty", "rgazety", "rpokrywy", "rprasy", "mwahadlo", "morbit", "mwir", "mpole", "mrzut" } -- Don Racco i Magnus
 for _, s in require(script.Parent.Las).STANY do table.insert(STAN, s) end
 local NA, NS = {}, {}
 for i, n in ANIM do NA[n] = i end

@@ -34,11 +34,12 @@ local function uloz(n, gora)
 	local tel = O.FH < 515
 	local prz = Po.S and Po.S.tarcza
 	local wyk = tel and require(script.Parent.Panele).nowe
-	local kl = `{n} {O.FW} {O.FH} {gora} {prz} {wyk} {Mm.nrU}`
+	local sto = (Mm.z or 0) > 99 -- przy setce wrogów licznik potrzebuje więcej miejsca
+	local kl = `{n} {O.FW} {O.FH} {gora} {prz} {wyk} {Mm.nrU} {sto}`
 	if ukl.kl == kl then return ukl end
 	local iw, ih = tel and 170 or 262, tel and 84 or 156
 	local u = { kl = kl, tel = tel, gl = tel and 23 or 33 } -- gl = wysokość nagłówka z licznikiem
-	u.w, u.h = max(iw + 20, O.dlN("ENEMIES REMAINING", tel and 1 or 2) + O.dlN("88", tel and 2 or 3) + (tel and 0 or O.dlN("/88", 2)) + 21), -- na telefonie sama liczba żywych, bez „z ilu"
+	u.w, u.h = max(iw + 20, O.dlN("ENEMIES REMAINING", tel and 1 or 2) + O.dlN(sto and "188" or "88", tel and 2 or 3) + (tel and 0 or O.dlN(sto and "/188" or "/88", 2)) + 21), -- na telefonie sama liczba żywych, bez „z ilu"
 		 u.gl + ih + 4
 	-- okienko na mapę: sama mapa jest większa i przesuwa się za kotkiem
 	u.ow, u.oh = u.w - 6, ih

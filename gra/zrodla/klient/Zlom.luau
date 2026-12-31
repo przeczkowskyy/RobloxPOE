@@ -76,7 +76,7 @@ function Z.opona(rot, f, lezy)
 	end
 	return R.duszek(o, { prog = .5 })
 end
--- pozy samego Brutusa: siad, lezy, plecy, wolny = bez obroży, jez = język, kosc = w pysku, lanc = rozkręcony łańcuch, boki = przechył tułowia, skret i przech = głowa w bok
+-- pozy samego Brutusa: siad, lezy, plecy, wolny = bez obroży, jez = język, kosc = w pysku, lanc = rozkręcony łańcuch, wir = łańcuch kręcony nad głową (kąt), boki = przechył tułowia, skret i przech = głowa w bok
 local BP = {
 	szarpie = function(f) return { gl = f == 2 and 26 or 18, tul = f == 2 and 12 or 8, skret = ({ -34, 34, 0 })[f + 1], przech = ({ 16, -16, 0 })[f + 1], szcz = f == 2 and 0 or 5, og = f * 20 - 20, y = -1, nog = { .8, .8, -.6, -.6 } } end,
 	czai = function(f) return { bob = -1.8, gl = 10 - f * 4, tul = 11, szcz = 8 + f * 6, og = 40, y = 1.6, nog = { -.6, -.6, .6, .6 } } end,
@@ -89,6 +89,8 @@ local BP = {
 	siad = function(f) return { siad = true, wolny = true, tul = -22, gl = 8, przech = f < 2 and 20 or -20, szcz = 14, jez = true, og = f % 2 == 0 and 42 or -42, bob = -.6 } end,
 	siad_ = function(f) return { siad = true, tul = -22, gl = -24, przech = f < 2 and 10 or -10, szcz = 14, jez = true, og = f % 2 == 0 and 42 or -42, bob = -.6 } end,
 	siadk = function(f) return { siad = true, wolny = true, tul = -22, gl = 4, kosc = true, og = f % 2 == 0 and 48 or -48, bob = -.6, szcz = 4 } end,
+	wija = function(f) return { wir = f * 60, gl = -16, szcz = 6, tul = -5, y = .8, og = f % 2 * 30 - 15, nog = { .8, -.4, -.8, .5 } } end,
+	ciagnie = function(f) local q = f % 2 return { tul = -17 - q * 5, gl = -4 + q * 14, szcz = 14 + q * 10, jez = true, bob = .5, y = q * .9, og = f < 2 and -36 or -20, przech = f < 2 and 10 or -10, nog = { 1.6 - q, .6 + q, -1 - q * .5, -1.4 + q * .5 } } end,
 	skokk = function() return { wolny = true, bob = 1.4, tul = -16, gl = -8, kosc = true, szcz = 4, og = 30, nog = { 1.6, 1.6, -1.6, -1.6 } } end,
 }
 -- pies na czterech łapach; f zależnie od an: stoi 4, idzie 8, sklad 1, skok 1, bije 6, szczeka 2; o = barwy i ozdoby
@@ -134,6 +136,10 @@ function Z.pies(rot, an, f, k, o)
 		local l = m:at(0, -.5, .5, poz.kat or 0)
 		for i = 1, poz.lanc do l:m(i % 2 * .5, -i * 2 - 3, sin(i * .9) * .5, i % 2 == 0 and 1.7 or 1, 2.2, i % 2 == 0 and 1 or 1.7, i % 2 == 0 and PAL.stal or PAL.latarnia) end
 		l:m(0, -poz.lanc * 2 - 6.4, -1.6, 4.2, 4.2, 4.2, PAL.beton) l:m(0, -poz.lanc * 2 - 6.4, 2.6, 2, 2, .8, PAL.stalj)
+	elseif poz and poz.wir then
+		local l = m:at(0, -.5, 1.72, poz.wir, 1, 5)
+		for i = 0, 3 do l:m(i % 2 * .4, -i * 2 - 1, 0, i % 2 == 0 and 1.7 or 1, 2.2, i % 2 == 0 and 1 or 1.7, i % 2 == 0 and PAL.stal or PAL.latarnia) end
+		l:m(0, -10.4, -1.4, 4.2, 4.2, 4.2, PAL.beton) l:m(0, -10.4, 2.8, 2, 2, .8, PAL.stalj)
 	elseif o.boss and not (poz and poz.wolny) then for i = 0, 4 do b:m(3.6 + (i % 2) * .8, -5 + i * 1.1, -1.2 - i * .9, 1.3, 1.1, 1, i % 2 == 0 and PAL.stal or PAL.latarnia) end n:m(0, -1.8, -3.6, 2.6, .9, 2.6, PAL.zloto) end
 	local h = b:at(0, -.78, .36, skret, 1, gl, przech)
 	h:m(0, -1.4, 0, 7.2, 6, 6, c) h:m(0, -5.4, 1.4, 4.8, 4, 3, cj) h:m(0, -7.3, 3.2, 2.2, 1.2, 1.6, INK) h:m(0, -1.2, 5.6, 4, 4.4, .8, cc)
@@ -167,13 +173,37 @@ function Z.kontener(f, z)
 	for q = -1, 1, 2 do o:m(.4 + q * 1.5 + d, -3.6, 12.6, 1.3, .5, 1.3, PAL.blyskj) end
 	return R.duszek(o, { prog = .5, hatch = true })
 end
--- to, czym rzucają: sprasowane auto z dźwigu i kość
+-- to, czym rzucają: sprasowane auto (Magnus ze Zlom2.luau) i kość
 function Z.auto(f) local o = R.model(f * 45, 1.9) local b = o:at(0, 0, .6, 0, 1, f * 9, f * 12) b:m(0, 0, -5, 11, 10, 9, PAL.nieb) b:m(0, -5.2, -3, 8, .6, 2, PAL.rdza) b:m(5.6, 0, -2, .6, 6, 3, PAL.stal) b:m(-2, -5.3, 0, 3, .5, 2.4, PAL.szyba) b:m(1, 1, 4, 5, 4, .6, PAL.latarnia) b:m(-5.6, 1, -4, .6, 5, 2, PAL.rdzac) return R.duszek(o, { prog = .7 }) end
 function Z.kosc(f) local o = R.model(f * 45, 1.2) o:m(0, 0, 0, 7, 1.6, 1.6, PAP) for q = -1, 1, 2 do for e = -1, 1, 2 do o:m(q * 3.8, e * 1, -.2, 2, 1.8, 2, PAP) end end return R.duszek(o, { prog = .5 }) end
 
 function Z.POC.bkosc() local o = R.model(25, 2.6) o:m(0, 0, .5, 9, 2.2, 2.2, PAP) for q = -1, 1, 2 do for e = -1, 1, 2 do o:m(q * 4.8, e * 1.4, .2, 2.6, 2.5, 2.8, PAP) end end o:m(1, -.2, 2.6, 2.4, .8, .3, PAL.gzyms) return R.duszek(o, { prog = .5 }) end
 function Z.POC.bolej(f) local o = R.model(f * 45, 1) o:m(0, 0, 2, 4.4, 4.4, 4, PAL.olej) o:m(0, 0, 1.2, 3, 3, 5.6, PAL.olej) o:m(-.6, -2.4, 4, 1.4, .4, 1.2, PAL.wodaj) return R.duszek(o, { prog = .6 }) end
 Z.KL.bkosc = function() return 0 end
+-- łańcuch, którym rzuca Brutus: ciężarek w locie i kawałki łańcucha. Kawałek ustawia się sam między psem a ciężarkiem (kto = pies, r = która część drogi, X0..X = lot ciężarka), więc u każdego gracza wygląda tak samo; f 0..7 = kierunek, 8 = ciężarek wbity w ziemię
+local LANCV = 24
+function Z.POC.bciezar(f) local o = R.model(f * 45, 2.4) local b = o:at(0, 0, .3, 0, 1, f * 20) b:m(0, 0, -2.2, 4.6, 4.6, 4.6, PAL.beton) b:m(0, 0, -2.6, 5, 5, 1.2, PAL.betonc) b:m(0, 0, 2.4, 2, 2, 1, PAL.stalj) return R.duszek(o, { prog = .6 }) end
+function Z.POC.bogniwo(f)
+	if f > 7 then
+		local o = R.model(20, 2.4)
+		for i = 0, 6 do local a = i * 2 * pi / 7 o:at(cos(a) * .42, sin(a) * .42, 0, math.deg(a)):m(0, 0, 0, 2 + i % 2, 1.6, 1 + i % 3 * .5, i % 2 == 0 and PAL.skala or PAL.latarnia) end
+		local b = o:at(0, 0, .06, 0, 1, 14, 8) b:m(0, 0, 0, 4.6, 4.6, 3.6, PAL.beton) b:m(0, 0, 3.6, 2, 2, 1, PAL.stalj)
+		return R.duszek(o, { prog = .5 })
+	end
+	local o = R.model(f * 22.5, 1.3)
+	for i = -1, 1 do if i % 2 == 0 then o:m(0, i * 5, 0, 1.6, 6.4, 4.2, PAL.stal) else for q = -1, 1, 2 do o:m(q * 1.7, i * 5, 1.3, 1.3, 6, 1.6, PAL.stalj) o:m(0, i * 5 + q * 2.6, 1.3, 3.4, 1.2, 1.6, PAL.stalj) end end end
+	return R.duszek(o, { prog = .5 })
+end
+function Z.KL.bogniwo(p)
+	local w, dl = p.kto, sqrt((p.X - p.X0) ^ 2 + (p.Y - p.Y0) ^ 2) / LANCV
+	local uw = w.stan == "buwiaz"
+	if not uw and (w.stan ~= "bsmycz" or p.t > dl + .1 or p.r == 1) then p.x = 1e4 return 0 end
+	local e = min(1, p.t / dl)
+	local dx, dy = p.X0 + (p.X - p.X0) * e - w.x, p.Y0 + (p.Y - p.Y0) * e - w.y
+	p.x, p.y, p.z = w.x + dx * p.r, w.y + dy * p.r, 2.6 * (1 - p.r) + .2 + (uw and sin(p.t * 38 + p.r * 9) * .05 - sin(p.r * pi) * .5 or sin(p.r * pi) * .4)
+	if p.r == 1 then p.z = 0 return 8 end
+	return floor(math.deg(math.atan2(dx, -dy)) / 22.5 + .5) % 8
+end
 
 -- ---------- lista ----------
 Z.T = {
@@ -182,7 +212,7 @@ Z.T = {
 	opona = { n = "TIRE ROLLER", hp = 150, exp = 28, zl = { 7, 12 }, r = .95, wys = 1.9, pas = 2.8, prog = 9, hoj = 1, od = 15, go = 23, re = .5, glos = { "szur", .8, .8 }, odr = .35, panc = 45, zyw = 0, dud = true, kol = { PAL.latarnia, PAL.mrokj, PAL.buryp } },
 	pies = { n = "GUARD DOG", hp = 330, exp = 52, zl = { 14, 22 }, r = 1.05, wys = 2.4, pas = 3.3, prog = 11, hoj = 2, od = 19, go = 38, re = .15, glos = { "pisk", 1, .5 }, odr = .25, panc = 20, zyw = 10, dud = true, kol = { PAL.buryp, PAL.buryb, PAL.wrogc, PAL.czerc } },
 	kontener = { n = "RACCOON DUMPSTER", hp = 460, exp = 70, zl = { 20, 34 }, r = 1.5, wys = 2.4, pas = 3.6, prog = 99, hoj = 2, od = 16, go = 17, re = 0, odr = 0, stoi = true, dud = true, rodzi = "szop", kol = { PAL.kosz, PAL.koszc, PAL.rdza, PAL.papier } },
-	brutus = { n = "BRUTUS", hp = 11500, exp = 80, zl = { 120, 160 }, r = 1.9, wys = 5, pas = 6.4, prog = 28, hoj = 6, od = 26, odr = .02, panc = 35, zyw = 25, boss = true, dud = true, kol = { PAL.skala, PAL.gzyms, PAL.czerc, PAL.latarnia } },
+	brutus = { n = "BRUTUS", hp = 19000, exp = 80, zl = { 120, 160 }, r = 1.9, wys = 5, pas = 6.4, prog = 28, hoj = 6, od = 26, odr = .02, panc = 35, zyw = 25, boss = true, dud = true, kol = { PAL.skala, PAL.gzyms, PAL.czerc, PAL.latarnia } },
 }
 
 -- ---------- ruch: N = narzędzia z Bestii (G, kot, Be, obrot, idz, gonKota, nowyStan, sila, los, przywolaj, dzieci, zamach, sypnij, poc, odlamki, ZIEM) ----------
@@ -194,7 +224,7 @@ function Z.start(N)
 	function RU.szop(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "sklad" then
-			obrot(w, G.kat(dx, dy), 260 * dt)
+			obrot(w, G.cel(w, dx, dy), 260 * dt)
 			if w.t > .38 then nowyStan(w, "gryzie") w.sx, w.sy = G.kier(w.rot) w.traf = false end
 		elseif w.stan == "gryzie" then
 			if w.t < .18 then G.rusz(w, w.sx * 13 * dt, w.sy * 13 * dt) end
@@ -211,7 +241,7 @@ function Z.start(N)
 		elseif gon then
 			w.odp = max(0, (w.odp or 0) - dt)
 			if d < 2.6 and w.odp <= 0 then nowyStan(w, "sklad") return end
-			obrot(w, G.kat(dx, dy), 420 * dt)
+			obrot(w, G.cel(w, dx, dy), 420 * dt)
 			if d > 1.8 then w.stan = "idzie" local a = sin(G.czas() * 1.6 + w.x * 2) * .7 gonKota(w, dx - dy * a, dy + dx * a, 6.4, dt) else w.stan = "stoi" end
 		else return true end
 	end
@@ -241,7 +271,7 @@ function Z.start(N)
 		local vx, vy = x * r - y * w.str, y * r + x * w.str
 		w.rot = G.kat(vx, vy) idz(w, vx, vy, 6, dt)
 		if w.odp <= 0 and d < 10 then
-			nowyStan(w, "mierzy") w.cx, w.cy = G.wolne(Kn.przed(G, kot, .45))
+			nowyStan(w, "mierzy") w.cx, w.cy = G.wolne(G.za(w, .7))
 			Be.strefa(w.cx, w.cy, 1.5, .95, sila(w, 17, 23), w, function(X, Y) sypnij(X, Y, 1, 8, { PAL.czarnyp, PAL.czarny, PAL.rdza }) G.dzwiek("uderzenie", .5, 1.4) end)
 		end
 	end
@@ -249,7 +279,7 @@ function Z.start(N)
 	function RU.opona(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "celuje" then
-			if w.t < .45 then obrot(w, G.kat(dx, dy), 420 * dt) end
+			if w.t < .45 then obrot(w, G.cel(w, dx, dy), 420 * dt) end
 			w.faza += dt * 14
 			if g:NextNumber() < dt * 16 then G.kostka(w.x, w.y, .1, N.ZIEM[g:NextInteger(1, 3)], 3) end
 			if w.t > .75 then nowyStan(w, "szarza") w.sx, w.sy = G.kier(w.rot) w.traf, w.odb = false, 0 G.dzwiek("przewrot", .7, 1.2) end
@@ -269,7 +299,7 @@ function Z.start(N)
 		else
 			if not gon then return true end
 			w.odp = max(0, (w.odp or .3) - dt)
-			obrot(w, G.kat(dx, dy), 260 * dt)
+			obrot(w, G.cel(w, dx, dy), 260 * dt)
 			if d < 9 and w.odp <= 0 then nowyStan(w, "celuje") return end
 			if d > 5 then w.stan = "idzie" gonKota(w, dx, dy, 4.4, dt) else w.stan = "stoi" end
 		end
@@ -292,10 +322,10 @@ function Z.start(N)
 		else
 			if not gon then return true end
 			w.odp = max(0, (w.odp or .4) - dt)
-			local r = obrot(w, G.kat(dx, dy), 300 * dt)
+			local r = obrot(w, G.cel(w, dx, dy), 300 * dt)
 			if w.odp <= 0 and d < 2.8 and abs(r) < 45 then nowyStan(w, "bije") return end
 			if w.odp <= 0 and d > 3.6 and d < 8.5 then
-				nowyStan(w, "sklad") w.cx, w.cy = G.wolne(Kn.przed(G, kot, .4))
+				nowyStan(w, "sklad") w.cx, w.cy = G.wolne(G.za(w, .85))
 				Be.strefa(w.cx, w.cy, 2, .95, sila(w, 25, 33), w, function(X, Y) sypnij(X, Y, 1.6, 12, N.ZIEM) G.wstrzas(2.5) G.dzwiek("uderzenie", .8) end) return
 			end
 			if d > 2.2 then w.stan = "idzie" gonKota(w, dx, dy, 5, dt) else w.stan = "stoi" end
@@ -310,13 +340,13 @@ function Z.start(N)
 	function A.bgryz(w, dt, dx, dy, d, fa, q)
 		q.n, q.od = q.n or 0, q.od or 0
 		local t, ile = w.t - q.od, fa == 1 and 1 or 2
-		if t < .12 then obrot(w, G.kat(dx, dy), 700 * dt)
+		if t < .12 then obrot(w, G.cel(w, dx, dy), 700 * dt)
 		elseif not q.x then q.x = true Be.stozek(w.x, w.y, w.rot, 27, 5, .45, sila(w, 24, 30), w, function() G.dzwiek("g_aligator", .7, 1.1) G.dzwiek("uderzenie", .5, 1.1) end, { od = .8 }) end
 		if t > .5 and t < .66 and d > 2.6 then local x, y = G.kier(w.rot) G.rusz(w, x * 15 * dt, y * 15 * dt) end
 		if t > .85 then q.n += 1 local n = q.n zacznij(w, n < ile and "bgryz" or "bszarpie") w.q.n = n end
 	end
 	function A.bszarpie(w, dt, dx, dy, d, fa, q)
-		if w.t < .3 then obrot(w, G.kat(dx, dy), 500 * dt)
+		if w.t < .3 then obrot(w, G.cel(w, dx, dy), 500 * dt)
 		elseif not q.x then q.x = true Be.stozek(w.x, w.y, w.rot, 46, 6, .8, sila(w, 34, 41), w, function() local x, y = G.kier(w.rot) sypnij(w.x + x * 3, w.y + y * 3, 2, 16, ZIEM, 7) G.dzwiek("g_wilk", 1, .6) G.dzwiek("uderzenie", 1, .7) G.wstrzas(5) end) end
 		if w.t > 1.12 and w.t < 1.24 and d > 2.8 then local x, y = G.kier(w.rot) G.rusz(w, x * 13 * dt, y * 13 * dt) end
 		if w.t > 1.95 then koniec(w, .8 - fa * .12) end
@@ -324,7 +354,7 @@ function Z.start(N)
 	-- skacze jak taran w zaznaczone koło, w każdej fazie raz więcej; po ostatnim skoku siada zdyszany
 	function A.sklad(w, dt, dx, dy, d, fa, q)
 		if not q.x then
-			q.x = true w.susy = w.susy or fa w.cx, w.cy = G.wolne(Kn.przed(G, kot, .5))
+			q.x = true w.susy = w.susy or fa w.cx, w.cy = G.wolne(G.za(w, .85))
 			Be.strefa(w.cx, w.cy, 3.4, .55 + .55, sila(w, 38, 46), w, function(X, Y) sypnij(X, Y, 2.6, 26, ZIEM, 8) end) G.dzwiek("g_borsuk", 1, .6)
 		end
 		obrot(w, G.kat(w.cx - w.x, w.cy - w.y), 500 * dt)
@@ -344,7 +374,7 @@ function Z.start(N)
 		q.n = q.n or 0
 		local t = w.t - q.n * .85
 		if q.n > 1 + fa then if t > .35 then koniec(w, .7) end return end
-		if t < .2 then obrot(w, G.kat(dx, dy), 600 * dt)
+		if t < .2 then obrot(w, G.cel(w, dx, dy), 600 * dt)
 		elseif not q.x then
 			q.x = fa == 3 and q.n % 2 == 1 and { -38, 38 } or { 0 }
 			for _, a in q.x do Be.stozek(w.x, w.y, w.rot + a, 26, 6.5, .5, 0, w) end
@@ -368,7 +398,7 @@ function Z.start(N)
 	-- aport! z dźwigu spada wielka kość, a on rusza po nią na oślep; przy kości zapomina o walce
 	function A.baport(w, dt, dx, dy, d, fa, q)
 		if not q.x then
-			q.x, q.y = G.wolne(Kn.przed(G, kot, .4))
+			q.x, q.y = G.wolne(G.za(w, .6))
 			q.p = { typ = "bkosc", x = q.x, y = q.y, z = 14, X0 = q.x, Y0 = q.y, X = q.x, Y = q.y, t = 0, dl = 1.05, spad = 14, po = function(X, Y) if w.hp > 0 then w.kosc = { typ = "bkosc", x = X, y = Y, z = 0, t = 0, dl = 4, stoi = true, kto = w } table.insert(N.poc, w.kosc) end end }
 			table.insert(N.poc, q.p)
 			Be.strefa(q.x, q.y, 2, 1.05, sila(w, 20, 25), w, function(X, Y) sypnij(X, Y, 1.4, 12, ZIEM, 6) G.dzwiek("rzdeska", 1.1, .7) G.wstrzas(3) end) G.dzwiek("g_zebatka", .8, 1.3)
@@ -406,25 +436,52 @@ function Z.start(N)
 		end
 		if w.t > .7 + (2 + fa) * .5 + .2 then koniec(w, .7) end
 	end
-	-- wyje na dźwig, a ten zrzuca sprasowane auta
-	function A.wola(w, dt, dx, dy, d, fa, q)
+	-- LEASHED: kręci łańcuchem nad głową i ciska nim po zaznaczonej linii. Trafiony kotek jest na smyczy (efekt "smycz"), a gdy chybi, ciężarek wbija się w ziemię i uwiązany jest Brutus. Najbardziej rozjuszony ma drugi rzut
+	function A.bsmycz(w, dt, dx, dy, d, fa, q)
 		q.n = q.n or 0
-		if q.n < 3 + fa * 2 and w.t > .6 + q.n * .3 then
-			q.n += 1
-			local a, r = los(0, 2 * pi), q.n % 2 == 1 and .3 or los(2, 6)
-			local px, py = Kn.przed(G, kot, .5)
-			local X, Y = G.wolne(px + cos(a) * r, py + sin(a) * r)
-			table.insert(N.poc, { typ = "auto", x = X, y = Y, z = 14, X0 = X, Y0 = Y, X = X, Y = Y, t = 0, dl = 1.15, spad = 14 })
-			Be.strefa(X, Y, 2.3, 1.15, sila(w, 32, 39), w, function(x, y) sypnij(x, y, 1.8, 16, { PAL.nieb, PAL.rdza, PAL.stal, PAL.latarnia }, 7) G.dzwiek("rozpad", .9, .8) G.wstrzas(5) end)
+		local rzut = 1.35 - fa * .12
+		local t, ost = w.t - q.n * (rzut + .75), q.n >= (fa == 3 and 1 or 0)
+		if t < .45 then local x, y = G.za(w, .75) obrot(w, G.kat(x - w.x, y - w.y), 420 * dt)
+		elseif not q.l then
+			q.u, q.v = G.kier(w.rot)
+			q.l = max(4, brzeg(w.x, w.y, q.u, q.v, min(13, max(8, d + 3))))
+			Be.pas(w.x, w.y, w.rot, q.l, 1.05, rzut - .45, 0, w)
+		elseif not q.p and t > rzut then
+			local x, y, X, Y = w.x + q.u * 1.6, w.y + q.v * 1.6, w.x + q.u * q.l, w.y + q.v * q.l
+			q.p = { typ = "bciezar", x = x, y = y, z = 1, vx = q.u * LANCV, vy = q.v * LANCV, t = 0, dl = (q.l - 1.6) / LANCV, r = 1.15, dmg = sila(w, 20, 25), kto = w, ef = "smycz", po = function(p, e) q.X, q.Y = p, e end }
+			table.insert(N.poc, q.p)
+			for i = 1, 9 do table.insert(N.poc, { typ = "bogniwo", x = x, y = y, z = 1, X0 = x, Y0 = y, X = X, Y = Y, t = 0, dl = q.p.dl + (ost and 3.2 or .1), r = i / 9, kto = w }) end
+			G.dzwiek("rzmetal", 1.2, 1) G.dzwiek("rzut", 1, .6)
+		elseif q.p then
+			-- innego gracza gospodarz pyta o miejsce: czy ciężarek przeleciał przez niego, gdy nie robił przewrotu
+			if kot.hp > 0 and kot.niet <= 0 and kot.anim ~= "zryw" and not kot.blok and (kot.x - q.p.x) ^ 2 + (kot.y - q.p.y) ^ 2 < 1.3 then q.tr = true end
+			if q.X then
+				if q.tr or q.p.t < q.p.dl and not kot.blok and not G.wysokie(q.X, q.Y) then w.zlap = G.czas() koniec(w, .3) return end
+				sypnij(q.X, q.Y, 1, 14, ZIEM, 6) G.dzwiek("uderzenie", 1, .6) G.wstrzas(4)
+				if ost then local X, Y = q.X, q.Y zacznij(w, "buwiaz") w.q.X, w.q.Y = X, Y else q.n += 1 q.l, q.p, q.X = nil, nil, nil end
+			end
 		end
-		if w.t > .6 + (3 + fa * 2) * .3 + .7 then koniec(w, .6) end
+	end
+	-- uwiązany: rzuca się do kotka, a łańcuch szarpie go z powrotem; przez ten czas nie atakuje
+	function A.buwiaz(w, dt, dx, dy, d, fa, q)
+		if not q.x then q.x, q.y, q.n = w.x, w.y, 0 end
+		local e = w.t % .6
+		obrot(w, G.cel(w, dx, dy), 260 * dt)
+		local x, y = G.kier(w.rot)
+		if e < .2 then G.rusz(w, x * 6 * dt, y * 6 * dt) if g:NextNumber() < dt * 30 then G.kostka(w.x, w.y, .1, ZIEM[g:NextInteger(1, 3)], 4) end
+		else local h = 1 - math.exp(-9 * dt) G.rusz(w, (q.x - w.x) * h, (q.y - w.y) * h) end
+		if w.t > q.n * .6 + .2 then q.n += 1 G.dzwiek("bron", .9, .8) G.wstrzas(1.6) end
+		if w.t > 3 - fa * .2 then
+			if q.X then sypnij(q.X, q.Y, 1, 12, ZIEM, 7) end
+			G.dzwiek("rzmetal", 1, .8) koniec(w, .5)
+		end
 	end
 	function A.ryczy(w, dt, dx, dy, d, fa, q)
 		if not q.r then q.r = true w.susy, w.kosc = nil, nil G.dzwiek("wielkie", 1, .8) G.wstrzas(6) G.krag(w.x, w.y, 5, .6) end
 		if w.t > .7 and not q.w then q.w = true N.przywolaj(w, fa, "szop") N.przywolaj(w, fa - 1, "pies") end
 		if w.t > 1.3 then koniec(w, .2) end
 	end
-	RU.brutus = Kn.mozg(N, { A = A, st = { .66, .33 }, blisko = "bgryz", zas = 5, v = 4.6, LI = { { "sklad", 3, 40 }, { "szczeka", 2, 40 }, { "baport", 3, 40 }, { "blancuch", 0, 9 }, { "botrzep", 0, 40 }, { "wola", 0, 40 } } })
+	RU.brutus = Kn.mozg(N, { A = A, st = { .66, .33 }, blisko = "bgryz", zas = 5, v = 4.6, LI = { { "sklad", 3, 40 }, { "szczeka", 2, 40 }, { "baport", 3, 40 }, { "blancuch", 0, 9 }, { "botrzep", 0, 40 }, { "bsmycz", 0, 13, 1, function(w) return G.czas() - (w.zlap or -99) > 9 end } } })
 	RU.kontener = N.gniazdo
 end
 
@@ -451,7 +508,7 @@ function Z.rysuj(w, duszek, czas, r)
 	elseif st == "sklad" or st == "skok" then an, f = st, 0
 	elseif ty == "brutus" and st ~= "stoi" then
 		local t = w.t
-		if st == "ryczy" or st == "wola" then an, f = "wyje", floor(czas * 7) % 2
+		if st == "ryczy" then an, f = "wyje", floor(czas * 7) % 2
 		elseif st == "szczeka" then local e = t % .85 an, f = "szczeka", e > .68 and 0 or e < .12 and t > .8 and 0 or 1
 		elseif st == "bgryz" then an, f = "bije", t < .57 and min(2, floor(t / .16)) or t < .66 and 3 or t < .76 and 4 or 5
 		elseif st == "bszarpie" then if t < 1.1 then an, f = "czai", floor(t * 12) % 2 elseif t < 1.7 then an, f = "szarpie", floor((t - 1.1) * 13) % 2 else an, f = "szarpie", 2 end
@@ -461,6 +518,10 @@ function Z.rysuj(w, duszek, czas, r)
 		elseif st == "bbieg" then an, f = "idzie", floor(w.faza) % 8
 		elseif st == "bchrup" then an, f = "gryzie_", floor(t * 6) % 4
 		elseif st == "botrzep" then an, f = "otrzep", floor(t * 15) % 2
+		elseif st == "bsmycz" then
+			local rz = 1.35 - (w.fazaB or 1) * .12 local e = t % (rz + .75)
+			if e < rz then an, f, r = "wija", floor(e * e * 9 + e * 7) % 6, r // 2 * 2 else an, f = "bije", e < rz + .12 and 3 or e < rz + .3 and 4 or 5 end
+		elseif st == "buwiaz" then an, f, r = "ciagnie", (t % .6 < .2 and 0 or 1) + floor(t / .6) % 2 * 2, r // 2 * 2
 		elseif st == "bpies" then an, f = w.an, w.fr
 		elseif st == "bpusto" then return nil end
 	elseif st == "bije" then local prz = .5 an, f = "bije", w.t < prz and min(2, floor(w.t / prz * 3)) or min(5, 3 + floor((w.t - prz) / .1))
@@ -506,5 +567,7 @@ function Z.zadania(l, duszek)
 		for f = 0, 3 do table.insert(l, function() duszek(`Zo{r}{f}false`, Z.opona, r * 22.5, f, false) end) end
 		for an, n in { idzie = 8, stoi = 4, sklad = 1, skok = 1, bije = 6 } do for f = 0, n - 1 do table.insert(l, function() duszek(`Zppies{an}{r}{f}`, Z.pies, r * 22.5, an, f, 1.5, PSY.pies) end) end end
 	end
+	for r = 0, 14, 2 do for an, n in { wija = 6, ciagnie = 4 } do for f = 0, n - 1 do table.insert(l, function() duszek(`Zpbrutus{an}{r}{f}`, Z.pies, r * 22.5, an, f, 3.5, PSY.brutus) end) end end end
+	for f = 0, 8 do table.insert(l, function() duszek("bebogniwo" .. f, Z.POC.bogniwo, f) if f < 8 then duszek("bebciezar" .. f, Z.POC.bciezar, f) end end) end
 end
 return Z

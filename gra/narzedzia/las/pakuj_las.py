@@ -17,7 +17,7 @@ if os.path.isdir(P): shutil.rmtree(P)
 os.makedirs(P)
 # polany: do której należy każdy piksel (mgła zapala je w całości); brzegi są poszarpane
 dod=''
-if os.path.exists(D+'/pok.npz') and nazwa.startswith(('las','oboz','pus','karawan','n')):
+if os.path.exists(D+'/pok.npz'):
     q=np.load(D+'/pok.npz'); nr,mg,sx,sy=q['nr'],int(q['mg']),int(q['sx']),int(q['sy']); gen=np.random.default_rng(2); lista={}
     for y0 in range(0,H,320):
         h=min(320,H-y0); b=subprocess.run(['ffmpeg','-v','error','-i',f'{D}/poz.png','-vf',f'crop={W}:{h}:0:{y0}','-f','rawvideo','-pix_fmt','rgb48le','-'],capture_output=True).stdout
@@ -35,7 +35,7 @@ if os.path.exists(D+'/pok.npz') and nazwa.startswith(('las','oboz','pus','karawa
 cz={nm:zapisz(nm,b) for nm,b in(('kolor',idx.tobytes()),('wys',hz.tobytes()),('znak',fl.tobytes()),('kolizje',open(D+'/kolizje.bin','rb').read()),('paleta',pal.tobytes()))}
 # mały obrazek krainy na mapę: wycinek planszy przycięty do kształtu wyspy (jak w pakuj.py)
 def mapka():
-    KO,WI=J['kratki']; ci,cj=J['widok']; x,y=ci*4+2-KO*2,WI*2-cj*4-2; sx_,sy_=int(W/2+(x+y)*15),int(H/2-(y-x)*9); m,rx,ry=(4,98,76) if nazwa in('las5','pus5') else (5,80,62)
+    KO,WI=J['kratki']; ci,cj=J['widok']; x,y=ci*4+2-KO*2,WI*2-cj*4-2; sx_,sy_=int(W/2+(x+y)*15),int(H/2-(y-x)*9); m,rx,ry=(4,98,76) if nazwa in('las5','pus5','sre5','azt5','pie5') else (5,80,62)
     BR=9;w,h=2*rx+13,2*ry+13+BR;cx,cy=w//2,6+ry;W2,H2=w*m,h*m;x0=min(max(0,sx_-cx*m),W-W2);y0=min(max(0,sy_-cy*m),H-H2);zr=o[y0:y0+H2,x0:x0+W2].astype(float);p=pal.astype(float)
     kw=zr.reshape(h,m,w,m,3).transpose(0,2,1,3,4).reshape(h,w,m*m,3);sr=kw.mean(2);j=kw.sum(3).argsort(2)[:,:,:max(1,m*m//6)];ci_=np.take_along_axis(kw,j[...,None],2).mean(2)
     ob=sr*.8+ci_*.2;ob=ob+(ob-np.array(Image.fromarray(ob.clip(0,255).astype(np.uint8)).resize((w//2,h//2),Image.BOX).resize((w,h),Image.BILINEAR),float))*.5

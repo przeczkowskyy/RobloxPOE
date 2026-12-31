@@ -15,15 +15,17 @@ function Sl.start(x) G = x kot = x.kot end
 local BRAMA = { 17, 15.5 }
 -- d = dlaczego i jak; na poziomach bez wpisu wystarcza sam cel
 local BOSS = {
-	kopacz = "He digs under the floor. Roll away when the ground cracks!",
-	szlamkrol = "He splits when you hit him. Keep moving, keep hitting.",
-	krol = "Red marks mean pain: roll out of them. Drink flasks early.",
-	brutus = "Biggest dog in the yard. Let him charge, then hit his back.",
-	clanks = "His shield stops everything. Hit him from behind or after his swing.",
-	faraon = "Walk with the light beams. The coffin with glowing eyes is the real one.",
-	trex = "Make him run into a wall, then hit him while he is dizzy.",
+	kopacz = "Watch which molehill shakes. Roll over the fuse before the barrel blows!",
+	szlamkrol = "He flies to the spot his arm sticks to. Get out of that line!",
+	krol = "Red marks mean pain: roll out of them. Cheese from above? Stand in a hole.",
+	brutus = "Caught on his chain? Roll twice. If it misses, he is the one on the leash.",
+	racco = "He slips behind your back before he swings. Stay out of the searchlights!",
+	magnus = "Blue pulls you in, red throws scrap at you. Roll away before the magnet drops!",
+	clanks = "He jumps like a chess knight and hits in a cross. Stand on the slant.",
+	faraon = "Keep moving when he taps his staff. Cursed? Run to him and give it back.",
+	trex = "Hit his skull away and he runs after it. Lure him into his own amber.",
 }
-local RZECZ = { kanal2 = "Follow the green water to the east side.", zlom1 = "Go north, past the cars. Mind the crows.", muzeum1 = "Search the side halls. The swords fly straight: step aside.", muzeum2 = "Look for a golden glow. Roll to tear off bandages.", muzeum3 = "The raptors play fetch with it. Search the far halls." }
+local RZECZ = { kanal2 = "Follow the green water to the east side.", zlom1 = "Go north, past the cars. Mind the crows.", zlom2 = "Search the south-west yard. Let the presses squash your enemies.", zlom3 = "Search the north-east yard. Drones pull you in, so roll sideways.", muzeum1 = "Search the side halls. The swords fly straight: step aside.", muzeum2 = "Look for a golden glow. Roll to tear off bandages.", muzeum3 = "The raptors play fetch with it. Search the far halls." }
 local Las, Sf = require(script.Parent.Las), require(script.Parent.Strefy)
 for _, n in Las.N do local k = Las.L[n] if k.BOSS then BOSS[k.BOSS] = BOSS[k.BOSS] or k.RADA end RZECZ[n] = k.RADAK end -- podpowiedzi z plików krain
 local function najblizszy(l, f)
@@ -46,17 +48,18 @@ local function wZaulku()
 	for _ in Po.plecak do ile += 1 end
 	if s.wszedl and not s.sprz and ile > 3 then local o = kupiec() if o then return { id = "sklep", t = "SELL WHAT YOU DON'T NEED", d = "The SHOPKEEPER buys everything. Open his SELL tab.", x = o.st[1], y = o.st[2], z = 4 } end end
 	if s.krol < 1 then return { id = "taxi", t = "TAKE THE TAXI", d = s.wszedl and "The RAT KING still waits under the city." or "Walk under the big sign. First stop: the SEWERS.", x = BRAMA[1], y = BRAMA[2], z = 3 } end
-	for _, k in { { "zlom1", "brutus", "JUNKYARD" }, { "muzeum1", "trex", "MUSEUM" } } do
+	for _, k in { { "zlom1", "magnus", "JUNKYARD" }, { "muzeum1", "trex", "MUSEUM" } } do
 		if Ka.POZ[k[1]] and (s[k[2]] or 0) < 1 and not Ka.zamek(k[1]) then return { id = "taxi" .. k[1], t = `GO TO THE {k[3]}`, d = "Take the taxi at the big gate. A new land is open!", x = BRAMA[1], y = BRAMA[2], z = 3 } end
 	end
 	-- miasto uratowane: pora do następnej strefy
-	if (s.trex or 0) > 0 and szlak() then return { id = "strefa2", t = `GO TO {Sf.L[Sf.strefa(szlak())].n}`, d = Sf.strefa(szlak()) == 3 and "The caravan is waiting. Take the taxi at the big gate." or (s.las or 1) > 1 and "The camp fire is still warm. Take the taxi at the big gate." or "The road to the woods is open! Take the taxi at the big gate.", x = BRAMA[1], y = BRAMA[2], z = 3 } end
+	if (s.trex or 0) > 0 and szlak() then return { id = "strefa2", t = `GO TO {Sf.L[Sf.strefa(szlak())].n}`, d = Sf.strefa(szlak()) > 2 and `{Sf.DOM[Sf.strefa(szlak())]:sub(1, 1)}{Sf.DOM[Sf.strefa(szlak())]:sub(2):lower()} {Sf.strefa(szlak()) == 5 and "are" or "is"} waiting. Take the taxi at the big gate.` or (s.las or 1) > 1 and "The camp fire is still warm. Take the taxi at the big gate." or "The road to the woods is open! Take the taxi at the big gate.", x = BRAMA[1], y = BRAMA[2], z = 3 } end
 	return nil
 end
 -- obóz: wybór następnego szlaku na mapie przy leśnym łuku
 local function wObozie()
 	local kar = O.gdzie == "karawan"
-	local k = mog(kar and -7.4 or -7.2, kar and -7.6 or -7.4)
+	local dz = Mi.BAZY[O.gdzie] and Mi.BAZY[O.gdzie].DZIAD
+	local k = mog(dz and dz.st[1] or kar and -7.4 or -7.2, dz and dz.st[2] or kar and -7.6 or -7.4)
 	if k then return k end
 	local n = szlak()
 	if not n then return nil end
@@ -102,12 +105,16 @@ local function wKrainie(n)
 		if n == "kanal2" and not s.murek then local o = najblizszy(ob, function(q) return q.mur and not q.nie end) if o then return cel("mur", "A WALL THAT SOUNDS HOLLOW", "Finn told you about it. Hit the cracked wall three times!", o.x - 2.5, o.y, 3) end end
 		return cel("boss", `BEAT {Be.T[p.mini].n}`, BOSS[p.mini], x, y, 4)
 	end
-	if p.dalej then local x, y = Ka.punkt(n, "X") return cel("X", Ka.dalejN(n), p.muz and "The next hall is open. Stronger exhibits, better loot." or "The way down is open. New floor, better loot.", x, y - 2, 3) end
+	if p.dalej then local x, y = Ka.punkt(n, "X") return cel("X", Ka.dalejN(n), p.muz and "The next hall is open. Stronger exhibits, better loot." or p.zlom and "The next yard is open. Heavier scrap, better loot." or "The way down is open. New floor, better loot.", x, y - 2, 3) end
 	local o = najblizszy(ob, function(q) return q.boss and not q.otw end)
 	if o then return cel("skarb", `OPEN {o.tab or "THE HOARD"}`, "The best loot in the whole land sits in that chest!", o.x, o.y - 2, 3) end
 	local x, y = Ka.punkt(n, Ka.lina[n] and "B" or "S")
+	if not x then x, y = Ka.punkt(n, "M") end
+	if not x then return nil end
 	if Ka.lina[n] then x += 5 y += 4 end
-	return cel("dom", p.las and (p.las > 5 and "BACK TO THE CARAVAN" or "BACK TO THE CAMP") or "BACK TO THE ALLEY", p.las and p.las > 5 and (szlak() and "Sell your loot, rest by the fire, pick the next place." or "Sell your loot and rest by the fire. The desert is quiet now.") or p.las and (szlak() and "Sell your loot, rest by the fire, pick the next trail." or "Sell your loot and rest by the fire. The woods are quiet now.") or n == "muzeum3" and szlak() and `A new land is open: {Sf.L[2].n}! Take the taxi in the alley.` or "Sell your loot, tie some yarn, and tell Grandpa Mog.", x, y - 1.6, 4)
+	-- za pokonanym bossem poziomu czeka od razu następny poziom
+	if p.las and p.poz < 3 and Ka.lina[n] then for _, q in ob do if q.id == "dalej" .. n then return cel("dalej", `GO TO LEVEL {p.poz + 1}`, "Follow the red sign, or go back to sell your loot first.", q.x, q.y - 1.6, 4) end end end
+	return cel("dom", "BACK TO " .. Sf.DOM[Sf.strefa(n)], p.las and p.las > 5 and (szlak() and "Sell your loot, rest by the fire, pick the next place." or "Sell your loot and rest by the fire. It is quiet here now.") or p.las and (szlak() and "Sell your loot, rest by the fire, pick the next trail." or "Sell your loot and rest by the fire. The woods are quiet now.") or n == "muzeum3" and szlak() and `A new land is open: {Sf.L[2].n}! Take the taxi in the alley.` or "Sell your loot, tie some yarn, and tell Grandpa Mog.", x, y - 1.6, 4)
 end
 local t0 = 0
 function Sl.krok(dt)

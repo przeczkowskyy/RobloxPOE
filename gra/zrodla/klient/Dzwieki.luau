@@ -145,22 +145,25 @@ local L = {
 }
 -- krainy pustyni niosą swoje nagrania w sobie (GLOSY): efekty, odgłosy tła, muzykę krainy i bossa
 local Las = require(script.Parent.Las)
-local GLO = {}
-for _, n in Las.N do local q = Las.L[n].GLOSY if q then GLO[n] = q for k, v in q.dzwieki or {} do L[k] = v end end end
+local GLO, ZK = {}, {} -- ZK = nagrania krain: ważą ponad sto megabajtów, więc wczytuje się je dopiero przy wejściu do krainy
+for _, n in Las.N do local q = Las.L[n].GLOSY if q then GLO[n] = q for k, v in q.dzwieki or {} do L[k] = v ZK[k] = true end end end
 local grupa = Instance.new("SoundGroup")
 grupa.Name = "Efekty" grupa.Volume = .85 grupa.Parent = SoundService
 D.grupa = grupa
 local WZ, ost, ile = {}, {}, 0
+local function nagranie(id, l)
+	local s = WZ[id]
+	if s then return s end
+	s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. id s.SoundGroup = grupa s.Name = tostring(id) s.Parent = grupa
+	WZ[id] = s
+	if l then l[#l + 1] = s end
+	return s
+end
+local function nagrania(n, l) for _, v in ipairs(L[n]) do for _, d in v do nagranie(d[1], l) end end end
 do
 	local l = {}
-	for _, w in L do for _, v in ipairs(w) do for _, d in v do
-		if not WZ[d[1]] then
-			local s = Instance.new("Sound")
-			s.SoundId = "rbxassetid://" .. d[1] s.SoundGroup = grupa s.Name = tostring(d[1]) s.Parent = grupa
-			WZ[d[1]] = s
-			l[#l + 1] = s
-		end
-	end end end
+	for n in L do if not ZK[n] then nagrania(n, l) end end
 	task.spawn(function() Content:PreloadAsync(l) end)
 end
 -- ---------- długie nagrania: zmieniają głośność w trakcie ----------
@@ -169,6 +172,8 @@ local PET = { ognisko = { 9112780462, 1.3 }, bulgot = { 9120500646, 1.1 },
 	-- tło krain: świerszcze, żaby, owady, liście na wietrze
 	oboz = { 9112764823, .3 }, las1 = { 9112764823, .18 }, las2 = { 9112808846, .35 }, las3 = { 9112764040, .3 }, las4 = { 9114894498, .22 }, las5 = { 9116258071, .35 }, karawan = { 9114057104, .5 } }
 for n, q in GLO do if q.petla then PET[n] = q.petla end end
+for pre, s in Las.STREFA do for k, v in s.PETLE or {} do PET[k] = v end end -- odgłosy tła bazy
+function D.tlo(n) return PET[n] and n or n:match("^(%a%a%a%d)p%d$") or n end -- poziom krainy ma odgłosy swojej krainy
 D.PETLE = {} -- miejsca, które mają własne odgłosy tła
 for n in PET do if n ~= "ognisko" and n ~= "bulgot" then table.insert(D.PETLE, n) end end
 local function dlugi(id) local s = Instance.new("Sound") s.SoundId = "rbxassetid://" .. id s.SoundGroup = grupa s.Volume = 0 s.Parent = grupa return s end
@@ -222,7 +227,7 @@ local UTWORY = {
 	las4 = { { 9044410283, .2 }, { 1838926651, .18 } },
 	las5 = { { 9039961337, .22 }, { 1848132434, .18 } },
 }
-local LISTA = { l1strach = "l1strach", l2zolw = "l2zolw", l3hrabia = "l3hrabia", l4morel = "l4morel", l5krol = "l5krol", zaulek = "zaulek", trening = "trening", kanal1 = "kanaly", kanal2 = "kanaly", kanal3 = "kanaly", boss = "boss", krol = "krol", zlom1 = "zlom", zlom2 = "zlom", muzeum1 = "muzeum", muzeum2 = "muzeum", muzeum3 = "muzeum", proba = "trening",
+local LISTA = { l1strach = "l1strach", l2zolw = "l2zolw", l3hrabia = "l3hrabia", l4morel = "l4morel", l5krol = "l5krol", zaulek = "zaulek", trening = "trening", kanal1 = "kanaly", kanal2 = "kanaly", kanal3 = "kanaly", boss = "boss", krol = "krol", zlom1 = "zlom", zlom2 = "zlom", zlom3 = "zlom", muzeum1 = "muzeum", muzeum2 = "muzeum", muzeum3 = "muzeum", proba = "trening",
 	oboz = "oboz", las1 = "las1", las2 = "las2", las3 = "las3", las4 = "las4", las5 = "las5" }
 UTWORY.karawan, LISTA.karawan = { { 1842350616, .2 }, { 9042752056, .2 } }, "karawan"
 for n, q in GLO do
@@ -230,7 +235,40 @@ for n, q in GLO do
 	local b = Las.L[n].BOSS
 	if q.boss and b then UTWORY[b], LISTA[b] = q.boss, b end
 end
+-- dalsze strefy: baza i każda kraina mają swoje utwory, wszystkie z APM (sprawdzone, że się wczytują; wybrane po nazwach)
+for n, q in {
+	wioska = { { 1839906422, .2 }, { 140595275946952, .18 } }, -- Medieval Castle, Greensleeves
+	sre1 = { { 1845957835, .18 }, { 1840245022, .18 } }, sre2 = { { 1840488236, .2 }, { 1847140914, .18 } }, sre3 = { { 1840470739, .2 }, { 1836390491, .2 } }, sre4 = { { 1841429174, .18 }, { 1842476418, .18 } }, sre5 = { { 1848104292, .2 }, { 1847522745, .18 } },
+	ruiny = { { 1841350321, .2 }, { 1840482193, .2 } }, -- Sun God, Rain Forest
+	azt1 = { { 1837990357, .19 }, { 1840318865, .19 } }, azt2 = { { 1838199787, .2 }, { 1846427266, .2 } }, azt3 = { { 1846268032, .18 }, { 1844937047, .18 } }, azt4 = { { 1836031777, .19 }, { 77719566372748, .19 } }, azt5 = { { 1841350319, .2 }, { 1846386577, .2 } },
+	przystan = { { 1838618095, .22 }, { 1836354198, .2 } }, -- Dark Underworld, Surreal
+	pie1 = { { 1845126750, .19 }, { 1840777445, .2 } }, pie2 = { { 1837606975, .19 }, { 1840303695, .18 } }, pie3 = { { 1840808380, .2 }, { 1840844833, .2 } }, pie4 = { { 9046172743, .16 }, { 1837177862, .19 } }, pie5 = { { 1843640242, .2 }, { 1845315172, .2 } },
+} do UTWORY[n], LISTA[n] = q, n end
+-- walka: bossowie strefy bez własnego utworu mają po dwa na zmianę, a jej ostatni boss swoje
+local BOJ = {
+	las = { { 1845450058, .22 }, { 9048541013, .22 } }, pus = { { 1846265894, .24 }, { 1846059760, .24 } }, sre = { { 1836964211, .24 }, { 1840245022, .24 } }, azt = { { 1836343846, .24 }, { 1844937047, .24 } }, pie = { { 1838626034, .24 }, { 1848154247, .24 } },
+	sre5 = { 1845422947, .26 }, azt5 = { 1841303599, .26 }, pie5 = { 1838626031, .26 },
+}
+for i, n in Las.N do
+	local b, pre = Las.L[n].BOSS, n:sub(1, 3)
+	if b and not LISTA[b] and BOJ[pre] then local k = BOJ[n] and "b" .. n or `b{pre}{i % 2}` UTWORY[k], LISTA[b] = { BOJ[n] or BOJ[pre][i % 2 + 1] }, k end
+end
+-- poziom bez własnych utworów gra to, co jego kraina, a kraina bez nich to, co baza strefy; boss bez własnego utworu ma wspólny
+local Sf, WALKA = require(script.Parent.Strefy), { boss = true, krol = true }
+for z = 3, #Sf.L do local s, b = Las.STREFA[Sf.L[z].pre] or {}, Sf.L[z].baza if s.MUZYKA and not UTWORY[b] then UTWORY[b], LISTA[b] = s.MUZYKA, b end LISTA[b] = LISTA[b] or "oboz" end
+for _, n in Las.N do
+	LISTA[n] = LISTA[n] or LISTA[Sf.kraj(n)] or LISTA[Sf.baza(n)]
+	local b = Las.L[n].BOSS
+	if b then LISTA[b] = LISTA[b] or "boss" WALKA[LISTA[b]] = true end
+end
 D.UTWORY = UTWORY
+-- wejście do krainy: wczytuje jej nagrania i te, których używają głosy jej potworów i bossów. Reszta dociąga się przy pierwszym użyciu
+function D.wczytaj(n)
+	local l = {}
+	local function idz(t) for _, v in t do if type(v) == "table" then idz(v) elseif type(v) == "string" and ZK[v] then nagrania(v, l) end end end
+	for _, k in { n, Sf.kraj(n) or n } do local q = GLO[k] if q then for x in q.dzwieki or {} do nagrania(x, l) end idz(q.P or {}) idz(q.B or {}) end end
+	if #l > 0 then task.spawn(function() Content:PreloadAsync(l) end) end
+end
 local cicho = 0 -- do kiedy muzyka ma grać ciszej (os.clock), bo leci fanfara
 local muz = Instance.new("SoundGroup")
 muz.Name = "Muzyka" muz.Volume = 1 muz.Parent = SoundService
@@ -263,7 +301,7 @@ function D.muzyka()
 		local s = q.l[q.nr]
 		if v <= 0 then
 			if s.IsPlaying then s:Pause() end
-			if n ~= teraz then if teraz == "boss" or teraz == "krol" or teraz:match("^[lp]%d") then q.start = false end teraz = n v = 0 end
+			if n ~= teraz then if WALKA[teraz] then q.start = false end teraz = n v = 0 end
 			return
 		end
 		if not s.IsPlaying and s.IsLoaded then if q.start then s:Resume() else q.start = true s.TimePosition = 0 s:Play() end end
@@ -280,8 +318,8 @@ function D.graj(n, glosnosc, wysokosc, odstep)
 	local gra = {}
 	for _, v in ipairs(w) do
 		local d = v[g:NextInteger(1, #v)]
-		local wz = WZ[d[1]]
-		if wz.IsLoaded then
+		local wz = nagranie(d[1])
+		local function pusc()
 			local s = wz:Clone()
 			s.Volume = d[3] * (glosnosc or 1) s.PlaybackSpeed = d[4] * (wysokosc or 1) * g:NextNumber(.95, 1.05)
 			s.Parent = grupa
@@ -296,6 +334,7 @@ function D.graj(n, glosnosc, wysokosc, odstep)
 			end
 			task.delay(dl, function() ile -= 1 s:Destroy() end)
 		end
+		if wz.IsLoaded then pusc() elseif ZK[n] then task.delay(.3, function() if wz.IsLoaded then pusc() end end) end
 	end
 	return function()
 		if w.cisza then cicho = 0 end

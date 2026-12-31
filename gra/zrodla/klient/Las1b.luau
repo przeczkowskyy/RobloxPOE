@@ -1,6 +1,6 @@
 --!native
 --!optimize 2
--- Boss słonecznych łąk: HAYWIRE, strach na wróble, który miał straszyć ptaki, a przestraszył farmera. Skacze na jednym palu, kosi pole pokosami, woła wrony i bele siana, rozrzuca grabie i straszy każdego, kto się ruszy.
+-- Boss słonecznych łąk: HAYWIRE, strach na wróble, który miał straszyć ptaki, a przestraszył farmera. Skacze na jednym palu, kosi pole pokosami, woła wrony i bele siana, rozrzuca grabie, zamienia się miejscami z kukłami i straszy każdego, kto się ruszy.
 -- Tu jest jego wygląd, wejście na arenę, ataki i słomiane kukły, które stawia. Las1.luau dokłada to wszystko do krainy.
 local PAL = require(script.Parent.Paleta)
 local R = require(script.Parent.Rysik)
@@ -38,7 +38,8 @@ local function poza(an, f)
 	elseif an == "wbity" then P.z, P.no, P.pr = -4.4, f == 0 and 11 or 7, 12 P.lb, P.pb = f == 0 and 46 or 62, -40 P.gr, P.gt = f == 0 and -26 or 26, -4 P.kt = 26
 	elseif an == "wola" or an == "ryczy" then local q = ({ 0, 1, 0, -1 })[f + 1] P.lb, P.pb = 146 + q * 12, -146 + q * 12 P.gt = -3 P.gr = q * 10 P.pr = -7 P.z = abs(q) * 1.2 P.kt, P.ks = -4, 90
 	elseif an == "rzut" then P.tu = ({ 40, 76, 98, -60 })[f + 1] P.pr = ({ -4, -8, -10, 20 })[f + 1] P.pt, P.pb = 84, -10 P.kt, P.ks = 88, -90 P.lt, P.lb = 60, 40 P.gr = -P.tu * .7
-	elseif an == "mlynek" then P.tu, P.z, P.no = f * 90, 1 + f % 2 * .8, ({ 5, 0, -5, 0 })[f + 1] P.lb, P.pt, P.pb, P.lt = 90, 0, -90, 0 P.kr, P.kt, P.ks, P.kd = 90, 90, 0, 5
+	elseif an == "drga" then -- trzęsie się tak samo jak kukła, z którą zaraz się zamieni
+		local q = f == 0 and 1 or -1 P.no, P.z, P.pr = q * 9, .6, 4 P.lb, P.pb = 90 + q * 16, -90 + q * 16 P.lt, P.pt = 6, 6 P.gr, P.gt = q * 22, 20 P.kt, P.ks = q * 8, 90
 	elseif an == "oglusz" then P.no, P.pr, P.z = f == 0 and 7 or -5, 12, -1.4 P.lt, P.lb, P.pt, P.pb = 26, 22, 26, -22 P.gt, P.gr = 8, f == 0 and -24 or 24 P.kt = 40
 	elseif an == "spi" then P.lb, P.pb = 90, -90 P.lt, P.pt = 0, 0 P.gt, P.gr = 30, f == 1 and 14 or 0 end
 	P.gt -= 12
@@ -91,7 +92,6 @@ function Bo.strach(rot, an, f, fa, bez)
 			kosa(b:at(.36 - sin(B_) * .82, cos(B_) * sin(T) * .82, .76 - cos(B_) * cos(T) * .82, P.kr, 1, P.kt):at(0, 0, P.kd * .1, P.ks), fa == 3)
 		end
 	end
-	if an == "mlynek" then for i = 0, 9 do local a, r = i * .63 + f * 1.2, 6 + i % 4 * 2.2 o:at(cos(a) * r * .1, sin(a) * r * .1, .2 + i % 5 * .34, i * 40):m(0, 0, 0, 3.4, .7, .7, i % 2 == 0 and SJ or S) end end
 	return R.duszek(o, { prog = 1, hatch = true })
 end
 -- pokonany: koszula wiotczeje i zapada się w kupkę siana, na końcu przewraca się goły pal. f = 0..7, 8 = z kupki mruga jeszcze jedno oko; od f = 2 bez kapelusza (wzięły go wrony)
@@ -139,6 +139,28 @@ function Bo.kukla(rot, f)
 	for q = -1, 1, 2 do h:m(q * 2.5, .4, 6, 2.2, 1.8, 2.6, S) h:m(q * 2.5, .4, 8.4, 1.1, 1.4, .9, SJ) h:m(q * 1.9, -3.3, 2.2, puch and 2.6 or 2, .4, puch and 2.6 or 2, INK) h:m(q * 1.9, -3.5, 2.7, .9, .3, .9, puch and PAL.czerj or PAP) end
 	h:m(0, -3.3, .9, 2.6, .4, .6, INK) for i = -1, 1 do h:m(i, -3.5, .6, .4, .3, 1.2, INK) end
 	return R.duszek(o, { prog = .7 })
+end
+
+-- kukła wbita na pal: jego marna podróbka w płaszczu i kapeluszu. f: 0-1 wisi, 2-3 drga i świecą jej oczy, bo zaraz będzie tu prawdziwy
+function Bo.atrapa(rot, f)
+	local o, dr = R.model(rot, 2), f > 1
+	local q = f % 2 * 2 - 1
+	local S, SJ, K, J, JC = PAL.l1siano, PAL.l1zboze, PAL.niebc, PAL.l1jutowy, PAL.l1jutac
+	for i = 0, 4 do local a = i * 1.26 o:m(cos(a) * 2.6, sin(a) * 2.6, 0, 2.6, 2.6, 1 + i % 2 * .6, i % 2 == 0 and PAL.skoraj or S) end
+	local n = o:at(0, 0, 0, 0, 1, 0, dr and q * 11 or q * 2)
+	n:m(0, 0, 0, 1.6, 1.6, 9, PAL.pien) n:m(0, 0, 11.4, 15, 1.3, 1.3, PAL.skrzynia)
+	n:m(0, 0, 6, 6, 4.6, 2, S) for i = -1, 1 do n:m(i * 2, -2, 4.8 - i % 2, 1.6, .8, 2.4, i == 0 and PAL.mapa or K) end n:m(0, 0, 7.6, 6.2, 4.8, 5, K) n:m(0, 0, 8.2, 6.5, 5.1, .9, PAL.skoraj) n:m(1.8, -2.5, 9.8, 1.8, .4, 1.8, PAL.czerc)
+	for e = -1, 1, 2 do n:m(e * 4.8, 0, 10.6, 4.4, 2.6, 2.6, K) n:m(e * 7.4, 0, 10.8, 1.6, 2, 2, S) for i = -1, 1 do n:m(e * 8.8, i * .8, 11.2 + (dr and i * q * .5 or 0), 1.8, .5, .6, SJ) end end
+	n:m(0, 0, 12.4, 4.6, 4.2, 1, PAL.czerc)
+	local h = n:at(0, -.04, 1.32, dr and q * 16 or 0, 1, dr and -4 or 14, dr and -q * 8 or 5)
+	h:m(0, 0, 0, 5.8, 5, 4.8, J) h:m(.5, -2.5, .2, .4, .3, 4.2, JC)
+	for e = -1, 1, 2 do
+		if dr then h:m(e * 1.5, -2.6, 1.9, 1.9, .4, 1.9, INK) h:m(e * 1.5, -2.9, 2.2, 1.3, .3, 1.3, PAL.blyskj) else h:m(e * 1.5, -2.6, 2.2, 1.5, .4, .5, INK) h:m(e * 1.5, -2.6, 1.8, .5, .4, 1.3, INK) end
+		h:m(e * 2.1, .4, 4.6, 1.9, 1.5, 2.2, J)
+	end
+	h:m(0, -2.6, .8, 3, .4, .5, INK) for i = -1, 1 do h:m(i, -2.8, .5, .4, .3, 1.1, INK) end
+	local k = h:at(0, .04, .5, 0, 1, 6, -8) k:m(0, 0, 0, 9.6, 7.4, .7, JC) k:m(0, 0, 0, 7.6, 9.2, .7, JC) k:m(0, .8, .7, 4.8, 4.4, 2.2, JC) k:m(0, .8, .7, 5, 4.6, .8, PAL.czerc) k:m(.8, 1.4, 2.8, 3, 2.8, 1.6, JC)
+	return R.duszek(o, { prog = .85, hatch = true })
 end
 
 -- ---------- obrazki tego, co lata ----------
@@ -195,13 +217,14 @@ end
 
 -- ---------- liczby ----------
 Bo.T = {
-	l1strach = { n = "HAYWIRE", hp = 90000, bije = 2.7, exp = 130, zl = { 210, 280 }, r = 1.7, wys = 6, pas = 8.4, prog = 32, hoj = 6, od = 30, odr = .01, panc = 25, zyw = 15, boss = true, kol = { PAL.l1siano, PAL.l1zboze, PAL.niebc, PAL.l1jutowy } },
+	l1strach = { n = "HAYWIRE", hp = 90000, bije = 1.9, exp = 130, zl = { 210, 280 }, r = 1.7, wys = 6, pas = 8.4, prog = 32, hoj = 6, od = 30, odr = .01, panc = 25, zyw = 15, boss = true, kol = { PAL.l1siano, PAL.l1zboze, PAL.niebc, PAL.l1jutowy } },
 	l1kukla = { n = "STRAW DOLLY", hp = 34, exp = 5, zl = { 1, 3 }, r = .7, wys = 1.8, pas = 2.5, prog = 5, hoj = 0, od = 22, go = 40, re = .2, kol = { PAL.l1siano, PAL.l1zboze, PAL.czerc } },
 }
-Bo.STANY = { "l1kosa", "l1kosb", "l1kosc", "l1kosd", "l1wisi", "l1patrzy", "l1grabie", "l1skok", "l1wbity", "l1wola", "l1bele", "l1rzut", "l1czeka", "l1mlynek", "l1drut", "l1puchnie" }
+Bo.STANY = { "l1kosa", "l1kosb", "l1kosc", "l1kosd", "l1wisi", "l1patrzy", "l1grabie", "l1skok", "l1wbity", "l1wola", "l1bele", "l1rzut", "l1czeka", "l1zamien", "l1zciecie", "l1drut", "l1puchnie", "l1atrapa", "l1drga" }
 -- pokosy: ile trwa każdy zamach w kolejnych fazach; rytm się łamie, więc nie da się turlać na pamięć
 local PRZ = { { .66, .6 }, { .58, .44, .86 }, { .52, .4, .4, .82 } }
 local PO = { .26, .32, .36 } -- przerwa po cięciu
+local ZAM = { { 2, .75, .54, 3 }, { 3, .62, .47, 3 }, { 4, .5, .41, 4 } } -- zamiana: ile razy, jak długo drga kukła, po ilu sekundach od zamiany tnie, ile kukieł
 local function zamach(w) local l = PRZ[w.fazaB or 1] return l[min(w.nrk or 1, #l)] end
 
 -- ---------- ruch ----------
@@ -228,7 +251,7 @@ function Bo.start(N)
 	-- pokos: doskakuje na palu i kosi jak trawę, raz z jednej, raz z drugiej strony; bezpiecznie jest tam, skąd kosa wyszła
 	local function ciecie(w, dx, dy, d, fa)
 		w.bum = true
-		w.rot = G.kat(dx, dy)
+		w.rot = G.cel(w, dx, dy)
 		local k, q = min(3.4, max(0, d - 3)), w.stan == "l1kosa" and -1 or 1
 		w.x0, w.y0 = w.x, w.y w.cx, w.cy = dojdzie(w.x, w.y, w2(w.x, w.y, w.rot, k))
 		local a = w.rot + q * 46
@@ -288,7 +311,8 @@ function Bo.start(N)
 		if (w.cGr or 0) <= 0 then daj("l1grabie", 3) end
 		daj("l1wola", 1)
 		if d >= 7.5 then daj("l1wola", 1) end
-		if fa > 1 then daj("l1bele", 2) daj("l1mlynek", 2) end
+		if fa > 1 then daj("l1bele", 2) end
+		daj("l1zamien", fa > 1 and 3 or 2)
 		if fa > 2 and (w.drut or 0) <= 0 then daj("l1drut", 4) end
 		return l[g:NextInteger(1, #l)]
 	end
@@ -302,10 +326,10 @@ function Bo.start(N)
 	-- opóźniony cios z góry: trzyma kosę nad głową raz krócej, raz dłużej
 	function ATAK.l1kosc(w, dt, dx, dy, d, fa)
 		if not w.bum then
-			obrot(w, G.kat(dx, dy), 240 * dt)
+			obrot(w, G.cel(w, dx, dy), 240 * dt)
 			if d > 4.5 then gonKota(w, dx, dy, 3.4, dt) end
 			if w.t > (w.trz or 1) - .5 then
-				w.bum = true w.rot = G.kat(dx, dy) G.dzwiek("wezel", .8, .6)
+				w.bum = true w.rot = G.cel(w, dx, dy) G.dzwiek("wezel", .8, .6)
 				Be.pas(w.x, w.y, w.rot, 9, 1.5, .5, sila(w, 42, 50), w, function(X, Y)
 					G.dzwiek("wielkie", 1, .9) G.wstrzas(7)
 					for r = 2, 9 do local x, y = w2(X, Y, w.rot, r) sypnij(x, y, .8, 3, ZIEMIA, 7) end
@@ -320,12 +344,12 @@ function Bo.start(N)
 	-- raz, dwa, trzy, strach patrzy: zwisa jak zwykły strach na wróble (można go bić), a gdy zerwie głowę, wrony lecą na każdego, kto się rusza; cięcie w miejscu to nie ruch
 	function ATAK.l1wisi(w, dt, dx, dy, d, fa)
 		if not w.bum then w.bum = true if not w.ileS then w.ileS, w.cPat = fa, 22 end w.zw = w.ileS == fa and los(1.1, 1.6) or los(.55, 1.35) G.dzwiek("szmata", .8, .5) end
-		if w.t > w.zw - .3 then obrot(w, G.kat(dx, dy), 700 * dt) end
+		if w.t > w.zw - .3 then obrot(w, G.cel(w, dx, dy), 700 * dt) end
 		if w.t > w.zw then w.bum = nil nowyStan(w, "l1patrzy") end
 	end
 	function ATAK.l1patrzy(w, dt, dx, dy, d, fa)
 		if not w.bum then
-			w.bum, w.wid = true, false w.rot = G.kat(dx, dy) G.dzwiek("wezel", 1, .5) G.dzwiek("pisk", .8, .4) G.wstrzas(2)
+			w.bum, w.wid = true, false w.rot = G.cel(w, dx, dy) G.dzwiek("wezel", 1, .5) G.dzwiek("pisk", .8, .4) G.wstrzas(2)
 			Be.stozek(w.x, w.y, w.rot, 62, 19, .95, 0, w, nil, { od = 1.4, kolor = cO })
 		end
 		if w.t > .3 and w.t < .95 and not w.wid and d < 19.5 and abs((G.kat(dx, dy) - w.rot + 180) % 360 - 180) < 62 and (kot.anim == "zryw" or kot.anim ~= "tnie" and (kot.vx or 0) ^ 2 + (kot.vy or 0) ^ 2 > 9) then
@@ -342,7 +366,7 @@ function Bo.start(N)
 	end
 	-- rozrzuca po polu grabie; kto nadepnie, dostaje trzonkiem w nos
 	function ATAK.l1grabie(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 260 * dt)
+		obrot(w, G.cel(w, dx, dy), 260 * dt)
 		if w.t > .42 and not w.bum then
 			w.bum = true w.cGr = 16 w.gr = w.gr or {} G.dzwiek("rzut", 1, .7) G.dzwiek("drewno", .7, 1.2)
 			local n, a0 = 2 + fa, los(0, 360)
@@ -359,11 +383,11 @@ function Bo.start(N)
 	end
 	-- skok o tyczce: ląduje na zaznaczonym kole i wbija się palem w ziemię
 	function ATAK.l1skok(w, dt, dx, dy, d, fa)
-		if w.t < .3 then w.rot = G.kat(dx, dy) if not w.ileS then w.ileS = 1 G.dzwiek("drewno", .9, .6) end return end
+		if w.t < .3 then w.rot = G.cel(w, dx, dy) if not w.ileS then w.ileS = 1 G.dzwiek("drewno", .9, .6) end return end
 		if not w.bum then
 			w.bum = true w.x0, w.y0 = w.x, w.y
-			local X, Y = kot.x + kot.vx * .25, kot.y + kot.vy * .25
-			w.cx, w.cy = dojdzie(w.x, w.y, X, Y) w.rot = G.kat(dx, dy)
+			local X, Y = kot.x + G.zx(w, .5), kot.y + G.zy(w, .5)
+			w.cx, w.cy = dojdzie(w.x, w.y, X, Y) w.rot = G.cel(w, dx, dy)
 			Be.strefa(w.cx, w.cy, 3.3, .87, sila(w, 42, 50), w, function(x, y)
 				sypnij(x, y, 2.6, 28, ZIEMIA, 9) G.wstrzas(8) G.dzwiek("wielkie") G.dzwiek("drewno", 1, .5)
 				-- z ziemi wyskakuje płot: na krzyż, a w trzeciej fazie jeszcze raz na ukos
@@ -380,7 +404,7 @@ function Bo.start(N)
 	end
 	-- woła wrony: lecą jedna za drugą i skręcają za kotkiem
 	function ATAK.l1wola(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 160 * dt)
+		obrot(w, G.cel(w, dx, dy), 160 * dt)
 		w.ileS = w.ileS or 0
 		local ile = 2 + fa
 		if w.ileS < ile and w.t > .55 + w.ileS * .34 then
@@ -394,15 +418,15 @@ function Bo.start(N)
 		if w.t > .55 + ile * .34 + .15 then w.ileS = nil odpocznij(w, fa) end
 	end
 	function ATAK.l1bele(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 160 * dt)
+		obrot(w, G.cel(w, dx, dy), 160 * dt)
 		w.ileS = w.ileS or 0
 		if w.ileS < fa and w.t > .3 + w.ileS * 1.45 then w.st4 = w.ileS == 0 and g:NextInteger(0, 3) or ((w.st4 or 0) + 1) % 4 w.ileS += 1 bele(w, w.st4) G.dzwiek("grzeb", .9, .6) G.wstrzas(2) end
 		if w.t > .3 + fa * 1.45 + .1 then w.ileS = nil odpocznij(w, fa) end
 	end
 	-- rzuca kosą jak bumerangiem; dopóki nie wróci, stoi z pustymi rękami
 	function ATAK.l1rzut(w, dt, dx, dy, d, fa)
-		if w.t < .3 then obrot(w, G.kat(dx, dy), 500 * dt)
-		elseif not w.bum then w.bum = true w.rot = G.kat(dx + kot.vx * .3, dy + kot.vy * .3) Be.pas(w.x, w.y, w.rot, brzeg(w.x, w.y, G.kier(w.rot), select(2, G.kier(w.rot)), 16), 1.3, .45, 0, w, nil, { od = 1.5 }) end
+		if w.t < .3 then obrot(w, G.cel(w, dx, dy), 500 * dt)
+		elseif not w.bum then w.bum = true w.rot = G.kat(dx + G.zx(w, .5), dy + G.zy(w, .5)) Be.pas(w.x, w.y, w.rot, brzeg(w.x, w.y, G.kier(w.rot), select(2, G.kier(w.rot)), 16), 1.3, .45, 0, w, nil, { od = 1.5 }) end
 		if w.t > .75 then
 			local u, v = G.kier(w.rot)
 			local p = { typ = "l1kosa", x = w.x + u * 2, y = w.y + v * 2, z = .8, vx = u * 15, vy = v * 15, t = 0, dl = 2.5, r = 1.6, wraca = true, goni = fa > 1 and 45 or nil, przez = true, dmg = sila(w, 28, 34), kto = w }
@@ -411,7 +435,7 @@ function Bo.start(N)
 		end
 	end
 	function ATAK.l1czeka(w, dt, dx, dy, d, fa)
-		obrot(w, G.kat(dx, dy), 160 * dt)
+		obrot(w, G.cel(w, dx, dy), 160 * dt)
 		if fa > 2 and not w.bum and w.t > .5 then w.bum = true for q = -1, 1, 2 do local x, y = w2(w.x, w.y, w.rot + q * 80, 2.6) local u, v = G.kier(w.rot + q * 60) table.insert(poc, { typ = "l1wrona", x = x, y = y, z = 2, vx = u * 8.4, vy = v * 8.4, t = 0, dl = 3.4, r = 1, goni = 140, przez = true, dmg = sila(w, 18, 23), kto = w }) end G.dzwiek("pisk", .7, .45) end
 		if not w.kosa or w.kosa.t >= w.kosa.dl or w.t > 3 then 
 			w.kosa, w.bez = nil, nil G.dzwiek("bron", .9, .8)
@@ -419,13 +443,49 @@ function Bo.start(N)
 			if fa > 2 and not w.drugi then w.drugi = true w.bum = nil nowyStan(w, "l1rzut") else w.drugi = nil odpocznij(w, fa, .45) end
 		end
 	end
-	-- młynek: wciąga kotka jak wiatrak, a potem kręci mu się w głowie
-	function ATAK.l1mlynek(w, dt, dx, dy, d, fa)
-		if not w.bum then w.bum = true w.ileS = 0 G.dzwiek("chaos", .8, .5) Be.ciag(w.x, w.y, 17, 5.2 + fa * .4, 3.5, w) end
-		w.rot -= dt * 90
-		if w.ileS < 5 and w.t > .4 + w.ileS * .6 then w.ileS += 1 Be.strefa(w.x, w.y, 4.6, .6, sila(w, 27, 32), w, function(X, Y) sypnij(X, Y, 4, 14, SLOMA, 6) G.dzwiek("zryw", .7, .5) G.wstrzas(1.5) end) end
-		if g:NextNumber() < dt * 26 then local a = los(0, 360) local x, y = w2(w.x, w.y, a, los(5, 12)) sypnij(x, y, .4, 1, SLOMA, 4) end
-		if w.t > 3.6 then w.ileS, w.bum = nil, nil nowyStan(w, "oglusz") w.odd = 2.5 G.dzwiek("wezel", .7, .5) end
+	-- zamiana: wbija dookoła kotka kukły na palach i zamienia się z nimi miejscami. Kukła, z którą się zamieni, drga i świecą jej oczy, a on tnie od razu tam, gdzie się pojawił
+	local function atrapy(w) local l = {} for _, v in G.wrogowie do if v.pan == w and v.hp > 0 and (v.stan == "l1atrapa" or v.stan == "l1drga") then table.insert(l, v) end end return l end
+	function ATAK.l1zamien(w, dt, dx, dy, d, fa)
+		local q = ZAM[fa]
+		if not w.ileS then
+			w.ileS, w.wyb, w.ostA, w.odZ = q[1], nil, nil, .65
+			G.dzwiek("drewno", 1, .7) G.dzwiek("g_sloma", 1, .7)
+			-- kukły, które już chodzą po polu, stają na palach tam, gdzie są
+			local n = 0 for _, v in G.wrogowie do if v.typ == "l1kukla" and v.pan == w and v.hp > 0 and v.stan ~= "l1puchnie" then n += 1 nowyStan(v, "l1atrapa") end end
+			local a0 = los(0, 360)
+			for i = n + 1, q[4] do local v = przywolaj(w, 1, "l1kukla") if v then v.x, v.y = dojdzie(kot.x, kot.y, w2(kot.x, kot.y, a0 + i * 360 / q[4], 6.6)) nowyStan(v, "l1atrapa") v.rot = G.kat(kot.x - v.x, kot.y - v.y) sypnij(v.x, v.y, 1.2, 14, ZIEMIA, 7) end end
+		end
+		local v = w.wyb
+		if not v then
+			if w.t < w.odZ then return end
+			local l = atrapy(w)
+			-- wszystkie kukły rozbite: nie ma się z kim zamienić i kręci mu się w głowie
+			if #l == 0 then w.ileS = nil nowyStan(w, "oglusz") w.odd = 2.8 G.dzwiek("wezel", .8, .5) return end
+			if #l > 1 then local i = table.find(l, w.ostA) if i then table.remove(l, i) end end
+			v = l[g:NextInteger(1, #l)] w.wyb, w.odZ = v, w.t + q[2]
+			nowyStan(v, "l1drga") Be.strefa(v.x, v.y, 2.2, q[2], 0, w) G.dzwiek("g_sloma", 1, 1.5) G.dzwiek("drewno", .8, 1.5)
+		elseif w.t > w.odZ then
+			w.wyb = nil w.ileS -= 1
+			if v.hp <= 0 then w.odZ = w.t + .3 if w.ileS <= 0 then w.ileS = nil nowyStan(w, "oglusz") w.odd = 2.2 end return end -- ktoś zdążył ją rozbić
+			sypnij(w.x, w.y, 1.2, 14, SLOMA, 7) sypnij(v.x, v.y, 1.4, 20, SLOMA, 8) G.dzwiek("g_pop", 1, .7) G.dzwiek("zryw", .9, .6)
+			local x, y = w.x, w.y w.x, w.y = v.x, v.y v.x, v.y = x, y w.ostA = v
+			nowyStan(v, "l1atrapa") w.bum = nil nowyStan(w, "l1zciecie")
+		end
+	end
+	function ATAK.l1zciecie(w, dt, dx, dy, d, fa)
+		local za = ZAM[fa][3]
+		if not w.bum then
+			w.bum = true w.rot = G.cel(w, dx, dy)
+			local a = w.rot - 24
+			Be.stozek(w.x, w.y, a, 66, 7, za, sila(w, 32, 38), w, function(X, Y)
+				G.dzwiek("rzmiecz", 1, .75) G.dzwiek("zryw", .7, .7) G.wstrzas(2.5)
+				for i = -3, 3 do local x, y = w2(X, Y, a + i * 20, 5.2) sypnij(x, y, .6, 3, SLOMA, 6) end
+			end)
+		end
+		if w.t > za + .3 then
+			w.bum = nil
+			if w.ileS and w.ileS > 0 then w.odZ = .1 nowyStan(w, "l1zamien") else w.ileS = nil nowyStan(w, "oglusz") w.odd = 1.8 end
+		end
 	end
 	-- elektryczne druty dzielą arenę na trzy części
 	function ATAK.l1drut(w, dt, dx, dy, d, fa)
@@ -466,7 +526,7 @@ function Bo.start(N)
 		if f then f(w, dt, dx, dy, d, fa) return end
 		if not gon then return true end
 		w.odp = max(0, (w.odp or .6) - dt)
-		obrot(w, G.kat(dx, dy), 230 * dt)
+		obrot(w, G.cel(w, dx, dy), 230 * dt)
 		if w.odp <= 0 then local n = wybierz(w, d, fa) w.ost, w.bum, w.ileS, w.nrk = n, nil, nil, 1 nowyStan(w, n) return end
 		if d > 3.8 then
 			w.stan = "idzie" gonKota(w, dx, dy, 5 + fa * .5, dt)
@@ -478,8 +538,13 @@ function Bo.start(N)
 		w.t += dt
 		if w.stan == "l1puchnie" then
 			if w.t > .95 then if G.znikl then G.znikl(w) end w.hp = 0 w.umar = true w.t = 0 end
+		elseif w.stan == "l1atrapa" or w.stan == "l1drga" then
+			-- wbita na pal: stoi, dopóki strach się zamienia, potem się rozsypuje
+			local p = w.pan
+			w.kx, w.ky = 0, 0
+			if not p or p.hp <= 0 or p.stan ~= "l1zamien" and p.stan ~= "l1zciecie" then sypnij(w.x, w.y, 1, 16, SLOMA, 6) G.dzwiek("g_sloma", .5, 1.2) if G.znikl then G.znikl(w) end w.hp = 0 w.umar = true w.t = 0 end
 		elseif gon then
-			obrot(w, G.kat(dx, dy), 420 * dt)
+			obrot(w, G.cel(w, dx, dy), 420 * dt)
 			if d < 2.2 then
 				nowyStan(w, "l1puchnie") G.dzwiek("wezel", .6, 1.5)
 				Be.strefa(w.x, w.y, 2.8, .85, sila(w, 13, 17), w, function(X, Y) sypnij(X, Y, 2, 20, SLOMA, 8) G.dzwiek("karton", .9, .8) G.wstrzas(2) Be.kaluza(X, Y, 2.6, 4.5, { dmg = 2, ef = "lep", kolor = cS }) end, nil, "lep") return
@@ -493,6 +558,7 @@ end
 function Bo.rysuj(w, duszek, czas, r)
 	local st, t = w.stan, w.t
 	if w.typ == "l1kukla" then
+		if st == "l1atrapa" or st == "l1drga" then local f = st == "l1drga" and 2 + floor(t * 18) % 2 or floor(czas * 2 + w.faza) % 2 r -= r % 2 return duszek(`l1atrapa{r}{f}`, Bo.atrapa, r * 22.5, f) end
 		local f = st == "idzie" and 4 + floor(w.faza) % 8 or st == "l1puchnie" and 12 + floor(t * (6 + t * 12)) % 2 or floor(czas * 4 + w.faza) % 4
 		return duszek(`l1kukla{r}{f}`, Bo.kukla, r * 22.5, f)
 	end
@@ -513,7 +579,8 @@ function Bo.rysuj(w, duszek, czas, r)
 	elseif st == "ryczy" or st == "l1wola" or st == "l1bele" or st == "l1drut" then an, f = "wola", floor(czas * 8) % 4
 	elseif st == "l1rzut" then an, f = "rzut", min(2, floor(t / .25))
 	elseif st == "l1czeka" and t < .3 then an, f = "rzut", 3
-	elseif st == "l1mlynek" then an, f = "mlynek", floor(t * (t < .5 and 8 or 18)) % 4
+	elseif st == "l1zamien" then an, f = "drga", floor(t * 18) % 2
+	elseif st == "l1zciecie" then an, f = "kosa", ciach(ZAM[fa][3])
 	elseif st == "oglusz" then an, f = "oglusz", floor(t * 5) % 2 end
 	return duszek(`l1strach{an}{r}{f}{fa}{w.bez and 1 or 0}`, Bo.strach, r * 22.5, an, f, fa, w.bez)
 end

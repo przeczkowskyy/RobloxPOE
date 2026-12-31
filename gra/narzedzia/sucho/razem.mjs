@@ -23,7 +23,7 @@ function Q.dla(nr,Ra) Q.gr[nr]=Ra Ra.scisle=true
 function Q.krok(dt) Q.t+=dt Q.sek=(Q.sek or 0)+dt if Q.sek>1 then Q.sek=0 Q.S.pilnuj() end
  while #Q.kol>0 and Q.kol[1][1]<=Q.t do local e=table.remove(Q.kol,1) local Ra=Q.gr[e[2]] if Ra then if e[3]==1 then Ra.przyszlo(e[4][1],e[4][2],e[4][3],e[4][4]) else Ra.klatka(e[4][1],e[4][2]) end end end end
 return Q`
-const GRA="return {X=X,krok=_krok,kot=kot,wrogowie=wrogowie,S=S,O=O,WS=WS,Ka=Ka,Be=Be,Mi=Mi,Ra=Ra,Po=Po,kl=kl,arkusz=arkusz,gotowe=gotowe,przenies=przenies,trybProbny=trybProbny,bestia=bestia,zran=zran,boli=boli,ekran=ekran,smierc=smierc,GLOSY=GLOSY,szyb=function(v) _szyb=v end}"
+const GRA="return {X=X,krok=_krok,kot=kot,wrogowie=wrogowie,S=S,O=O,WS=WS,Ka=Ka,Be=Be,Mi=Mi,Ra=Ra,Po=Po,kl=kl,arkusz=arkusz,gotowe=gotowe,przenies=przenies,trybProbny=trybProbny,bestia=bestia,zran=zran,boli=boli,ekran=ekran,smierc=smierc,GLOSY=GLOSY,szyb=function(v) _szyb=v end,joy=function(v) joyv=v end}"
 z("local X=... local GLOSY={}","local X,_S,_nr=... local GLOSY={} require(X.Razem).siec=_S.dla(_nr,require(X.Razem))")
 z("fs.readFileSync(sc,'utf8').replace(/\\r\\n/g,'\\n')+",`${JSON.stringify(GRA)}+`)
 z("const w=S.one(skompiluj(kod,'init.client.luau')(RT,G,X))",`const SI=S.one(skompiluj(${JSON.stringify(SIEC)},'siec.luau')(RT,G,POK));const f=skompiluj(kod,'init.client.luau');const A=S.one(f(RT,G,X,SI,1)),B=S.one(f(RT,G,X2,SI,2));G.A=A;G.B=B;G.SIEC=SI;const w=S.one(skompiluj(fs.readFileSync(sc,'utf8').replace(/\\r\\n/g,'\\n'),path.basename(sc))(RT,G))`)

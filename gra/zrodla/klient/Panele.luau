@@ -8,7 +8,7 @@ local Um = require(script.Parent.Umiejetnosci)
 local Zn, M = require(script.Parent.Znaki), require(script.Parent.Modele)
 local St = require(script.Parent.Stany)
 local Ks, Sk = require(script.Parent.Ksiegi), require(script.Parent.Sklep)
-local Pk = require(script.Parent.Pokaz)
+local Pk, Pr = require(script.Parent.Pokaz), require(script.Parent.Premie)
 local OKN = { skryt = require(script.Parent.Skrytka), targ = require(script.Parent.Targ), osci = require(script.Parent.Osci), mapa = require(script.Parent.Mapa), quest = require(script.Parent.Questy), ust = require(script.Parent.Ustawienia), teren = require(script.Parent.Teren) } -- okna z własnych modułów: skrytka, sklepy, mapa krain, zadania
 local floor, max, min, abs, ceil, sin = math.floor, math.max, math.min, math.abs, math.ceil, math.sin
 local Pa = {}
@@ -17,7 +17,7 @@ local INK, PAP = R.INK, R.PAP
 local KREM, KROP, PUSTE, PUSK, SYL = c(PAL.krem), c(PAL.kropka), c(PAL.slot), c(PAL.slotc), c(PAL.sylw)
 local cTXT, cSZ, cZIE, cCZE, cNIE, cZOL = INK, c(PAL.szary), c(PAL.zielc), c(PAL.czerc), c(PAL.niebc), c(PAL.zloto)
 local X = nil -- co daje gra: kot, dzwiek, upusc, napisz, dotyk
-local PAN = { ekw = { a = 0, tab = "rz", str = 1, byla = { rz = 1, ["in"] = 1 } }, postac = { a = 0 }, drzewo = { a = 0, ox = 0, oy = 0, zo = 1 }, um = { a = 0, tab = "miecz" }, tom = { a = 0, tab = "miecz" }, skryt = { a = 0 }, targ = { a = 0 }, osci = { a = 0 }, ust = { a = 0 }, mapa = { a = 0 }, teren = { a = 0 }, quest = { a = 0 } }
+local PAN = { ekw = { a = 0, tab = "rz", str = 1, byla = { rz = 1, ["in"] = 1 } }, postac = { a = 0, otwG = {} }, drzewo = { a = 0, ox = 0, oy = 0, zo = 1 }, um = { a = 0, tab = "miecz" }, tom = { a = 0, tab = "miecz" }, skryt = { a = 0 }, targ = { a = 0 }, osci = { a = 0 }, ust = { a = 0 }, mapa = { a = 0 }, teren = { a = 0 }, quest = { a = 0 } }
 local KOL = { "postac", "ekw", "um", "drzewo" }
 local NRI = { ekw = 1, postac = 2, drzewo = 3, um = 4 }
 local kx, ky = -1, -1
@@ -29,6 +29,8 @@ local S, KR = 48, 51 -- miejsce na przedmiot i krok siatki
 
 function Pa.otwarte(n) return PAN[n].otw == true end
 function Pa.cokolwiek() for _, p in PAN do if p.otw then return true end end return false end
+-- otwarte drzewko zakrywa cały ekran: świata pod nim nie trzeba rysować
+function Pa.pelne() local p = PAN.drzewo return p.otw == true and p.a >= 1 end
 -- czy w tym prostokącie ekranu stoi jakieś okno
 function Pa.zaslania(x, y, w, h) for _, p in PAN do if p.a > 0 and p.x and x < p.x + p.w and p.x < x + w and y < p.y + p.h and p.y < y + h then return true end end return false end
 Pa.zajety, Pa.odsun, Pa.wDrodze = Ks.zajety, Ks.odsun, Ks.wDrodze -- kotek czyta tom; o ile pikseli kamera robi wtedy miejsce na księgę
@@ -43,12 +45,32 @@ local NAZW = { helm = "Helmet", zbroja = "Chestplate", spodnie = "Pants", buty =
 -- drugie miejsce na broń zależy od pierwszego: do łuku kołczan, do kostura kula albo księga; w = wzór pustego miejsca
 local DRUGA = { luk = { n = "Quiver", w = "kolczan" }, rozdzka = { n = "Focus or shield", w = "fokus" } }
 local WZOR = { bron1 = "miecz", bron2 = "tarczad", pier1 = "pierr", pier2 = "pierr", helm = "helms", amulet = "amur", rece = "reces", zbroja = "zbrojas", spodnie = "spodnies", buty = "butys" }
-local STAT = { "hp", "os", "mp", "atk", "czar", "elem", "tempo", "kryt", "krytm", "armor", "eres", "nakl", "blok", "unik", "szyb", "hpr", "mpr", "luck", "krad", "kolc", "umd", "odn", "podp", "roz", "por", "zl", "prz", "prza" }
 local uklad = ""
 -- przybliżenia mapy drzewka: promień małego heksu w pikselach
 local ZOOM = { 20, 14, 9, 6 }
-local ROZ = { m = .9, w = 1.2, r = 1.2, d = 1.7, t = 1.95, k = 2 }
-local MAX_, MAY = 41, 46 -- zasięg mapy od środka, w promieniach małego heksu
+local ROZ = { m = .9, w = 1.2, r = 1.5, d = 1.7, t = 1.95, k = 2 }
+local MAX_, MAY = Po.ZAS[1] + 5, Po.ZAS[2] + 6 -- zasięg mapy od środka, w promieniach małego heksu
+-- grupy statystyk: przycisk na dole mapy zostawia w pełnych barwach tylko heksy, które je dają
+local FIL = {
+	{ n = "ATTACK", ik = "atk", s = { "atk", "tempo", "prza" } }, { n = "MAGIC", ik = "czar", s = { "czar", "umd", "prz" } }, { n = "CRIT", ik = "kryt", s = { "kryt", "krytm" } },
+	{ n = "SPEED", ik = "szyb", s = { "szyb", "tempo", "odn" } }, { n = "HEALTH", ik = "hp", s = { "hp", "hpr", "krad" } }, { n = "DEFENSE", ik = "armor", s = { "armor", "os", "res", "blok", "unik", "kolc" } },
+	{ n = "MANA", ik = "mp", s = { "mp", "mpr", "odn" } }, { n = "ELEMENTS", ik = "el", s = { "el", "ogien", "zimno", "blysk", "nogien", "nzimno", "nblysk", "podp", "roz", "por", "rogien", "rzimno", "rblysk" } }, { n = "LUCK", ik = "luck", s = { "luck", "zl" } }, { n = "ATTRIBUTES", ik = "str", s = { "str", "dex", "int", "cel" } },
+}
+for _, q in FIL do q.ma = {} for _, k in q.s do q.ma[k] = true end end
+local PLYTY = {} -- ścieżki heksów: nazwa, barwa i kółka, z których składa się płytka pod ścieżką (x, y, promień); i = duży heks na końcu, pod = nazwa pod nim (1) albo nad nim (-1)
+for i, e in Po.WEZ do
+	local g = e.gal
+	if g.czl and i == g.czl[#g.czl] then
+		local k = {}
+		for j, h in g.czl do
+			local a = Po.WEZ[h]
+			local ro = ROZ[a.typ] + (h == i and .75 or .6)
+			if j > 1 then local b = Po.WEZ[g.czl[j - 1]] for q = 1, 2 do table.insert(k, { b.x + (a.x - b.x) * q / 3, b.y + (a.y - b.y) * q / 3, 1.35 }) end end
+			table.insert(k, { a.x, a.y, ro })
+		end
+		table.insert(PLYTY, { x = e.x, y = e.y, n = g.n, c = g.c, i = i, czl = g.czl, k = k, pod = g.pod, ro = ROZ[e.typ] + .75, mala = g.mala, mis = e.rz ~= nil })
+	end
+end
 local function ukladDrzewa(p)
 	local r = ZOOM[p.zo]
 	p.r, p.wz, p.klucz = r, {}, nil
@@ -59,7 +81,7 @@ local gora = 0
 local function rozloz(g)
 	local wyb = PAN.ekw.wyb
 	local dod = table.concat(Po.S.ch, " ")
-	local k = `{O.FW} {O.FH} {g} {PAN.ekw.tab} {PAN.ekw.str} {wyb and wyb.nr} {wyb and wyb.str} {dod} {Po.otw.rz}{Po.otw["in"]} {Ks.klucz()} {OKN.skryt.klucz()} {OKN.targ.klucz()} {OKN.osci.klucz()} {OKN.mapa.klucz()} {OKN.ust.klucz()} {OKN.teren.klucz()}`
+	local k = `{O.FW} {O.FH} {g} {PAN.ekw.tab} {PAN.ekw.str} {wyb and wyb.nr} {wyb and wyb.str} {dod} {Po.otw.rz}{Po.otw["in"]} {Ks.klucz()} {OKN.skryt.klucz()} {OKN.targ.klucz()} {OKN.osci.klucz()} {OKN.mapa.klucz()} {OKN.ust.klucz()} {OKN.teren.klucz()} {Po.klasa} {Pa.nauka} {table.concat(PAN.postac.otwG, ",")} {PAN.drzewo.suma}`
 	if k == uklad then return end
 	uklad = k gora = g
 	-- ekwipunek: na wysokim ekranie jedno pod drugim, na telefonie obok siebie
@@ -100,25 +122,69 @@ local function rozloz(g)
 	end
 	-- postać: pod sercami, a gdy brak miejsca, obok nich
 	p = PAN.postac
-	-- pełna lista statystyk w dwóch kolumnach, na telefonie w trzech
-	-- moce chaosu dochodzą na końcu listy, gdy gracz jakąś ma
-	local ST_ = table.clone(STAT) for _, q in Po.S.ch do table.insert(ST_, q) end
-	local kol = 129 + ceil(#ST_ / 2) * 17 > O.FH - g - 8 and 3 or 2
-	local kw = min(246, (O.FW - 22) // kol)
-	local wk = ceil(#ST_ / kol)
-	p.w, p.h = 14 + kol * kw, 129 + wk * 17
+	-- trzy cechy, a pod nimi grupy: kliknięta rozwija listę w dwóch kolumnach (na telefonie w trzech); gdy brakuje miejsca, zwija się ta otwarta najdawniej
+	local niski = O.FH < 480
+	local kol = niski and 3 or 2
+	local kw = min(niski and 214 or 246, (O.FW - 22) // kol)
+	local gh, gy0 = niski and 21 or 25, niski and 154 or 162
+	local ile = {}
+	for i, q in Pr.GRS do local l = table.clone(q.s) for _, k in q.ch or {} do if table.find(Po.S.ch, k) then table.insert(l, k) end end ile[i] = l end
+	local function wys() local h = gy0 + #Pr.GRS * gh + 7 for _, i in p.otwG do h += ceil(#ile[i] / kol) * 17 + 4 end return h end
+	-- miejsce okna liczy się dla najdłuższej z grup, więc przy rozwijaniu okno stoi, gdzie stało
+	local naj = 0 for _, l in ile do naj = max(naj, ceil(#l / kol)) end
+	naj = gy0 + #Pr.GRS * gh + 7 + naj * 17 + 4
+	p.w = 14 + kol * kw
 	p.x, p.y = 8, g + O.serceH + O.flH + 8
-	if p.y + p.h > O.FH - 4 then p.x, p.y = min(3 * O.serceW + 28, O.FW - p.w - 4), max(4, min(g, O.FH - p.h - 4)) end
+	if p.y + naj > O.FH - 4 then p.x, p.y = min(3 * O.serceW + 28, O.FW - p.w - 4), max(4, min(g, O.FH - naj - 4)) end
+	while #p.otwG > 1 and p.y + wys() > O.FH - 4 do table.remove(p.otwG, 1) end
+	p.h = wys()
 	p.st = { { typ = "x", x = p.w - 27, y = 5, w = 21, h = 21 } }
-	for i, s in ST_ do table.insert(p.st, { typ = "stat", id = s, nr = (i - 1) % wk, x = 8 + (i - 1) // wk * kw, y = 121 + (i - 1) % wk * 17, w = kw - 2, h = 17 }) end
+	local cw = (p.w - 16) // 3
+	for i, k_ in Rz.CECHY do table.insert(p.st, { typ = "stat", cecha = true, id = k_, x = 8 + (i - 1) * cw, y = 118, w = cw - (i < 3 and 4 or 0), h = niski and 32 or 38 }) end
+	local y = gy0
+	for i, l in ile do
+		table.insert(p.st, { typ = "grupa", id = i, x = 8, y = y, w = p.w - 16, h = gh - 3, otw = table.find(p.otwG, i) ~= nil }) y += gh
+		if table.find(p.otwG, i) then
+			local wk = ceil(#l / kol)
+			for j, s in l do table.insert(p.st, { typ = "stat", id = s, nr = (j - 1) % wk, x = 8 + (j - 1) // wk * kw, y = y + (j - 1) % wk * 17, w = kw - 2, h = 17 }) end
+			y += wk * 17 + 4
+		end
+	end
 	Ks.rozloz(g)
-	-- drzewko: mapa na cały ekran, pod przyciskami Robloxa; przesuwa się ją i przybliża
+	-- drzewko: mapa na cały ekran, a pasek z punktami obok przycisków Robloxa; przesuwa się ją i przybliża.
+	-- Okno zakrywa wszystko, więc gra nie rysuje wtedy świata (Pa.pelne)
 	p = PAN.drzewo
-	p.x, p.y = 6, max(4, g - 6)
-	p.w, p.h = O.FW - 12, O.FH - p.y - 5
-	p.vx, p.vy, p.vw, p.vh = 10, 32, p.w - 20, p.h - 42
-	p.st = { { typ = "x", x = p.w - 27, y = 5, w = 21, h = 21 }, { typ = "cofnij", x = p.w - 92, y = 40, w = 72, h = 24 } }
-	for i = 1, 2 do table.insert(p.st, { typ = "zoom", id = i == 1 and -1 or 1, x = p.vx + p.vw - 74 + (i - 1) * 33, y = p.vy + p.vh - 32, w = 30, h = 26 }) end
+	p.x, p.y, p.w, p.h = 0, 0, O.FW, O.FH
+	local hh = max(36, g - 2)
+	local pas = hh > 52 and 0 or hh -- na telefonie nie ma paska: mapa sięga samej góry, a przyciski leżą na niej
+	p.vx, p.vy, p.vw, p.vh, p.hh = 0, pas, O.FW, O.FH - pas, hh
+	local T = X.gorny()
+	p.lewa, p.prawa, p.eh = ceil(T.Min.X / O.sk) + 6, min(O.FW, floor(T.Max.X / O.sk)) - 6, hh > 52 and 40 or 26
+	local ey = (hh - 4 - p.eh) // 2 + 1
+	p.st = { { typ = "x", x = p.prawa - p.eh, y = ey, w = p.eh, h = p.eh }, { typ = "cofnij", x = p.prawa - p.eh - 90, y = ey, w = 80, h = p.eh } }
+	local zh = X.dotyk and 36 or 26
+	local bw_ = O.dlN("BONUSES", 2) + 14
+	p.przy = { x = p.prawa - p.eh - 98 - bw_, y = ey, w = bw_, h = p.eh } -- otwiera listę wszystkich premii i wad
+	for i = 1, 2 do table.insert(p.st, { typ = "zoom", id = i == 1 and -1 or 1, x = O.FW - 2 * (zh + 10) - 4 + (i - 1) * (zh + 8), y = O.FH - zh - 10, w = zh + 4, h = zh }) end
+	-- filtry: pełne przyciski, a gdy brakuje miejsca, same znaki
+	if Po.klasa and not Pa.nauka then
+		local sz = 0 for _, q in FIL do sz += O.dlN(q.n, 1) + 32 end
+		local same = sz > O.FW - 2 * (zh + 10) - 24
+		local x = 8
+		for i, q in FIL do local w = same and zh + 6 or O.dlN(q.n, 1) + 28 table.insert(p.st, { typ = "filtr", id = i, x = x, y = O.FH - zh - 10, w = w, h = zh, same = same }) x += w + 4 end
+	else p.fil = nil end
+	if Po.klasa and not Pa.nauka then
+		p.przy.typ = "suma" table.insert(p.st, p.przy)
+		if p.suma then
+			-- na szerokim ekranie lista stoi z prawej, na telefonie zajmuje prawą połowę; jest pierwsza, żeby mysz nie trafiała w heksy pod nią
+			local w = min(396, O.FW - 12)
+			local y = max(p.hh + 2, 6)
+			p.lista = { typ = "lista", x = O.FW - w - 6, y = y, w = w, h = O.FH - y - zh - 18 }
+			table.insert(p.st, 1, p.lista) table.insert(p.st, 1, { typ = "sumax", x = p.lista.x + w - 27, y = y + 5, w = 21, h = 21 })
+		end
+	else p.suma = nil end
+	p.gora = {} for _, s in p.st do if s.typ == "x" then p.gora[1] = s elseif s.typ == "cofnij" then p.gora[2] = s elseif s.typ == "zoom" then p.gora[3] = s end end
+	if not p.zo0 then p.zo0 = true if O.FH < 480 then p.zo = 2 end end -- na telefonie od razu widać więcej
 	ukladDrzewa(p)
 	p.cx, p.cy = p.cx or 0, p.cy or 0
 	for n, m in OKN do m.rozloz(PAN[n], g, PAN.ekw) for _, s in PAN[n].st do s.okno = n end end
@@ -235,13 +301,24 @@ function Pa.wskaz(co, it)
 		s = znajdz("tom", it)
 	elseif it and p.wz[it] then
 		local x, y = naMapie(p, p.wz[it])
-		return math.clamp(x, p.x + 30, p.x + p.w - 30), math.clamp(y - p.wz[it].ro + 2, p.y + 70, p.y + p.h - 30), false
+		return math.clamp(x, p.x + 30, p.x + p.w - 30), math.clamp(y + p.wz[it].ro + 4, p.y + 70, p.y + p.h - 50), true -- od dołu, żeby nie zasłaniać nazwy nad heksem
 	end
 	if s then return przy(p, s) end
 	return nil
 end
 -- mapa drzewka staje tak, żeby wskazany heks był na środku
-function Pa.naHeks(i) local p = PAN.drzewo if p.wz and p.wz[i] then p.cx, p.cy = p.wz[i].hx, p.wz[i].hy end end
+function Pa.naHeks(i)
+	local p = PAN.drzewo
+	if not (p.wz and p.wz[i]) then return end
+	p.cx, p.cy = p.wz[i].hx, p.wz[i].hy
+	if Po.klasa or not Po.WEZ[i].kl then return end
+	-- wybór klasy: na środku stoją wszystkie trzy naraz, trochę niżej, bo u góry jest napis
+	local x, g, d, n = 0, 1e9, -1e9, 0
+	for j, w in p.wz do if Po.WEZ[j].kl then x += w.hx n += 1 g, d = min(g, w.hy), max(d, w.hy) end end
+	p.cx, p.cy = x / n, (g + d) / 2 - ((p.vh or 400) > 330 and 27 or -12)
+end
+-- telefon: w drzewku otwarta jest karta heksa (podpowiedź z lekcji ustępuje jej miejsca)
+function Pa.kartaHeksa() return X.dotyk and wybrany ~= nil and wybrany.typ == "wez" and PAN.drzewo.otw end
 function Pa.zamknij(n) if PAN[n].otw then Pa.przelacz(n) end end
 function Pa.zamknijWszystko() Ks.menu(nil) for _, p in PAN do p.otw = false p.zEkw = nil end ciag, wybrany, wlocz, nawij, PAN.ekw.wyb = nil, nil, nil, nil, nil end
 -- zmiana zakładki albo strony; bez numeru wraca strona, na której zakładka była ostatnio
@@ -323,6 +400,7 @@ local function pod(x, y)
 		local p = PAN[n]
 		if p.otw and x >= p.x and x < p.x + p.w and y >= p.y and y < p.y + p.h then
 			local X_, Y_ = x - p.x, y - p.y
+			if n == "drzewo" and p.wybor then local s = Pr.podWyb(p, x, y) if s then return n, s end end
 			for _, s in p.st do
 				if X_ >= s.x and X_ < s.x + s.w and Y_ >= s.y and Y_ < s.y + s.h then return n, s end
 			end
@@ -456,9 +534,16 @@ function Pa.wcisk(x, y, prawy)
 	if not n then wybrany = nil return false end
 	if not s then wybrany = nil return true end
 	if s.typ ~= "wez" and s.typ ~= "mapa" then PAN.drzewo.pewny = nil end
+	if s.typ == "wybt" then return true end
+	if s.typ == "wybc" then
+		if not prawy then Po.wybierzCe(PAN.drzewo.wybor.l, s.id) PAN.drzewo.wybor = nil wybrany = nil X.dzwiek("wezel") end
+		return true
+	end
+	PAN.drzewo.wybor = nil -- kliknięcie obok zostawia to, co jest
 	if s.typ == "menu" or s.typ == "x" then if not prawy then Pa.przelacz(s.typ == "x" and n or s.id) end
 	elseif s.typ == "cofnij" then if Po.cofnij() > 0 then X.dzwiek("zamknij") end
 	elseif s.typ == "zoom" then if not prawy then przybliz(PAN.drzewo.zo + s.id, 0, 0) end
+	elseif s.typ == "filtr" then if not prawy then PAN.drzewo.fil = PAN.drzewo.fil ~= s.id and s.id or nil wybrany = nil X.dzwiek("klik") end
 	elseif s.typ == "wez" or s.typ == "mapa" then
 		if not prawy then ciag = { s = s, x = x, y = y, ruch = false, mapa = true, ox = PAN.drzewo.ox, oy = PAN.drzewo.oy } end
 	elseif s.typ == "zakl" then if not prawy then strona(nil, s.id) end
@@ -480,6 +565,19 @@ function Pa.wcisk(x, y, prawy)
 		elseif prawy then if s.typ == "slot" then Um.wyjmij(id) X.dzwiek("wez") end
 		else ciag = { s = s, it = { um = id, id = "u_" .. id }, x = x, y = y, ruch = false, stoi = s.typ == "sk" and (not Um.zna[id] or Um.L[id].pas ~= nil) } end
 	elseif s.typ == "stat" then wybrany = s
+	elseif s.typ == "grupa" then
+		if not prawy then
+			local l, i = PAN.postac.otwG, nil
+			i = table.find(l, s.id)
+			if i then table.remove(l, i) else table.insert(l, s.id) end
+			wybrany = nil X.dzwiek("klik")
+		end
+	elseif s.typ == "suma" or s.typ == "sumax" then if not prawy then -- mapa odsuwa się w lewo, żeby lista jej nie zasłaniała
+		local d = PAN.drzewo
+		d.suma = not d.suma or nil d.sy = 0 wybrany = nil X.dzwiek("klik")
+		if O.FW > 900 then d.cx = d.ox + (d.suma and 200 or -200) d.cy = d.oy end
+	end
+	elseif s.typ == "lista" then wybrany = nil if not prawy then ciag = { s = s, x = x, y = y, lista = PAN.drzewo.sy or 0, stoi = true } end
 	elseif s.typ == "mik" then if X.dotyk and not (wybrany and wybrany.typ == "mik" and wybrany.id == s.id) then wybrany = s else X.pij(s.id) end
 	elseif rzecz(s) then
 		if prawy and PAN.skryt.otw and (s.typ == "st" or PAN.skryt.waski) then wybrany = nil OKN.skryt.przenies(s) elseif prawy then szybko(s) else ciag = { s = s, it = rzecz(s), x = x, y = y, ruch = false } end
@@ -488,6 +586,7 @@ function Pa.wcisk(x, y, prawy)
 end
 -- kółko myszy nad ekwipunkiem przewija strony
 function Pa.kolko(x, y, d)
+	do local n, s = pod(x, y) if n == "drzewo" and s and (s.typ == "lista" or s.typ == "sumax") then PAN.drzewo.sy = (PAN.drzewo.sy or 0) + d * 51 return true end end
 	if pod(x, y) == "drzewo" then
 		local p = PAN.drzewo
 		przybliz(p.zo + d, x - (p.x + p.vx + p.vw // 2), y - (p.y + p.vy + p.vh // 2))
@@ -504,6 +603,7 @@ function Pa.pusc(x, y)
 	local q = ciag
 	if not q then return end
 	ciag = nil
+	if q.lista then return end
 	if q.mapa then
 		if q.ruch then return end
 		local p = PAN.drzewo
@@ -512,8 +612,14 @@ function Pa.pusc(x, y)
 		if X.dotyk and not (wybrany and wybrany.id == q.s.id and wybrany.typ == "wez") then wybrany = q.s X.dzwiek("klik")
 		elseif e.kl and not Po.klasa and p.pewny ~= q.s.id then p.pewny = q.s.id X.dzwiek("klik") -- klasa: potrzebne drugie potwierdzenie
 		else
+			if Po.kup[q.s.id] and e.wyb then p.wybor, p.pewny, wybrany = { i = q.s.id, l = { q.s.id } }, nil, nil X.dzwiek("klik") return end -- kupiony heks z cechą: zmiana wyboru
 			local l = Po.kupuj(q.s.id)
 			p.pewny = nil
+			if l and not Pa.nauka then
+				-- nowe heksy z cechą: pytanie, którą dać. Gdy cel drogi sam jej nie ma, pyta tylko za pierwszym razem
+				local n = {} for _, i in l do if Po.WEZ[i].wyb then table.insert(n, i) end end
+				if #n > 0 and (e.wyb or not Po.ceO) then p.wybor = { i = q.s.id, l = n } wybrany = nil end
+			end
 			if not l then X.dzwiek("nie") return end
 			X.dzwiek("wezel")
 			p.blysk = { l = l, w = 0, dl = e.kl and 2.2 or .5 + #l * .07, kl = e.kl }
@@ -585,6 +691,7 @@ local TEC = {} -- farby tęczowej włóczki
 for i, k in Rz.TECZA do TEC[i] = R.farba(k) end
 local function ramka(w, h, t, kol, bezX)
 	local tecza = kol == "tecza"
+	t = O.J.t(t)
 	local t1, t2 = t:match("^(.-)\n(.+)$") -- drugi wiersz tytułu: wersja broni
 	local g = t2 and 14 or 0
 	local f = R.farba(tecza and PAL.zloto or kol)
@@ -654,13 +761,14 @@ end
 function tekstK(t, x, y, k)
 	if type(k) ~= "table" then O.tekst(t, x, y, k) return end
 	local i = 0
-	for sl in t:gmatch("%S+") do i += 1 O.tekst(sl, x, y, k[(i - 1) % 3 + 1]) x += O.szer(sl .. " ") + 2 end
+	t = O.J.t(t)
+	for sl in t:gmatch("%S+") do O.J.got(sl) i += 1 O.tekst(sl, x, y, k[(i - 1) % 3 + 1]) x += O.szer(sl .. " ") + 2 end
 end
 -- wiersze: { tekst, kolor, dopisek z prawej, jego kolor, z = znak statystyki }, { oczka = n }, "-" (kreska) albo "-NAPIS" (kreska z podpisem)
 -- ile = pokaż tylko tyle pierwszych wierszy (karta od razu ma pełną wysokość), bl = ostatni z nich właśnie wskoczył; trzeci wynik to liczba wszystkich wierszy
 local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek, ile, bl)
 	local w = max(176, O.szer(lewy) + O.szer(prawy_ or "") + 40)
-	for l in tyt:gmatch("[^\n]+") do w = max(w, #l * 13 + 26) end
+	w = max(w, O.szTyt(tyt))
 	for _, q in w_ do if type(q) ~= "string" then w = max(w, q.oczka and 200 + (q.it.tecz and 16 or 0) + (q.it.chaos and 16 or 0) or O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.byla and O.szer(q.byla) + 22 or 0) + (q.z and 45 or 28)) end end
 	local g = tyt:find("\n") and 14 or 0 -- tytuł na dwa wiersze przesuwa resztę niżej
 	local h = 56 + g
@@ -695,8 +803,9 @@ local function karta(nr, klucz, x, y, tyt, kol, lewy, prawy_, w_, dopisek, ile, 
 			end
 		end
 		if dopisek then
-			O.owal(w - 12 - #dopisek * 7 - 8, h - 19, #dopisek * 7 + 12, 14, 3, INK)
-			O.napisSr(dopisek, w - 10 - (#dopisek * 7 + 4) // 2, h - 12, PAP, 1)
+			local dl = O.dlN(dopisek, 1)
+			O.owal(w - 20 - dl, h - 19, dl + 12, 14, 3, INK)
+			O.napisSr(dopisek, w - 12 - dl // 2, h - 12, PAP, 1)
 		end
 	end)
 	return w, h, ost, x, y
@@ -772,6 +881,13 @@ local function opisRzeczy(it, zalozone, porown, uwaga)
 	else table.insert(w, { oczka = #it.bon, it = it }) end
 	local za = it.lv ~= nil and it.lv > Po.lvl -- kotek ma za niski poziom
 	if it.lv and it.lv > 1 then table.insert(w, { "REQUIRES LEVEL " .. it.lv, za and cCZE or cSZ, z = za and "zamek" or nil }) end
+	local czyn = nil for s, q in Po.eq do if q == it then czyn = s end end
+	for _, q in Rz.wymaga(it) do
+		local bc = (czyn and Po.nieczynne[czyn] or not czyn) and Po.cechyDla(it)[q[1]] < q[2]
+		za = za or bc and not czyn
+		table.insert(w, { `REQUIRES {q[2]} {Rz.CNAZ[q[1]]}`, bc and cCZE or cSZ, bc and `you have {Po.cechyDla(it)[q[1]]}` or nil, cCZE, z = q[1] })
+	end
+	if czyn and Po.nieczynne[czyn] then table.insert(w, { d.typ and "Too hard to use: hits for half" or "Too hard to use: gives nothing", cCZE }) end
 	if porown then return w end
 	if uwaga then table.insert(w, "-") table.insert(w, uwaga) return w end
 	local trz = Rz.potrzeba(it)
@@ -795,11 +911,11 @@ local function opisRzeczy(it, zalozone, porown, uwaga)
 	return w
 end
 local function kartaRzeczy(nr, it, zal, x, y, porown, uwaga, ile, bl)
-	return karta(nr, `r{it.nr}{zal}{porown}{it.wer}{it.ile}{uwaga and uwaga[1]}{PAN.skryt.otw}{Po.lvl}`, x, y, Rz.nazwa(it, true), Rz.JAK[it.jak].pas, it.d.rodz, it.ile and "x" .. it.ile or Rz.JAK[it.jak].n, opisRzeczy(it, zal, porown, uwaga), porown and "EQUIPPED" or nil, ile, bl)
+	return karta(nr, `r{it.nr}{zal}{porown}{it.wer}{it.ile}{uwaga and uwaga[1]}{PAN.skryt.otw}{Po.lvl}{#Rz.wymaga(it) > 0 and Po.wersja}`, x, y, Rz.nazwa(it, true), Rz.JAK[it.jak].pas, it.d.rodz, it.ile and "x" .. it.ile or Rz.JAK[it.jak].n, opisRzeczy(it, zal, porown, uwaga), porown and "EQUIPPED" or nil, ile, bl)
 end
 local function szerRzeczy(it, uwaga)
 	local w = max(176, O.szer(it.d.rodz) + O.szer(it.ile and "x99" or Rz.JAK[it.jak].n) + 40)
-	for l in Rz.nazwa(it, true):gmatch("[^\n]+") do w = max(w, #l * 13 + 26) end
+	w = max(w, O.szTyt(Rz.nazwa(it, true)))
 	for _, q in opisRzeczy(it, false, false, uwaga) do if type(q) ~= "string" and not q.oczka then w = max(w, O.szer(q[1]) + (q[3] and O.szer(q[3]) + 16 or 0) + (q.z and 45 or 28)) end end
 	return w
 end
@@ -820,6 +936,8 @@ local function miejsce(s, it)
 	if it.tecz then O.znak("tecza", s.x + 3, s.y + 3) end
 	if it.chaos then O.znak(Rz.pieczec(it) and "zamek" or "chaos", s.x + s.w - 16, s.y + 3) end
 	if (it.lv or 1) > Po.lvl then O.napisSr("LV " .. it.lv, s.x + 4, s.y + s.h - 9, c(PAL.czerj), 1, true) end -- jeszcze nie do założenia
+	local bc = (it.lv or 1) <= Po.lvl and it.wym and Po.brak(it)
+	if bc then O.znak(bc[1], s.x + 2, s.y + s.h - 15) O.napisSr(tostring(bc[2]), s.x + 17, s.y + s.h - 9, c(PAL.czerj), 1, true) end -- brakuje cechy
 	if it.ile then O.napisSr(tostring(it.ile), s.x + s.w - (it.ile > 99 and 20 or it.ile > 9 and 15 or 10), s.y + s.h - 11, PAP, 2) end
 end
 -- karta z ceną następnej strony; s = miejsce przycisku "kup"
@@ -925,6 +1043,8 @@ local function wartosc(k)
 	local s = Po.S
 	if k == "hp" then return `{ceil(X.kot.hp)} / {zao(s.mhp)}`, "Health"
 	elseif k == "mp" then return `{floor(X.kot.mp)} / {zao(s.mmp)}`, "Mana"
+	elseif Rz.CNAZ[k] then return tostring(s[k]), Rz.NAZ[k]:sub(2)
+	elseif k == "cel" then return s.typ == "rozdzka" and "always" or s.cel .. "%", "Accuracy"
 	elseif k == "atk" then return `{zao(s.amin)}-{zao(s.amax)}`, "Attack Damage"
 	elseif k == "czar" then return `{zao(s.cmin)}-{zao(s.cmax)}`, "Spell Damage"
 	elseif k == "os" then return `{floor(X.kot.os)} / {zao(s.mos)}`, "Energy Shield"
@@ -949,7 +1069,7 @@ local function wartosc(k)
 	else return s.mpr .. " / sec", "Mana Regen" end
 end
 local ZYWK = { { "ogien", PAL.sogien }, { "zimno", PAL.szimno }, { "blysk", PAL.sblysk } }
-local KOLS = { krwaw = PAL.czer, kryc = PAL.skryc, slam = PAL.sslam, wybt = PAL.swybt, umd = PAL.sumd, odn = PAL.sodn, podp = PAL.ogien, roz = PAL.zimnoc, por = PAL.blyskc, zl = PAL.zlotoc, prz = PAL.sprz, prza = PAL.sprza, nakl = PAL.snakl, chaos = PAL.chaosc, wyb = PAL.chaosc, krad = PAL.chaosc, kolc = PAL.chaosc, cud = PAL.chaosc, os = PAL.oslona, elem = PAL.ogien, eres = PAL.zimno, unik = PAL.ziel, luck = PAL.zlotoc, hp = PAL.czer, atk = PAL.czer, hpr = PAL.czer, kryt = PAL.ziel, krytm = PAL.ziel, tempo = PAL.ziel, szyb = PAL.ziel, mp = PAL.nieb, czar = PAL.nieb, armor = PAL.nieb, blok = PAL.nieb, mpr = PAL.nieb }
+local KOLS = { str = PAL.sstr, dex = PAL.sdex, int = PAL.sint, cel = PAL.zlotoc, krwaw = PAL.czer, kryc = PAL.skryc, slam = PAL.sslam, wybt = PAL.swybt, umd = PAL.sumd, odn = PAL.sodn, podp = PAL.ogien, roz = PAL.zimnoc, por = PAL.blyskc, zl = PAL.zlotoc, prz = PAL.sprz, prza = PAL.sprza, nakl = PAL.snakl, chaos = PAL.chaosc, wyb = PAL.chaosc, krad = PAL.chaosc, kolc = PAL.chaosc, cud = PAL.chaosc, os = PAL.oslona, elem = PAL.ogien, eres = PAL.zimno, unik = PAL.ziel, luck = PAL.zlotoc, hp = PAL.czer, atk = PAL.czer, hpr = PAL.czer, kryt = PAL.ziel, krytm = PAL.ziel, tempo = PAL.ziel, szyb = PAL.ziel, mp = PAL.nieb, czar = PAL.nieb, armor = PAL.nieb, blok = PAL.nieb, mpr = PAL.nieb }
 local KROT = { elem = { "Elem. Damage", "Elem. Dmg" }, eres = { "Elem. Resistance", "Elem. Res." }, nakl = { "Buildup" }, atk = { "Attack Dmg" }, tempo = { "Atk. Speed" }, szyb = { "Move Speed" }, odn = { "Cooldowns" }, podp = { "Burning Dmg" }, roz = { "Shatter Dmg" }, prz = { "Elem. Pen." }, prza = { "Armor Pen." }, os = { "Shield" } }
 local function zyw3(k, i) local z = ZYWK[i][1] return tostring(k == "nakl" and 100 + Po.S.nak[z] or k == "elem" and floor(Po.S.el[z] + Po.S.wz[z] + .5) or Po.S.res[z]) end
 local function rysPostac(p)
@@ -961,9 +1081,25 @@ local function rysPostac(p)
 	O.tekst(`EXP {floor(kt.exp)} / {X.potrzeba()}`, 106, 61, cTXT)
 	O.tekst(`Gold {kt.zl}`, 106, 78, cTXT)
 	O.tekst(`Skill points {Po.punkty}`, 106, 95, Po.punkty > 0 and cZIE or cTXT)
-	O.tekst(X.dotyk and "Tap a stat to see what it does" or "Point at a stat to see what it does", p.w - 14, 95, cSZ, 2)
+	O.tekst(X.dotyk and "Tap a group to open it" or "Click a group to open it", p.w - 14, 95, cSZ, 2)
 	for _, s in p.st do
-		if s.typ == "stat" then
+		if s.cecha then
+			-- kafelek cechy: ikona, liczba i nazwa
+			local f = R.farba(KOLS[s.id])
+			O.owal(s.x, s.y, s.w, s.h, 5, INK) O.owal(s.x + 2, s.y + 2, s.w - 4, s.h - 4, 3, function(_, b) return b < 2 and f[1] or b > s.h - 8 and f[4] or f[2] end)
+			O.ikonaSr(Rz.znak(s.id), s.x + 19, s.y + s.h // 2)
+			O.napisSr(tostring(Po.S[s.id]), s.x + 36, s.y + s.h // 2 - (s.h > 34 and 5 or 4), PAP, 2, true)
+			O.napisSr(Rz.CNAZ[s.id], s.x + 36, s.y + s.h // 2 + (s.h > 34 and 9 or 8), PAP, 1, true)
+		elseif s.typ == "grupa" then
+			local q = Pr.GRS[s.id]
+			O.owal(s.x, s.y, s.w, s.h, 5, INK) O.owal(s.x + 1, s.y + 1, s.w - 2, s.h - 2, 3, s.otw and c(PAL.oknod) or c(PAL.latarnia))
+			local sr = s.y + s.h // 2
+			for i = 0, 4 do if s.otw then O.pkt(s.x + 8 + i, sr - 2 + i, 9 - 2 * i, 1, PAP) else O.pkt(s.x + 10 + i, sr - 4 + i, 1, 9 - 2 * i, PAP) end end
+			O.znak(q.ik, s.x + 23, sr - 6)
+			O.napisSr(q.n, s.x + 42, sr, PAP, 2, true)
+			-- zwinięta grupa mówi najważniejsze jednym zdaniem
+			if not s.otw then O.tekst(Pr.skrot(s.id), s.x + s.w - 9, sr - 7, c(PAL.krem), 2) end
+		elseif s.typ == "stat" then
 			local k, y = s.id, s.y
 			if s.nr % 2 == 0 then O.pkt(s.x, y, s.w, 17, KROP) end
 			O.znak(k == "elem" and "el" or k == "eres" and "res" or k, s.x + 3, y + 2)
@@ -988,6 +1124,7 @@ local function rysPostac(p)
 	end
 end
 local OPIS = {
+	str = "Makes your cat tough", dex = "Makes your paws precise", int = "Makes your cat wise", cel = "How often sword and bow attacks hit",
 	hp = "Damage you can take", os = "Takes hits before your health", mp = "Used by skills and rolling", atk = "Damage of swords and bows", czar = "Damage of staffs and wands", krwaw = "Hits open wounds that bleed for 4 s", kryc = "Added to crits when you hold a staff", slam = "Damage around the place you hit", wybt = "Damage around the enemy you hit",
 	nakl = "How fast hits stack effects",
 	prz = "Ignores this much of enemy resistance", prza = "Ignores this much of enemy armor",
@@ -996,7 +1133,7 @@ local OPIS = {
 	elem = "Extra damage of every hit", eres = "Lowers elemental damage taken", unik = "Chance that a hit misses you", luck = "Better items drop more often", kryt = "Chance for a strong hit", krytm = "Damage of a strong hit",
 	tempo = "How fast you attack", armor = "Lowers damage taken", blok = "Damage stopped by the shield", szyb = "How fast you run", hpr = "Health healed over time", mpr = "Mana gained over time",
 }
-local BAZA = { hp = { 100, 10 }, mp = { 60, 4 }, kryt = { 10 }, krytm = { 200 }, tempo = { 100 }, szyb = { 100 }, mpr = { 4 }, atk = { nil, 8 }, czar = { nil, 8 }, unik = { 5 } }
+local BAZA = { str = { Po.CEB }, dex = { Po.CEB }, int = { Po.CEB }, cel = { Po.CELB }, hp = { 90, 10 }, mp = { 50, 4 }, kryt = { 10 }, krytm = { 200 }, tempo = { 100 }, szyb = { 100 }, mpr = { 4 }, atk = { nil, 8 }, czar = { nil, 8 }, unik = { 5 } }
 local function kartaStat(k, x, y)
 	local _, n = wartosc(k)
 	if k == "nakl" then
@@ -1023,6 +1160,8 @@ local function kartaStat(k, x, y)
 	local w, b, z = { "-" }, BAZA[k] or {}, Po.zr[k]
 	local pr = Rz.NAZ[k]:sub(1, 1) == "%" and "%" or ""
 	if b[1] then table.insert(w, { `Base  {b[1]}{pr}`, cTXT }) end
+	if k == "hp" then table.insert(w, { `Strength  +{Po.S.str}`, kolStat("str"), z = "str" }) elseif k == "mp" then table.insert(w, { `Intelligence  +{Po.S.int}`, kolStat("int"), z = "int" }) elseif k == "cel" then table.insert(w, { `Dexterity  +{Po.S.dex}%`, kolStat("dex"), z = "dex" })
+	elseif k == "kryt" and Po.S.nadcel > 0 then table.insert(w, { `Accuracy above 100%  +{Po.S.nadcel}%`, kolStat("cel"), z = "cel" }) end
 	if k == "czar" then local q = Po.eq.bron1 q = q and Rz.sila(q, "cdmg") table.insert(w, { q and `Staff  {q[1]}-{q[2]}` or "No staff  6-9", cTXT }) end
 	if k == "os" then table.insert(w, { "Comes from armor and the skill tree", cSZ }) table.insert(w, { "Returns after 3 s without a hit", cSZ }) end
 	if k == "atk" then local q = Po.eq.bron1 and Rz.sila(Po.eq.bron1, "dmg") table.insert(w, { q and `Weapon  {q[1]}-{q[2]}` or "Bare paws  4-6", cTXT }) end
@@ -1031,10 +1170,13 @@ local function kartaStat(k, x, y)
 	local plus = Po.zr[k .. "p"] -- pierścienie i kołczany z "+3 Attack Damage"
 	if plus and plus.rzeczy ~= 0 then table.insert(w, { `Items  +{plus.od}-{plus.do_} damage`, cZIE }) end
 	if z.rzeczy ~= 0 then table.insert(w, { `Items  {z.rzeczy > 0 and "+" or ""}{z.rzeczy}{pr}`, z.rzeczy > 0 and cZIE or cCZE }) end
-	if z.drzewo ~= 0 then table.insert(w, { `Skills  +{z.drzewo}{pr}`, cNIE }) end
+	if z.drzewo ~= 0 then table.insert(w, { `Skills  {z.drzewo > 0 and "+" or ""}{z.drzewo}{pr}`, z.drzewo > 0 and cNIE or cCZE }) end
 	-- przykład na liczbach: sama nazwa nic nie mówi komuś, kto gra pierwszy raz
 	local prz = k == "unik" and `Now: about {floor(Po.S.unik / 10 + .5)} of 10 hits miss you` or k == "kryt" and `Now: about {floor(Po.S.kryt / 10 + .5)} of 10 hits are strong` or nil
 	if prz then table.insert(w, { prz, cSZ }) end
+	for _, q in Pr.KLU do if q[2] == k and Po.S.spec[q[1]] then local n_ = Pr.MOCE[q[1]].d.n table.insert(w, { `{n_:sub(1, 1)}{n_:sub(2):lower()}  {q[3]}`, q[4] and cCZE or cZIE }) end end
+	if Pr.CEO[k] then table.insert(w, "-") for i, t in Pr.CEO[k] do table.insert(w, { t, i == 1 and kolStat(k) or cSZ }) end end
+	if k == "cel" then table.insert(w, "-") for _, t in { "Skills, staffs and wands always hit" } do table.insert(w, { t, cSZ }) end end
 	if #w == 1 then table.insert(w, { (NOWE[k] or k == "krad" or k == "kolc") and "Get it in the skill tree" or "Nothing here yet", cSZ }) end
 	karta(1, `s{k}{Po.wersja}{Po.lvl}`, x, y, n:upper(), KOLS[k], OPIS[k], nil, w)
 end
@@ -1056,92 +1198,41 @@ end
 local hMAP, hMAPJ, hMAPW = R.hx(PAL.mapa), R.hx(PAL.mapaj), R.hx(PAL.mapaw)
 local cMAP, cMAPC, cMAPJ, cMAPW = c(PAL.mapa), c(PAL.mapac), c(PAL.mapaj), c(PAL.mapaw)
 local cZLC = c(PAL.zlotoc)
--- tło mapy powstaje kafelkami: raz na każde przybliżenie, w wolnych chwilach gry
-local KAF = 128
-local TLA = {}
-local BAR = {} -- barwy krain i pograniczy: odcienie do kropkowanej poświaty
-for i = 1, 3 do for j, k in { Po.KLASY[i].c, Po.POGR[i].c } do BAR[(j - 1) * 3 + i] = { R.u32(R.mix(hMAP, R.hx(k), j == 1 and .2 or .16)), R.u32(R.mix(hMAP, R.hx(k), j == 1 and .4 or .3)) } end end
-local function wezTlo(p, r)
-	local w, h = 2 * max(MAX_ * r, ceil(p.vw / 2)), 2 * max(MAY * r, ceil(p.vh / 2))
-	local t = TLA[r]
-	if not t or t.w ~= w or t.h ~= h then
-		t = { r = r, w = w, h = h, b = buffer.create(w * h * 4), ma = {}, nx = ceil(w / KAF), ny = ceil(h / KAF), n = 1, kol = {} }
-		-- kolejność: najpierw kafelki przy środku mapy, bo je widać od razu po otwarciu
-		for i = 0, t.nx * t.ny - 1 do t.kol[i + 1] = i end
-		table.sort(t.kol, function(a, c_) local function o(q) return (q % t.nx + .5 - t.nx / 2) ^ 2 + (q // t.nx + .5 - t.ny / 2) ^ 2 end local x, y = o(a), o(c_) return x < y or x == y and a < c_ end)
-		TLA[r] = t
-	end
-	return t
-end
+local cMAPL = R.u32(R.mix(hMAPJ, R.hx(PAL.fioletj), .3)) -- drogi, których gracz jeszcze nie ma
 local wu, sqrt = buffer.writeu32, math.sqrt
-local function kafelTla(t, i, j)
-	if t.ma[j * t.nx + i] then return end
-	t.ma[j * t.nx + i] = true
-	local r, w, b = t.r, t.w, t.b
-	local U = 1.7320508 * r
-	local ex, ey = t.w / 2, t.h / 2
-	-- kraina, pogranicze i siła poświaty liczone raz na blok 4 na 4 piksele
-	local bl = {}
-	for v = 0, 31 do for u = 0, 31 do
-		local X_, Y_ = i * KAF + u * 4 + 1.5 - ex, j * KAF + v * 4 + 1.5 - ey
-		local d = sqrt(X_ * X_ + Y_ * Y_) / r
-		-- oś krainy co 120 stopni; de = odległość kątowa od osi, gran = odległość od granicy krain
-		local a = (math.deg(math.atan2(X_, -Y_)) + 60) % 360
-		local k = floor(a / 120)
-		local gran = d * sin((60 - abs(a % 120 - 60)) * .0174533)
-		local z = max(0, 1 - max(0, d - 39) / 6)
-		-- szczelina między krainami jest tylko przy samym środku, dalej granicą biegnie ścieżka
-		bl[v * 32 + u] = { d, gran, min((d - 7) / 3, (min(9.5, 2.4 + (d - 7) * .4) - gran) / 2.5), min(1, (d - 2.2) / 6) * min(1, gran / 5) * z, BAR[1 + k], BAR[4 + (a % 120 < 60 and (k + 2) % 3 or k)], z }
-	end end
-	for s = j * KAF, min(t.h, (j + 1) * KAF) - 1 do
-		for q = i * KAF, min(w, (i + 1) * KAF) - 1 do
-			local X_, Y_ = q - ex, s - ey
-			-- plaster miodu
-			local fq, fr = (X_ / 1.7320508 - Y_ / 3) / r, .6666667 * Y_ / r
-			local rq, rr, rs = floor(fq + .5), floor(fr + .5), floor(-fq - fr + .5)
-			local dq, dr, ds = abs(rq - fq), abs(rr - fr), abs(rs + fq + fr)
-			if dq > dr and dq > ds then rq = -rr - rs elseif dr > ds then rr = -rq - rs end
-			local hx, hy = abs(X_ - U * (rq + rr / 2)), abs(Y_ - 1.5 * r * rr)
-			local kol
-			if .866 * r - max(hx, hx * .5 + hy * .866) < 1 then kol = cMAPC
-			else
-				local e = bl[(s - j * KAF) // 4 * 32 + (q - i * KAF) // 4]
-				local d = e[1]
-				local pr = ((q % 4) * 4 + (s % 4) * 7 + (q // 4 + s // 4) % 2 * 3) % 16 / 16
-				kol = cMAP
-				if d > 2 and d < 8 and e[2] < .85 * (1 - d / 9) + sin(d * 2.3) * .14 then kol = pr > .55 and cMAPC or INK
-				elseif d > 2.2 then
-					local br, sila = e[5], e[4]
-					-- pogranicze wchodzi w krainę kropkami, bez ostrej kreski
-					if e[3] > pr then br, sila = e[6], e[7] end
-					if sila > pr + .22 then kol = br[2] elseif sila > pr * .6 then kol = br[1] end
-				end
+-- Tło ma być tłem: ciemna mapa i trzy ledwo widoczne krainy, bez siatki. Liczone na bieżąco w kratkach 4 na 4 piksele,
+-- więc nie zajmuje pamięci i nie trzeba go przygotowywać w trakcie gry
+local BAR = {}
+for i = 1, 3 do BAR[i] = R.u32(R.mix(R.hx(PAL.mapac), R.hx(Po.KLASY[i].c), .13)) end
+local BAY = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }
+local function tlo(b, vw, vh, X0, Y0, r)
+	local v0 = (0 - Y0) // 4
+	for v = v0, (vh - 1 - Y0) // 4 do
+		local s0, s1 = max(0, v * 4 + Y0), min(vh - 1, v * 4 + 3 + Y0)
+		local Y_ = (v * 4 + 2) / r
+		for u = (0 - X0) // 4, (vw - 1 - X0) // 4 do
+			local X_ = (u * 4 + 2) / r
+			local d = sqrt(X_ * X_ + Y_ * Y_)
+			local kol = cMAPC
+			if d > 4 and d < MAY + 2 then
+				-- odległość od granicy krain: trzy promienie ze środka
+				local gr = 99
+				if .866 * X_ - .5 * Y_ > 0 then gr = abs(.866 * Y_ + .5 * X_) end
+				if Y_ > 0 then gr = min(gr, abs(X_)) end
+				if -.866 * X_ - .5 * Y_ > 0 then gr = min(gr, abs(.866 * Y_ - .5 * X_)) end
+				if min((d - 4) / 5, (gr - .5) / 1.6, (MAY + 2 - d) / 7) * 16 > BAY[v % 4 * 4 + u % 4 + 1] + .5 then kol = -Y_ > .5 * d and BAR[1] or X_ > 0 and BAR[2] or BAR[3] end
 			end
-			wu(b, (s * w + q) * 4, kol)
+			for q = max(0, u * 4 + X0), min(vw - 1, u * 4 + 3 + X0) do wu(b, (s0 * vw + q) * 4, kol) end
 		end
-	end
-	-- gwiazdy
-	local g = Random.new(i * 97 + j * 13 + r)
-	for _ = 1, 2 do
-		local x, y = g:NextInteger(i * KAF + 4, i * KAF + KAF - 5), g:NextInteger(j * KAF + 4, j * KAF + KAF - 5)
-		if x < w - 4 and y < t.h - 4 then
-			local duza = g:NextNumber() < .35
-			for q = -2, 2 do if duza or q == 0 then wu(b, (y * w + x + q) * 4, cMAPW) wu(b, ((y + q) * w + x) * 4, cMAPW) end end
-			if duza then wu(b, (y * w + x) * 4, PAP) end
-		end
+		for s = s0 + 1, s1 do buffer.copy(b, s * vw * 4, b, s0 * vw * 4, vw * 4) end
 	end
 end
--- robi jeden brakujący kafelek tła; false = wszystko gotowe
-function Pa.przygotuj()
-	local p = PAN.drzewo
-	if not p.vw then return false end
-	for _, r in ZOOM do
-		local t = wezTlo(p, r)
-		while t.kol[t.n] and t.ma[t.kol[t.n]] do t.n += 1 end
-		local q = t.kol[t.n]
-		if q then kafelTla(t, q % t.nx, q // t.nx) return true end
-	end
-	return false
+-- pełne koło jednej barwy
+local function kolo(x, y, ro, k) for s = -ro, ro do local w = floor(sqrt(ro * ro - s * s) + .3) O.pkt(x - w, y + s, 2 * w + 1, 1, k) end end
+local PLB = {} -- barwy płytek: wypełnienie, ramka zwykła i ramka zaczętej grupy
+local function barwyPlyty(k)
+	if not PLB[k] then local h = R.hx(k) PLB[k] = { R.u32(R.mix(R.hx(PAL.mapac), h, .24)), R.u32(R.mix(hMAP, h, .42)), R.farba(k)[2], R.u32(R.mix(h, R.hx(PAL.papier), .5)) } end
+	return PLB[k]
 end
 
 -- duszki heksów: każdy wygląd rysuje się raz. stan: 0 zamknięty, 1 do wzięcia, 2 wykupiony, 3 na drodze pod myszą, 4 inna klasa
@@ -1163,18 +1254,34 @@ end
 local function ikonaHeksu(e, r)
 	local duzy = e.typ ~= "m" and e.typ ~= "w" and e.typ ~= "r"
 	if r < 9 and not duzy then return nil end
-	local maly = e.typ == "k" and Rz.ik(e.ik) or Rz.znak(e.ik)
-	if r >= 20 then return duzy and (e.typ == "k" and maly or Rz.ik("z_" .. e.ik)) or maly
-	elseif r >= 14 then return e.typ == "k" and maly or duzy and maly or Zn[e.ik] and O.znakS(e.ik) or polowa(maly)
-	elseif duzy then return e.typ == "k" and polowa(maly) or Zn[e.ik] and O.znakS(e.ik) or polowa(maly) end
+	-- główny heks klasy i mistrzostwo pokazują samą broń
+	local br = e.typ == "k" and e.ik or e.rz
+	local maly = br and Rz.ik(br) or Rz.znak(e.ik)
+	if r >= 20 then return duzy and (br and maly or Rz.ik("z_" .. e.ik)) or maly
+	elseif r >= 14 then return br and maly or duzy and maly or Zn[e.ik] and O.znakS(e.ik) or polowa(maly)
+	elseif duzy or e.typ == "r" then return br and polowa(maly) or Zn[e.ik] and O.znakS(e.ik) or polowa(maly) end
 	return nil
 end
-local function duszekHeksu(e, r, ro, stan)
+-- znak zamkniętego heksu: ciemniejszy, ale w swojej barwie, żeby dało się go rozpoznać
+local CIE = {}
+local function przyciemnij(s, ile)
+	local k = ile * 10
+	CIE[k] = CIE[k] or {}
+	local d = CIE[k][s]
+	if not d then
+		d = { w = s.w, h = s.h, col = buffer.create(s.w * s.h * 4) }
+		for i = 0, s.w * s.h - 1 do local v = buffer.readu32(s.col, i * 4) if v ~= 0 then wu(d.col, i * 4, v == INK and INK or R.u32(R.mix({ bit32.band(v, 255), bit32.band(bit32.rshift(v, 8), 255), bit32.band(bit32.rshift(v, 16), 255) }, hMAP, ile))) end end
+		CIE[k][s] = d
+	end
+	return d
+end
+-- fil: nil bez filtra, 1 pasuje, 0 nie pasuje
+local function duszekHeksu(e, r, ro, stan, fil)
 	local zn = nil -- heks z kilkoma premiami pokazuje małe znaczki wszystkich
-	if r >= 14 and (e.typ == "w" or e.typ == "m") and not (r == 14 and e.typ == "m") then local l = #e.st > 0 and e.st or e.bst if #l > 1 then zn = {} for i, b in l do zn[i] = b[1] end end end
+	if r >= 14 and (e.typ == "w" or e.typ == "m") and not (r == 14 and e.typ == "m") then local l = #e.st > 0 and e.st or e.bst if #l > 1 then zn = {} for i, b in l do zn[i] = b[1] end if e.wyb and not e.ma then zn[#zn] = "kazda" end end end
 	if e.ik == "brama" then zn = nil end
 	local wn = e.typ == "w" or e.typ == "r"
-	local k = `{r} {e.typ} {stan} {e.gal.c} {e.ik} {zn and table.concat(zn, "+")} {#e.st}`
+	local k = `{r} {e.typ} {stan} {e.gal.c} {e.ik} {e.rz} {zn and table.concat(zn, "+")} {#e.st} {fil}`
 	local s = HEK[k]
 	if s then return s end
 	local a, b = ceil(.866 * ro) + 6, ro + 6
@@ -1183,10 +1290,12 @@ local function duszekHeksu(e, r, ro, stan)
 	local f = R.farba(e.gal.c)
 	local duzy, moc = e.typ ~= "m" and not wn, e.typ == "k" or e.typ == "t"
 	local hK = R.hx(e.gal.c)
-	local bar = R.u32(R.mix(hMAPW, hK, stan == 4 and .1 or .55)) -- zamknięty heks zostaje w przygaszonej barwie krainy
-	local jas = R.u32(R.mix(hMAPJ, hK, stan == 4 and 0 or .16))
-	local ciem = R.u32(R.mix(hMAPJ, hMAP, .5))
-	local otw = stan > 0 and stan < 4
+	-- zamknięty heks: spokojne, ciemne wypełnienie; duże zdolności mają żywą ramkę, bo to one są celem
+	local bar = R.u32(R.mix(hMAPW, hK, stan == 4 and .1 or duzy and .85 or .5))
+	local jas = R.u32(R.mix(R.hx(PAL.mapac), hK, stan == 4 and 0 or duzy and .4 or .34))
+	local ciem = jas
+	local otw = stan > 0 and stan < 4 or stan == 5
+	local cel_ = stan == 3 and cZOL or stan == 5 and c(PAL.czerj) -- droga pod myszą: złota, a czerwona, gdy brakuje punktów
 	local ram = r >= 14
 	local W
 	if duzy then
@@ -1198,14 +1307,15 @@ local function duszekHeksu(e, r, ro, stan)
 		-- kilka premii: podwójna ramka; ryzyko: ramka czerwona
 		local z = e.typ == "r" and (stan == 2 and c(PAL.czer) or otw and c(PAL.czer) or bar) or stan == 2 and cZOL or otw and f[2] or bar
 		W = r >= 14 and { { 1, otw and PAP or INK }, { 1, INK }, { r == 20 and 2 or 1, z }, { 1, INK }, { 1, stan == 2 and cZOL or otw and c(PAL.latarnia) or jas }, { r == 20 and 1 or 0, INK } } or { { 1, otw and PAP or INK }, { 1, INK }, { 2, z } }
-	elseif r < 9 then W = { { 1, otw and PAP or INK }, { 1, (stan == 2 or stan == 3) and cZOL or stan == 1 and f[2] or bar } }
-	else W = { { 1, otw and PAP or INK }, { ram and 2 or 1, INK }, { (stan == 0 or not ram) and 1 or 2, stan == 2 and cZOL or stan == 3 and cZOL or stan == 1 and f[2] or bar } } end
+	elseif r < 9 then W = { { 1, otw and PAP or INK }, { 1, stan == 2 and cZOL or cel_ or stan == 1 and f[2] or bar } }
+	else W = { { 1, otw and PAP or INK }, { ram and otw and 2 or 1, INK }, { (stan == 0 or not ram) and 1 or 2, stan == 2 and cZOL or cel_ or stan == 1 and f[2] or bar } } end
+	if fil == 1 and not otw then W[1] = { r >= 14 and 2 or 1, PAP } end
 	O.naBuforze(s.col, s.w, s.h, function()
 		heks(a, b, ro, W, function(dx, dy)
 			if stan == 2 then
 				if dy < -ro * .3 and (dx + dy) % 3 == 0 then return f[1] end
 				return dy > ro * .28 and (dx + dy) % 4 == 0 and f[4] or f[2]
-			elseif stan == 3 then return (dx + dy) % 3 == 0 and cZOL or KREM
+			elseif cel_ then return (dx + dy) % 3 == 0 and cel_ or KREM
 			elseif stan == 1 then return (dx + dy) % 6 == 0 and KROP or KREM end
 			return (dx + dy) % 4 == 0 and ciem or jas
 		end)
@@ -1224,12 +1334,20 @@ local function duszekHeksu(e, r, ro, stan)
 			-- dwa znaczki po skosie, trzy w trójkącie
 			local u = #zn == 2 and { { -6, -4 }, { 6, 4 } } or { { -7, -5 }, { 7, -5 }, { 0, 7 } }
 			if r == 14 then u = #zn == 2 and { { -4, -4 }, { 4, 4 } } or { { -5, -4 }, { 5, -4 }, { 0, 5 } } elseif e.typ == "m" then u = { { -5, -4 }, { 5, 4 } } end
-			for i, q in u do local s1 = O.znakS(zn[i]) O.ikonaSr((stan == 0 or stan == 4) and O.przygas(s1) or s1, a + q[1], b + q[2]) end
+			for i, q in u do local s1 = O.znakS(zn[i]) O.ikonaSr(stan == 0 and fil ~= 1 and przyciemnij(s1, .4) or s1, a + q[1], b + q[2]) end
 		end
-		if ik then O.ikonaSr((stan == 0 or stan == 4) and O.przygas(ik) or ik, a, b) end
+		if ik then O.ikonaSr(stan == 4 and O.przygas(ik) or stan == 0 and fil ~= 1 and przyciemnij(ik, duzy and .15 or .4) or ik, a, b) end
 		if stan == 4 then local z = Rz.znak("klodka") O.ikonaSr(r >= 14 and z or polowa(z), a, b + (r >= 14 and floor(ro * .45) or 2)) end
 	end)
+	if fil == 0 then -- nie pasuje do filtra: prawie znika w tle
+		for i = 0, s.w * s.h - 1 do local v = buffer.readu32(s.col, i * 4) if v ~= 0 then wu(s.col, i * 4, R.u32(R.mix({ bit32.band(v, 255), bit32.band(bit32.rshift(v, 8), 255), bit32.band(bit32.rshift(v, 16), 255) }, R.hx(PAL.mapac), otw and .5 or .66))) end end
+	end
 	return s
+end
+-- heksy pierwszego widoku drzewka rysują się zawczasu, w wolnych chwilach gry: okno otwiera się wtedy bez zacięcia
+function Pa.zadania(l)
+	local r = ZOOM[O.FH < 480 and 2 or 1]
+	for v = 1, 2 do for _, e in Po.WEZ do table.insert(l, function() if v == 1 and Po.klasa then return end duszekHeksu(e, r, floor(r * ROZ[e.typ]), e.kl and 1 or 0, v == 1 and not e.kl and 0 or nil) end) end end
 end
 
 function przybliz(i, mx, my)
@@ -1238,7 +1356,7 @@ function przybliz(i, mx, my)
 	local n = math.clamp(i, 1, #ZOOM)
 	if n == p.zo then return end
 	local st = p.r
-	p.zo = n ukladDrzewa(p)
+	p.zo, p.ruszona = n, true ukladDrzewa(p)
 	local f = p.r / st
 	p.ox, p.oy = (p.ox + mx) * f - mx, (p.oy + my) * f - my
 	p.cx, p.cy = p.ox, p.oy
@@ -1246,30 +1364,44 @@ function przybliz(i, mx, my)
 end
 local function granice(p, x, y)
 	local mx, my = max(0, p.ex - ceil(p.vw / 2)), max(0, p.ey - ceil(p.vh / 2))
-	return math.clamp(x, -mx, mx), math.clamp(y, -my, my)
+	return math.clamp(x, -mx, mx + (p.suma and O.FW > 900 and 204 or 0)), math.clamp(y, -my, my) -- obok listy premii mapa może odjechać dalej w lewo
 end
 
-local function odcinek(x0, y0, x1, y1, ra, rb, g, k)
-	-- linia tylko między brzegami heksów
+local function odcinek(x0, y0, x1, y1, ra, rb, g, k, luk)
+	-- linia tylko między brzegami heksów; luk = o ile środek jest wygięty w bok
 	local d = sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
 	local a, b = max(0, ra * .84 - 2), d - max(0, rb * .84 - 2)
 	local ux, uy = (x1 - x0) / d, (y1 - y0) / d
-	for t = floor(a), ceil(b) do O.pkt(floor(x0 + ux * t + .5) - g // 2, floor(y0 + uy * t + .5) - g // 2, g, g, k) end
+	for t = floor(a), ceil(b) do local w = luk and luk * 4 * t / d * (1 - t / d) or 0 O.pkt(floor(x0 + ux * t - uy * w + .5) - g // 2, floor(y0 + uy * t + ux * w + .5) - g // 2, g, g, k) end
 end
+local PUSTA = {}
 local GRU = { [20] = { 9, 5, 7, 3 }, [14] = { 7, 3, 5, 1 }, [9] = { 5, 3, 3, 1 }, [6] = { 3, 1, 3, 1 } }
 local GLK = { [20] = 1.15, [14] = .8, [9] = .52, [6] = .36 }
 local NAK = { { 3.4, -3.6 }, { 5.8, .25 }, { -5.8, .25 } } -- tabliczki z nazwami klas, w promieniach heksu
 -- rysuje kawałek mapy vw na vh do obrazu b: tło, połączenia, heksy; X0, Y0 = środek mapy we współrzędnych kawałka
 local function skladaj(p, b, vw, vh, X0, Y0)
 	local r, naDr = p.r, p.naDr
-	local t = wezTlo(p, r)
-	local tx, ty = t.w // 2 - X0, t.h // 2 - Y0
-	for j = max(0, ty // KAF), min(t.ny - 1, (ty + vh - 1) // KAF) do for i = max(0, tx // KAF), min(t.nx - 1, (tx + vw - 1) // KAF) do kafelTla(t, i, j) end end
-	for s = 0, vh - 1 do buffer.copy(b, s * vw * 4, t.b, ((ty + s) * t.w + tx) * 4, vw * 4) end
+	local fil = p.fil and FIL[p.fil].ma
+	tlo(b, vw, vh, X0, Y0, r)
 	local G = GRU[r]
 	local roS = floor(r * 1.8)
 	O.naBuforze(b, vw, vh, function()
 		local function widac(x, y, m, n) return x > -m and y > -(n or m) and x < vw + m and y < vh + (n or m) end
+		-- płytki ścieżek: od razu widać, które heksy należą do siebie, gdzie jest ich koniec i jak grupa się nazywa
+		local pl = {}
+		for _, q in PLYTY do
+			local x, y = X0 + floor(q.x * r + .5), Y0 + floor(q.y * r + .5)
+			if widac(x, y, 17 * r + 30, 17 * r + 14) then
+				local k, ile = barwyPlyty(q.c), 0
+				for _, j in q.czl do if Po.kup[j] then ile += 1 end end
+				local ra, gr = Po.kup[q.i] and cZLC or ile > 0 and k[3] or k[2], r >= 14 and 2 or 1
+				for f = 1, 2 do for _, o in q.k do
+					local a, b, s = X0 + floor(o[1] * r + .5), Y0 + floor(o[2] * r + .5), floor(o[3] * r)
+					if widac(a, b, s + 2) then kolo(a, b, f == 1 and s or s - gr, f == 1 and ra or k[1]) end
+				end end
+				table.insert(pl, { q, x, q.pod > 0 and y + floor(q.ro * r) + (r < 14 and 2 or 1) or y - floor(q.ro * r) - (r < 14 and 8 or 10), Po.kup[q.i] })
+			end
+		end
 		local lin = {}
 		for _, l in Po.LACZ do
 			local a, q = p.wz[l[1]], p.wz[l[2]]
@@ -1279,21 +1411,27 @@ local function skladaj(p, b, vw, vh, X0, Y0)
 				local dr_ = not ma and naDr[l[1]] and naDr[l[2]]
 				-- droga do cudzej klasy znika po wyborze
 				if ma or l[1] ~= 0 or not Po.klasa then
-					local kol = ma and cZLC or dr_ and PAP or (Po.kup[l[1]] or Po.kup[l[2]] or l[1] == 0) and c(PAL.fioletj) or cMAPW
-					table.insert(lin, { x0, y0, x1, y1, a and a.ro or roS, q.ro, (ma or dr_) and 0 or 2, kol })
+					local bli = Po.kup[l[1]] or Po.kup[l[2]] or l[1] == 0
+					local kol = ma and cZLC or dr_ and (p.stac and PAP or c(PAL.czerj)) or bli and c(PAL.fioletj) or cMAPL
+					table.insert(lin, { x0, y0, x1, y1, a and a.ro or roS, q.ro, (ma or dr_) and 0 or 2, kol, ma or dr_ or bli, l[3] and l[3] * r })
 				end
 			end
 		end
-		for _, l in lin do odcinek(l[1], l[2], l[3], l[4], l[5], l[6], G[1 + l[7]], INK) end
-		for _, l in lin do odcinek(l[1], l[2], l[3], l[4], l[5], l[6], G[2 + l[7]], l[8]) end
+		-- dalekie połączenia są cienkie i bez obwódki; gruba linia to tylko droga gracza
+		for _, l in lin do if l[9] then odcinek(l[1], l[2], l[3], l[4], l[5], l[6], G[1 + l[7]], INK, l[10]) end end
+		for _, l in lin do odcinek(l[1], l[2], l[3], l[4], l[5], l[6], G[2 + l[7]], l[8], l[10]) end
 		for i, w in p.wz do
 			local x, y = X0 + w.hx, Y0 + w.hy
 			if widac(x, y, w.ro + 8) then
-				local stan = Po.kup[i] and 2 or Po.zamkniety(i) and 4 or naDr[i] and 3 or Po.dostepny(i) and 1 or 0
-				local s = duszekHeksu(Po.WEZ[i], r, w.ro, stan)
+				local stan = Po.kup[i] and 2 or Po.zamkniety(i) and 4 or naDr[i] and (p.stac and 3 or 5) or Po.dostepny(i) and 1 or 0
+				local e, f = Po.WEZ[i], nil
+				if not Po.klasa and not e.kl then f = 0 -- przy wyborze klasy liczą się tylko trzy heksy
+				elseif fil and not e.kl then f = 0 for _, q in e.st do if fil[q[1]] then f = 1 end end for _, q in e.bst or PUSTA do if fil[q[1]] then f = 1 end end end
+				local s = duszekHeksu(e, r, w.ro, stan, f)
 				O.plat(s, x - s.w // 2, y - s.h // 2)
 			end
 		end
+		for _, q in pl do if r >= 14 or not q[1].mala or r == 9 and q[4] then O.napisSr(q[1].n, q[2], q[3], q[4] and cZOL or barwyPlyty(q[1].c)[4], 1) end end
 		-- środek: kotek
 		if widac(X0, Y0, 45) then
 			heks(X0, Y0, roS, { { 1, PAP }, { r >= 14 and 2 or 1, INK }, { r >= 14 and 3 or 2, cZOL }, { 1, INK }, { r >= 14 and 2 or 0, cZLC }, { r >= 14 and 1 or 0, INK } }, function(dx, dy) return (dx + dy) % 6 == 0 and KROP or KREM end)
@@ -1320,16 +1458,17 @@ local function kawalek(p, x, y, w, h)
 	skladaj(p, b, w, h, p.vw // 2 - p.oX - x, p.vh // 2 - p.oY - y)
 	for s = 0, h - 1 do buffer.copy(p.obr, ((y + s) * p.vw + x) * 4, b, s * w * 4, w * 4) end
 end
-local PUSTA = {}
 local function odswiez(p, cel, droga, od)
 	local vw, vh, oX, oY = p.vw, p.vh, floor(p.ox + .5), floor(p.oy + .5)
-	local kl = `{p.r} {Po.wersjaD} {vw} {vh}`
+	local kl = `{p.r} {Po.wersjaD} {vw} {vh} {p.fil}`
+	local stac = droga ~= nil and #droga <= Po.punkty
 	local naDr = p.naDr or PUSTA
 	cel = droga and cel
-	local zmiana = cel ~= p.celD
+	local zmiana = cel ~= p.celD or cel ~= nil and stac ~= p.stac
 	if zmiana or p.klucz ~= kl then
 		naDr = PUSTA
 		if droga then naDr = { [od] = true } for _, i in droga do naDr[i] = true end end
+		p.stac = stac
 	end
 	local dx, dy = oX - (p.oX or 0), oY - (p.oY or 0)
 	if p.klucz ~= kl or abs(dx) > vw // 2 or abs(dy) > vh // 2 then
@@ -1347,9 +1486,11 @@ local function odswiez(p, cel, droga, od)
 		if dx ~= 0 then kawalek(p, dx > 0 and vw - dx or 0, 0, abs(dx), vh) end
 	end
 	if zmiana then
+		local kolD = p.stacN ~= p.stac
+		p.stacN = p.stac
 		local x0, y0, x1, y1 = 1e6, 1e6, -1e6, -1e6
 		for _, q in { { p.naDr, naDr }, { naDr, p.naDr } } do
-			for i in q[1] do if not q[2][i] or i == p.celD or i == cel then local w = p.wz[i] x0, y0, x1, y1 = min(x0, w.hx), min(y0, w.hy), max(x1, w.hx), max(y1, w.hy) end end
+			for i in q[1] do if not q[2][i] or i == p.celD or i == cel or kolD then local w = p.wz[i] x0, y0, x1, y1 = min(x0, w.hx), min(y0, w.hy), max(x1, w.hx), max(y1, w.hy) end end
 		end
 		p.naDr, p.celD = naDr, cel
 		local m = ceil(3.3 * p.r) + 8
@@ -1369,6 +1510,7 @@ local function pierscien(ro)
 end
 local function oknoMapy(p, px, py) return { px + p.vx, py + p.vy, px + p.vx + p.vw, py + p.vy + p.vh } end
 local function rysDrzewo(p, px, py, czas, dt)
+	if not Po.klasa and not p.trzy then p.trzy = true for i, e in Po.WEZ do if e.kl then Pa.naHeks(i) p.ox, p.oy = p.cx, p.cy break end end end
 	-- mapa płynnie dojeżdża do celu
 	if p.cx and not (ciag and ciag.mapa) then
 		p.cx, p.cy = granice(p, p.cx, p.cy)
@@ -1392,10 +1534,12 @@ local function rysDrzewo(p, px, py, czas, dt)
 		if (l[1] == 0 or Po.kup[l[1]]) and Po.kup[l[2]] then
 			local a, b = p.wz[l[1]], p.wz[l[2]]
 			local ax, ay, bx, by = a and a.hx or 0, a and a.hy or 0, b.hx, b.hy
-			if ax * ax + ay * ay > bx * bx + by * by then ax, ay, bx, by = bx, by, ax, ay a, b = b, a end
+			local luk = (l[3] or 0) * p.r
+			if ax * ax + ay * ay > bx * bx + by * by then ax, ay, bx, by = bx, by, ax, ay a, b = b, a luk = -luk end
 			local d = sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
 			local t = (czas * 26 / d) % 1
-			local x, y = floor(sx + ax + (bx - ax) * t), floor(sy + ay + (by - ay) * t)
+			local wl = luk * 4 * t * (1 - t) / d
+			local x, y = floor(sx + ax + (bx - ax) * t - (by - ay) * wl), floor(sy + ay + (by - ay) * t + (bx - ax) * wl)
 			if t * d > (a and a.ro or p.r * 1.8) * .8 and (1 - t) * d > (b and b.ro or p.r * 1.8) * .8 and wOknie(x, y, 4) then O.pkt(x - 2, y - 2, 5, 5, cZOL) O.pkt(x - 1, y - 1, 3, 3, PAP) end
 		end
 	end
@@ -1421,26 +1565,46 @@ local function rysDrzewo(p, px, py, czas, dt)
 			end
 		end
 	end
-	-- górny pasek: punkty, klasa, reset; na dole przybliżenie i podpowiedź
-	O.zPamieci("dgora", `{Po.punkty} {p.w} {Po.klasa} {X.dotyk}`, p.vw, 40, x0, y0, function()
-		local sz = max(130, O.dlN(`POINTS {Po.punkty}`, 2) + 16)
-		O.owal(8, 6, sz, 26, 5, INK) O.owal(10, 8, sz - 4, 22, 5, Po.punkty > 0 and c(PAL.oknod) or cMAPJ)
-		O.napisSr(`POINTS {Po.punkty}`, 8 + sz // 2, 19, Po.punkty > 0 and cZOL or PAP, 2)
+	-- górny pasek obok przycisków Robloxa: tytuł, punkty, klasa, reset i zamknięcie
+	O.zPamieci("dgora", `{Po.punkty} {p.w} {p.hh} {p.lewa} {p.prawa} {Po.klasa} {X.dotyk} {p.suma} {p.przy.typ}`, p.w, p.hh, px, py, function()
+		local f, hh, eh = R.farba(PAL.oknod), p.hh, p.eh
+		if p.vy > 0 then O.pkt(0, 0, p.w, hh, f[2]) O.pkt(0, 0, p.w, 2, f[1]) O.pkt(0, hh - 6, p.w, 3, f[4]) O.pkt(0, hh - 3, p.w, 3, INK) end
+		local x, y = p.lewa, p.gora[1].y
+		local sr = y + eh // 2
+		if p.prawa - p.lewa > 990 then O.napisSr("SKILL TREE", x, sr, PAP, 2, true) x += O.dlN("SKILL TREE", 2) + 14 end
+		local sz = max(110, O.dlN(`POINTS {Po.punkty}`, 2) + 18)
+		O.owal(x, y, sz, eh, 5, INK) O.owal(x + 2, y + 2, sz - 4, eh - 4, 5, cMAP)
+		O.napisSr(`POINTS {Po.punkty}`, x + sz // 2, sr, Po.punkty > 0 and cZOL or PAP, 2)
 		if Po.klasa then
 			local q = Po.KLASY[Po.klasa]
-			local w = O.dlN(q.n, 2) + 14
-			O.owal(sz + 14, 6, w, 26, 5, INK) O.owal(sz + 16, 8, w - 4, 22, 5, R.farba(q.c)[2]) O.napisSr(q.n, sz + 14 + w // 2, 19, PAP, 2)
+			local w = O.dlN(q.n, 2) + 18
+			O.owal(x + sz + 8, y, w, eh, 5, INK) O.owal(x + sz + 10, y + 2, w - 4, eh - 4, 5, R.farba(q.c)[2]) O.napisSr(q.n, x + sz + 8 + w // 2, sr, PAP, 2)
 		end
-		O.owal(p.vw - 82, 8, 72, 24, 5, INK) O.owal(p.vw - 80, 10, 68, 20, 3, c(PAL.czerc)) O.napisSr("RESET", p.vw - 46, 20, PAP, 2)
+		local a, b = p.gora[2], p.gora[1]
+		O.owal(a.x, a.y, a.w, a.h, 5, INK) O.owal(a.x + 2, a.y + 2, a.w - 4, a.h - 4, 5, cMAPJ) O.napisSr("RESET", a.x + a.w // 2, sr, PAP, 2)
+		a = p.przy
+		if a.typ then O.owal(a.x, a.y, a.w, a.h, 5, p.suma and PAP or INK) O.owal(a.x + 2, a.y + 2, a.w - 4, a.h - 4, 5, p.suma and c(PAL.oknod) or c(PAL.zielc)) O.napisSr("BONUSES", a.x + a.w // 2, sr, p.suma and cZOL or PAP, 2) end
+		O.owal(b.x, b.y, b.w, b.h, 5, INK) O.owal(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 5, c(PAL.czer)) O.napisSr("X", b.x + b.w // 2, sr, PAP, 2)
 	end)
-	O.zPamieci("ddol", `{p.zo} {p.w} {Po.klasa}`, p.vw, 34, x0, y1 - 34, function()
-		for i, q in { "+", "-" } do
-			local x, slab = p.vw - 74 + (i - 1) * 33, i == 1 and p.zo == 1 or i == 2 and p.zo == #ZOOM
-			O.owal(x, 2, 30, 26, 5, INK) O.owal(x + 2, 4, 26, 22, 3, slab and cMAPJ or c(PAL.oknod)) O.napisSr(q, x + 15, 14, slab and cMAPW or PAP, 3)
+	-- na dole filtry i przybliżenie
+	local dol = p.gora[3].h + 12
+	O.zPamieci("ddol", `{p.zo} {p.w} {#p.st} {p.fil} {X.dotyk} {p.ruszona}`, p.vw, dol + 24, x0, y1 - dol - 24, function()
+		for _, s in p.st do
+			local x, y = s.x, s.y - (p.h - dol - 24)
+			if s.typ == "zoom" then
+				local slab = s.id < 0 and p.zo == 1 or s.id > 0 and p.zo == #ZOOM
+				O.owal(x, y, s.w, s.h, 5, INK) O.owal(x + 2, y + 2, s.w - 4, s.h - 4, 3, slab and cMAPJ or c(PAL.oknod)) O.napisSr(s.id < 0 and "+" or "-", x + s.w // 2, y + s.h // 2, slab and cMAPW or PAP, 3)
+			elseif s.typ == "filtr" then
+				local q, wl = FIL[s.id], p.fil == s.id
+				O.owal(x, y, s.w, s.h, 5, wl and PAP or INK) O.owal(x + 2, y + 2, s.w - 4, s.h - 4, 3, wl and c(PAL.oknod) or cMAP)
+				O.ikonaSr(O.znakS(q.ik), s.same and x + s.w // 2 or x + 13, y + s.h // 2)
+				if not s.same then O.napisSr(q.n, x + 22, y + s.h // 2, wl and cZOL or PAP, 1, true) end
+			end
 		end
-		local t = X.dotyk and "Drag to look around" or "Drag to look around, scroll to zoom"
-		if Po.klasa or p.vh > 330 then O.owal(8, 6, O.szer(t) + 16, 20, 3, INK) O.tekst(t, 16, 11, c(PAL.fioletj)) end
+		if not p.ruszona and (Po.klasa or p.vh > 330) and not Pa.nauka then local t = X.dotyk and "Drag to look around" or "Drag to look around, scroll to zoom" O.owal(8, 0, O.szer(t) + 16, 20, 3, INK) O.tekst(t, 16, 5, c(PAL.fioletj)) end
 	end)
+	if p.suma and p.lista then Pr.lista(p, px, py) end
+	if p.wybor then if Po.kup[p.wybor.i] then Pr.wybor(p) else p.wybor = nil end end
 	if not Po.klasa then
 		-- wybór klasy: napis kołysze się nad mapą
 		local k = p.vw > 900 and 4 or p.vh > 330 and 3 or 2
@@ -1500,21 +1664,26 @@ function Pa.glowa(k)
 	return GL[k]
 end
 local cSPE = c(PAL.szl)
-local ZBR = { miecz = "With a sword:", luk = "With a bow:", rozdzka = "With a staff:" }
+local ZBR = { miecz = "With a sword:", luk = "With a bow:", rozdzka = "With a staff:", krotka = "With a one-handed sword:", dluga = "With a long sword or a spear:", ciezka = "With a hammer or a battle axe:", sztylet = "With a dagger:", luki = "With a regular bow:", kusza = "With a crossbow:", armata = "With a cannon:",
+	kostury = "With a wooden or gem staff:", rozdzki = "With a wand:", burza = "With a storm staff:", lod = "With an ice staff:", zar = "With a fire staff:" }
 local function kartaWezla(i, x, y, tylko)
 	local e = Po.WEZ[i]
 	local w = { "-" }
 	local function st(l) for _, b in l do table.insert(w, { Rz.opis(b[1], b[2]), b[2] < 0 and cCZE or Zn[b[1]] and kolStat(b[1]) or cZIE, z = Zn[b[1]] and b[1] }) end end
-	st(e.st)
+	if e.wyb and not Po.kup[i] then
+		st(e.baza) table.insert(w, { `+{e.wyb} to one Attribute`, kolStat("kazda"), z = "kazda" }) table.insert(w, { "You choose: Strength, Dexterity", cSZ }) table.insert(w, { "or Intelligence", cSZ })
+	else st(e.st) end
 	if e.bst then
-		local ma = Po.eq.bron1 and Po.eq.bron1.d.typ == e.br
+		local ma = Po.zBronia(e.br)
 		if #e.st > 0 then table.insert(w, "-") end
 		table.insert(w, { ZBR[e.br], ma and cNIE or cCZE }) st(e.bst)
 	end
+	if e.d and e.d.wzm then table.insert(w, { `{e.d.wzm}% more damage`, cSPE }) end -- mnoży wszystko, a nie dodaje się do innych procentów
 	if e.d and e.d.op then table.insert(w, { e.d.op, e.d.spec and cSPE or cSZ }) end
+	if e.d and e.d.wada then table.insert(w, { e.d.wada, cCZE }) end
 	table.insert(w, "-")
 	local tap = X.dotyk and "Tap again" or "Click"
-	if Po.kup[i] then table.insert(w, { e.kl and "Your class" or "Unlocked", cNIE })
+	if Po.kup[i] then table.insert(w, { e.kl and "Your class" or "Unlocked", cNIE }) if e.wyb then table.insert(w, { tap .. " to change the Attribute", cSZ }) end
 	elseif Po.zamkniety(i) then table.insert(w, { "You already chose another class", cCZE })
 	elseif e.kl then
 		table.insert(w, { "You choose a class only once!", cCZE })
@@ -1526,9 +1695,9 @@ local function kartaWezla(i, x, y, tylko)
 		if n > Po.punkty then table.insert(w, { n == 1 and "Level up to get a point" or `Needs {n} points, you have {Po.punkty}`, cCZE })
 		else table.insert(w, { n == 1 and tap .. " to unlock" or `{tap} to buy this path: {n} points`, cSZ }) end
 	end
-	local rodz = e.typ == "w" and "Combo hex" or e.typ == "r" and "Risky hex" or e.typ == "k" and "Main class hex" or e.typ == "t" and "Ultimate class hex" or e.typ == "m" and "Hex" or e.s > 3 and "Border hex" or "Class hex"
+	local rodz = e.typ == "w" and "Combo hex" or e.typ == "r" and "Risky hex" or e.typ == "k" and "Main class hex" or e.d and e.d.wada and "Keystone" or e.rz and "Weapon mastery" or e.typ == "t" and "Ultimate class hex" or e.typ == "m" and "Hex" or e.s > 3 and "Border hex" or "Class hex"
 	if tylko then
-		local sz = max(176, O.szer(rodz) + O.szer(Po.NAZWY[e.s]) + 40, #(e.d and e.d.n or e.gal.n) * 13 + 26)
+		local sz = max(176, O.szer(rodz) + O.szer(Po.NAZWY[e.s]) + 40, O.szTyt(e.d and e.d.n or e.gal.n))
 		for _, q in w do if q ~= "-" then sz = max(sz, O.szer(q[1]) + (q.z and 45 or 28)) end end
 		return sz
 	end
@@ -1861,9 +2030,10 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 	if ciag and not ciag.ruch and not ciag.stoi and abs(kx - ciag.x) + abs(ky - ciag.y) > (X.dotyk and 9 or 5) then ciag.ruch = true end
 	if ciag and ciag.mapa and ciag.ruch then
 		local d = PAN.drzewo
-		d.ox, d.oy = ciag.ox - (kx - ciag.x), ciag.oy - (ky - ciag.y)
+		d.ox, d.oy, d.ruszona = ciag.ox - (kx - ciag.x), ciag.oy - (ky - ciag.y), true
 		d.cx, d.cy = d.ox, d.oy
 	end
+	if ciag and ciag.lista then PAN.drzewo.sy = ciag.lista - (ky - ciag.y) end
 	-- przyciski w prawym górnym rogu
 	otwiera = max(0, otwiera - dt)
 	do local ux, uy = OKN.ust.gdziePrzycisk(gora) OKN.ust.przycisk(gora, PAN.ust.otw, jestMysz and kx >= ux and kx < ux + OKN.ust.BOK and ky >= uy and ky < uy + OKN.ust.BOK) end
@@ -1909,7 +2079,7 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 		if q.w < 1.9 or q.w % .1 < .06 then O.napisSr(q.t, prawa - O.dlN(q.t, 2) + floor((1 - min(1, q.w / .14)) * 40), podPrz + (i - 1) * 19, q.k, 2, true) end
 	end
 	-- kotek na podglądzie jest żywy i nosi to samo co w grze
-	if PAN.postac.a > 0 or PAN.ekw.a > 0 or Pa.cokolwiek() then
+	if PAN.postac.otw or PAN.ekw.otw or PAN.postac.a > 0 or PAN.ekw.a > 0 then
 		K.krok(st2, dt, { v = 0, skret = 0, przysp = 0, glowa = math.sin(czas * .7) * 20, dlugi = Po.S.dlugi, trz = Po.S.trz, mruga = czas % 3.4 < .13 })
 		kotK += 1
 		if not kotS or kotW ~= Po.wersja or kotK > 5 then
@@ -1934,8 +2104,8 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 			local kl = `{Po.wersja} {O.FW} {O.FH}`
 			if n == "ekw" then kl ..= ` {p.tab}{p.str} {p.wyb and p.wyb.nr}/{p.wyb and p.wyb.str} {Po.otw.rz}{Po.otw["in"]} ` end
 			if n == "ekw" or n == "um" then kl ..= ciag and ciag.ruch and ciag.it and ciag.s.typ .. ciag.s.id or "" if n == "um" then kl ..= ` {Um.wersja} {p.tab}` end
-			elseif n == "postac" then kl ..= ` {ceil(X.kot.hp)} {floor(X.kot.os)} {floor(X.kot.mp)} {X.kot.lvl} {X.kot.exp} {X.kot.zl}` end
-			O.zPamieci("panel" .. n, kl, p.w, p.h, px, py, function() if n == "ekw" then rysEkw(p) elseif n == "postac" then rysPostac(p) elseif n == "um" then Ks.rysUm(p, ciag and ciag.ruch and ciag.it and ciag.s) else ramka(p.w, p.h, "SKILL TREE", PAL.oknod) O.pkt(p.vx - 2, p.vy - 2, p.vw + 4, p.vh + 4, INK) end end)
+			elseif n == "postac" then kl ..= ` {ceil(X.kot.hp)} {floor(X.kot.os)} {floor(X.kot.mp)} {X.kot.lvl} {X.kot.exp} {X.kot.zl} {table.concat(p.otwG, ",")}` end
+			if n ~= "drzewo" then O.zPamieci("panel" .. n, kl, p.w, p.h, px, py, function() if n == "ekw" then rysEkw(p) elseif n == "postac" then rysPostac(p) elseif n == "um" then Ks.rysUm(p, ciag and ciag.ruch and ciag.it and ciag.s) end end) end
 			if n == "drzewo" then rysDrzewo(p, px, py, czas, dt) end
 			if n == "postac" then O.platW(kotS, px + 52 + kotS.ox, py + 104 + kotS.oy, px + 12, py + 38, px + 92, py + 112)
 			elseif n == "ekw" then local bx, by = px + p.ex + 2 * KR, py + p.ey O.platW(kotD, bx + 50 + kotD.ox, by + 119 + kotD.oy, bx + 2, by + 2, bx + 2 * KR - 5, by + 3 * KR - 5)
@@ -2014,6 +2184,8 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 				O.obrys(p.x + s.x, p.y + s.y, s.w, 28, 2, c(PAL.czer))
 				for i = 0, s.w - 40, 8 do O.pkt(p.x + s.x + 30 + i, p.y + s.y + 14, 5, 2, c(PAL.czer)) end
 			end
+		elseif s.typ == "lista" then -- lista premii rysuje się sama
+		elseif s.typ == "filtr" or s.typ == "zoom" or s.typ == "cofnij" or s.typ == "suma" or s.typ == "sumax" or s.typ == "grupa" then if not X.dotyk then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, PAP) end
 		elseif s.typ == "cel" then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, PAP)
 		elseif s.typ == "zakl" or s.typ == "strz" or s.typ == "nrs" then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h - (s.typ == "zakl" and 1 or 0), 2, PAP)
 		elseif s.typ == "in" then
@@ -2083,6 +2255,8 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 				O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, zam and PAP or SYL)
 				O.tabliczka(t, PAP, min(p.x + s.x + s.w // 2, p.x + p.w - O.szer(t) // 2 - 8), p.y + s.y - 24)
 			end
+		elseif s.typ == "wybc" then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, PAP)
+		elseif s.typ == "wybt" or s.typ == "wez" and PAN.drzewo.wybor then -- okienko wyboru: karta heksu go nie zasłania
 		elseif s.typ == "wez" and PAN.drzewo.blysk and PAN.drzewo.blysk.kl then -- wybuch klasy: karta nie zasłania
 		elseif s.typ == "wez" then
 			local r = s.ro + 2
@@ -2093,10 +2267,22 @@ function Pa.rysuj(dt, czas, x, y, g, jestMysz)
 			-- nad kartą filmik, który pokazuje, co heks robi
 			local e = Po.WEZ[s.id]
 			local film = Pk.ma(e)
-			local kw, _, _, kX, kY = kartaWezla(s.id, hx > O.FW / 2 and hx - r - w - 8 or hx + r + 8, film and max(Pk.H + 4, hy - 40) or hy - 40)
-			if film then
-				if kY >= Pk.H + 3 then Pk.rysuj(e, kX, kY - Pk.H - 2, kw, dt)
-				else Pk.rysuj(e, kX > kw + 6 and kX - kw - 3 or min(O.FW - kw - 2, kX + kw + 3), 2, kw, dt) end
+			-- droga zostaje odsłonięta: karta staje po drugiej stronie heksu niż ta, z której droga nadchodzi
+			local _, od = Po.droga(s.id)
+			local skad = od and p.wz[od] and p.wz[od].hx or s.hx
+			local wPrawo = skad < s.hx or skad == s.hx and hx < O.FW / 2
+			if wPrawo and hx + r + 10 + w > O.FW then wPrawo = false elseif not wPrawo and hx - r - w - 10 < 0 then wPrawo = true end
+			if X.dotyk and O.FH < 480 then
+				-- telefon: karta przy brzegu po drugiej stronie ekranu, pod górnymi przyciskami, żeby heks i droga zostały widoczne
+				local kx_, ky_ = hx < O.FW / 2 and O.FW - w - 6 or 6, p.hh - 2
+				if film then Pk.rysuj(e, kx_, ky_, w, dt) ky_ += Pk.H + 2 end
+				kartaWezla(s.id, kx_, ky_)
+			else
+				local kw, _, _, kX, kY = kartaWezla(s.id, wPrawo and hx + r + 8 or hx - r - w - 8, film and max(Pk.H + 4, hy - 40) or hy - 40)
+				if film then
+					if kY >= Pk.H + 3 then Pk.rysuj(e, kX, kY - Pk.H - 2, kw, dt)
+					else Pk.rysuj(e, kX > kw + 6 and kX - kw - 3 or min(O.FW - kw - 2, kX + kw + 3), 2, kw, dt) end
+				end
 			end
 		end
 	end
@@ -2141,6 +2327,7 @@ function Pa.start(x)
 			mignij = function(p, s) table.insert(blyski, { p = p, s = s, w = 0, k = cZOL }) end, miejsce = miejsce, rzecz = rzecz, strona = strona, kartaKupna = kartaKupna, glowa = Pa.glowa, kolStat = kolStat }
 		m.start(Pa.H)
 	end
+	Pr.start({ ramka = ramka, tekstK = tekstK, kolStat = kolStat })
 	Ks.start({ X = x, PAN = PAN, ramka = ramka, okienko = okienko, karta = karta, kreska = kreska, blad = function(t) blad = { t = t, w = 0 } end, ulozone = ulozone })
 end
 return Pa

@@ -35,7 +35,7 @@ return {
 		p3roc = {
 			ryczy = { "g_p3orzel", 1.4, .7 }, scena = { "g_p3grom", 1, .8 }, p3ryk = { "g_p3orzel", 1.4, .65 }, p3dziob = { "g_p3orzel", .8, 1.3 }, p3utkw = { "g_trzask", 1, .7 }, p3piora = { "g_p3skrzydla", 1.2, .9 }, p3jaja = { "g_p3orzel", .9, 1.15 },
 			p3start = { "g_p3skrzydla", 1.4, .7 }, p3cien = { "g_p3skrzydla", 1.2, .6 }, p3laduje = { "g_p3orzel", 1.2, .85 }, p3chmura = { "g_p3grom", .9, .8 }, p3lapie = { "g_p3orzel", 1.1, 1 }, p3trzyma = { "g_p3skrzydla", 1, .9 },
-			p3wichura = { "g_wiatr", 1.4, .7 }, p3zadysz = { "g_brzuch", .8, .8 }, p3prad = { "g_p3prad", 1.4, .8 }, p3oglusz = { "g_p3orzel", .9, .55 }, p3wezwij = { "g_p3orzel", 1.2, 1.2 }, p3czule = { "g_p3pisk", 1, .7 },
+			p3gniazdo = { "g_p3skrzydla", 1.4, .8 }, p3prad = { "g_p3prad", 1.4, .8 }, p3oglusz = { "g_p3orzel", .9, .55 }, p3wezwij = { "g_p3orzel", 1.2, 1.2 }, p3czule = { "g_p3pisk", 1, .7 },
 		},
 	},
 	petla = { 9114057104, .5 },

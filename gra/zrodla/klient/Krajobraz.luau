@@ -65,6 +65,7 @@ K.las2 = {
 	},
 }
 K.las3 = {
+	smugi = true,
 	rozstaw = 3.7, prog = 6.6,
 	zie = function(_, _, q)
 		if q.r then if q.r > 6.4 and q.r < 7.5 then return "kanalc", 1 elseif q.r <= 6.4 then return q.k == 1 and "l3trawc" or "l3traw", 0 end return q.k == 1 and "l3dabj" or "l3trawc", 0 end

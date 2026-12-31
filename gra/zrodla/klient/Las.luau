@@ -1,21 +1,49 @@
 --!native
 --!optimize 2
--- Las: zbiera pięć krain leśnych (Las1..Las5) w jedno miejsce, z którego czytają Kampania, Bestie, Scenka i Skarby.
--- Każda kraina to jeden plik LasN.luau. Czego w nim nie ma, bierze się z DOM poniżej. Opis pól: UMOWA w notatce „Jak zrobić krainę leśną”.
+-- Las: zbiera krainy wszystkich stref poza miastem (las, pustynia, królestwo, ruiny, podziemia) w jedno miejsce, z którego czytają Kampania, Bestie, Scenka i Skarby.
+-- Każda kraina to plik LasN.luau i dwa poziomy przed nim. Czego w nim nie ma, bierze się z DOM poniżej albo z wyglądu strefy. Opis pól: notatki „Jak zrobić krainę leśną” i „Jak zrobić poziom i krainę”.
 local PAL = require(script.Parent.Paleta)
 local R = require(script.Parent.Rysik)
-local Las = { L = { las1 = require(script.Parent.Las1), las2 = require(script.Parent.Las2), las3 = require(script.Parent.Las3), las4 = require(script.Parent.Las4), las5 = require(script.Parent.Las5) } }
-Las.N = { "las1", "las2", "las3", "las4", "las5" }
--- krainy pustyni (Pus1..Pus5) mają tę samą umowę co leśne i idą dalej tą samą kolejką; czego nie mają, bierze się z Pustynia.luau
-local Sf, PD = require(script.Parent.Strefy), nil
-if Sf.pustynia then
-	PD = require(script.Parent.Pustynia)
-	for i = 1, 5 do
-		local n = "pus" .. i
-		Las.L[n] = (Sf.pustynia == "0" or Sf.pustynia == tostring(i)) and require(script.Parent["Pus" .. i]) or PD.pusta(i)
+local Lo, KRJ = require(script.Parent.Losuj), require(script.Parent.Krajobraz)
+local Sf, PD = require(script.Parent.Strefy), require(script.Parent.Pustynia)
+local Las = { L = {}, N = {} } -- N = wszystkie poziomy po kolei: las1p1, las1p2, las1, las2p1…
+-- wygląd domyślny strefy: pustynia ma swój, dalsze strefy w pliku Sre.luau, Azt.luau, Pie.luau (pole DOM); czego i tam nie ma, bierze się z pustyni
+local DOMY = { pus = PD.DOM }
+Las.STREFA = {} -- [przedrostek] = plik strefy: DOM, OTOCZ, TEREN, MINI, MAPA (tło okna mapy)
+for _, p in { "sre", "azt", "pie" } do local f = script.Parent:FindFirstChild(p:sub(1, 1):upper() .. p:sub(2)) Las.STREFA[p] = f and Sf.jestStrefa(p) and require(f) or {} DOMY[p] = Las.STREFA[p].DOM or {} end
+-- ---------- poziomy krainy ----------
+-- Kraina ma trzy poziomy: LasNp1.luau, LasNp2.luau i LasN.luau (ostatni, tam stoi główny boss krainy). Plik poziomu podaje tylko to, co jest inne niż w krainie: resztę dziedziczy.
+-- Tego nie dziedziczy, bo należy do jednego poziomu:
+local WLASNE = {}
+for _, q in { "T", "RU", "POC", "SCENKI", "SMIERC", "PRZEM", "STANY", "start", "rysuj", "zadania", "GLOSY", "MOWA", "KOT", "RADA", "RADAK", "WEJ", "BOSS", "FIN", "BRAMA", "UKLAD", "ZNAJ", "MO", "XP", "N", "LOSUJ", "KRAJ", "ODC", "buduj", "krok", "podloga", "duszki", "czysc", "zginal", "pusta", "WAGA" } do WLASNE[q] = true end
+local function plik(n) local f = script.Parent:FindFirstChild(n:sub(1, 1):upper() .. n:sub(2)) return f and Sf.prawdziwa(n) and require(f) or nil end
+-- zanim kraina dostanie swój przepis na losową mapę, pożycza go od pierwszej krainy lasu
+local ZASTL, ZASTK = Lo.KR.las1, table.clone(KRJ.las1)
+ZASTK.atlas = "1"
+local function razem(a, b) local r = table.clone(a) for x, y in b or {} do r[x] = y end return r end
+for z = 2, #Sf.L do for _, k in Sf.L[z].kraje do
+	local baza = plik(k) or PD.pusta(k)
+	local los, kra = baza.LOSUJ or Lo.KR[k], baza.KRAJ or KRJ[k]
+	if not (los and kra) then los, kra = ZASTL, ZASTK end
+	kra.atlas = kra.atlas or k:sub(1, 3) == "las" and k:sub(4) or k -- folder dane/atlas… wspólny dla trzech poziomów
+	Lo.KR[k], KRJ[k] = nil, nil
+	for _, n in Sf.poziomy(k) do
+		local q = baza
+		if n ~= k then
+			q = plik(n) or PD.pusta(n)
+			q.baza = baza
+			setmetatable(q, { __index = function(_, pole) if not WLASNE[pole] then return baza[pole] end return nil end })
+		end
+		if q.pusta then q.UKLAD = nil end
+		-- losowa mapa: LOSUJ = układ (Losuj.luau), KRAJ = krajobraz (Krajobraz.luau), ODC = barwa światła { barwa, moc }. Poziom dopisuje tylko różnice do swojej krainy. Kto ma UKLAD, ten ma stałą planszę dane/<nazwa>.
+		if not q.UKLAD then
+			Lo.KR[n], KRJ[n] = razem(los, n ~= k and q.LOSUJ), razem(kra, n ~= k and q.KRAJ)
+			KRJ[n].odcien = q.ODC
+		end
+		Las.L[n] = q
 		table.insert(Las.N, n)
 	end
-end
+end end
 local cos, sin, pi = math.cos, math.sin, math.pi
 local function kr(o, z, r, h, k) for _, q in { { 1, .5 }, { .5, 1 }, { .8, .8 } } do o:m(0, 0, z, q[1] * r, q[2] * r, h, k) end end
 
@@ -105,6 +133,15 @@ function D.powrot()
 	o:m(0, 0, 22, 3.4, 3.4, 3.6, PAL.swiatlo) o:m(0, 0, 25.6, 4.2, 4.2, 1, PAL.latarnia)
 	return R.duszek(o, { prog = .5 })
 end
+-- drogowskaz na następny poziom krainy: czerwona strzałka z tyloma pazurami, który to poziom
+function D.naprzod(nr)
+	local o = R.model(-24, 1.35)
+	o:m(0, 0, 0, 7, 6, 2, PAL.skala) o:m(0, 0, 0, 2.6, 2.6, 24, PAL.pien)
+	o:m(-1, -1.6, 13, 16, 1.4, 7, PAL.czer) o:m(-9.6, -1.6, 14.2, 2.4, 1.4, 4.6, PAL.czer) o:m(-11.4, -1.6, 15.4, 1.8, 1.4, 2.2, PAL.czer) o:m(-1, -2.4, 13, 16, .3, 1, PAL.czerc)
+	for i = 1, nr do local x = (i - (nr + 1) / 2) * 4 o:m(x, -2.5, 14.8, 1.4, .5, 3.6, PAL.papier) o:m(x + .5, -2.5, 14.2, 1, .5, 1, PAL.papier) end
+	o:m(0, 0, 24, 3.4, 3.4, 3.2, PAL.swiatlo) o:m(0, 0, 27.2, 4.2, 4.2, 1, PAL.czerc)
+	return R.duszek(o, { prog = .5 })
+end
 -- schowki do kliknięcia: n = napis, rys(e) = obrazek (e = 0 zamknięty, 1 otwarty), dz = dźwięk otwarcia
 D.SCHOWKI = {
 	{ n = "HOLLOW LOG", dz = "drewno", rys = function(e)
@@ -125,7 +162,8 @@ D.SCHOWKI = {
 function Las.co(n, pole)
 	local k = Las.L[n]
 	local v = k and k[pole]
-	if v == nil and PD and n:sub(1, 3) == "pus" then v = PD.DOM[pole] end
+	local pre = n:sub(1, 3)
+	if v == nil and DOMY[pre] then v = DOMY[pre][pole] if v == nil then v = PD.DOM[pole] end end
 	if v == nil then return D[pole] end
 	return v
 end
@@ -139,7 +177,7 @@ local czyj = {} -- [typ potwora] = kraina, która umie go narysować
 local WAGA = { las1 = { 1.7, 1.5 }, las2 = { 1.9, 1.6 }, las3 = { 2.1, 1.7 }, las4 = { 2.3, 1.8 }, las5 = { 2.5, 1.9 } }
 for _, n in Las.N do
 	local k = Las.L[n]
-	WAGA[n] = WAGA[n] or k.WAGA or { 3, 2 } -- krainy pustyni mają swoje liczby u siebie
+	WAGA[n] = WAGA[n] or k.WAGA or WAGA[Sf.kraj(n)] or k.baza and k.baza.WAGA or { 3, 2 } -- krainy pustyni i dalsze mają swoje liczby u siebie
 	for ty, t in k.T or {} do if Las.T[ty] then error(`dwie krainy mają potwora {ty}`) end Las.T[ty] = t czyj[ty] = k if not t.boss then t.hp *= WAGA[n][1] t.bije = WAGA[n][2] end end
 	for p, f in k.POC or {} do Las.POC[p] = f end
 	for ty, s in k.SCENKI or {} do Las.SCENKI[ty] = s end
@@ -154,7 +192,8 @@ function Las.start(N)
 	return RU
 end
 function Las.rysuj(w, duszek, czas, r) return czyj[w.typ].rysuj(w, duszek, czas, r) end
-function Las.zadania(n, l, duszek) if Las.L[n].zadania then Las.L[n].zadania(l, duszek) end end
+-- obrazki potworów do policzenia zawczasu: poziom dokłada swoje do tych z krainy
+function Las.zadania(n, l, duszek) local k = Las.L[n] if k.baza and k.baza.zadania then k.baza.zadania(l, duszek) end if k.zadania then k.zadania(l, duszek) end end
 -- haki, których kraina może użyć albo nie: krok(dt), podloga(ekran, O), duszki(dodaj, duszek, czas), czysc(), zginal(w)
 function Las.hak(n, h, ...) local k = Las.L[n] if k and k[h] then k[h](...) end end
 return Las

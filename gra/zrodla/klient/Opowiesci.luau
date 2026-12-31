@@ -301,7 +301,7 @@ local LAS = {
 					daj(pudlo(P, 1.2, 3), x + sin(P.t * 5 - .4) * 6, g - 58 * P.k) daj(kot(P, "maly", 60, 1, "rece", P.t * 8), x + sin(P.t * 5 - .8) * 9, g - 72 * P.k)
 					for i = 0, 4 do local e = (P.t * 1.6 + i / 5) % 1 chmura(x - a.w * .5 - e * 110, y - 8 - e * 26, 4 + e * 13) end
 				end,
-				dym = { { "Can you even drive?", .33, .36, .46, .6, od = .5, mw = 150 }, { "I CAN HONK!", .7, .3, .54, .62, od = 1.2, r = "krzyk", mw = 170 } }, pod = { { "One taxi. Nine cats. No seat belts.", "gl" } }, zz = { { "HONK!", .84, .56, 5, PAL.zloto, od = .3 } }, dz = { { "g_trabka", .8, 1, .3 } },
+				dym = { { "Can you even drive?", .33, .36, .46, .6, od = .5, mw = 150 }, { "I CAN HONK!", .7, .3, .54, .62, od = 1.2, r = "krzyk", mw = 170 } }, pod = { { "One taxi. Nine cats. No seat belts.", "gl" } }, zz = { { "HONK!", .84, .56, 5, PAL.zloto, od = .3 } }, dz = { { "g_p3slon", .8, 1, .3 } },
 			},
 		},
 		{
@@ -518,7 +518,7 @@ if Sf.pustynia then
 						for i = 0, 1 do tarcza(P.w * .5, P.h * .9, P.h * (.17 - i * .02), i == 0 and INK or c(PAL.ogienj)) end daj(pies(P, 30, 2, "siedzi", floor(P.t * 4)), P.w * .5, P.h * .98)
 						pylki(P, 16, PAL.ogienj, 24, 3)
 					end,
-					pod = { { "His plan: go back in time and wake CERBERUS, the giant hound of the underworld.", "gl" } }, dym = { { "Woof?", .68, .8, .56, .84, od = .9 } }, zz = { { "GRRRR", .82, .56, 5, PAL.blyskj, od = .45 } }, dz = { { "g_lew", 1.2, .6, .45 }, { "g_piesM", .8, 1.6, .9 } },
+					pod = { { "His plan: go back in time and wake CERBERUS, the giant hound of the underworld.", "gl" } }, dym = { { "Woof?", .68, .8, .56, .84, od = .9 } }, zz = { { "GRRRR", .82, .56, 5, PAL.blyskj, od = .45 } }, dz = { { "g_lew", 1.2, .6, .45 }, { "g_wilk", .4, 1.8, .9 } },
 				},
 			},
 			{ u = "3b",
@@ -623,7 +623,7 @@ if Sf.pustynia then
 						local f = floor(P.t * 6)
 						daj(pies(P, -58, 1.7, "zapiera", f), P.w * .24, P.h * .96) lancuch(P.w * .27, P.h * .84, P.w * .4, P.h * .8, 10) daj(grim(P, 40, 2.5, "ciagnie", f), P.w * .42, P.h * .98)
 					end,
-					pod = { { "Someone was already ahead of them.", "gl" } }, dym = { { "Faster, my little monster! Soon you will have THREE heads!", .6, .26, .45, .62, r = "zly", od = .5, mw = 230 }, { "Three dinners?", .13, .5, .21, .74, od = 1.6, r = "mysl", mw = 130 } }, dz = { { "g_wiatr", .7, .8 }, { "g_smiechM", .9, .9, .5 }, { "g_piesM", .7, 1.6, 1.6 } },
+					pod = { { "Someone was already ahead of them.", "gl" } }, dym = { { "Faster, my little monster! Soon you will have THREE heads!", .6, .26, .45, .62, r = "zly", od = .5, mw = 230 }, { "Three dinners?", .13, .5, .21, .74, od = 1.6, r = "mysl", mw = 130 } }, dz = { { "g_wiatr", .7, .8 }, { "g_smiechM", .9, .9, .5 }, { "g_wilk", .4, 1.8, 1.6 } },
 				},
 				{ -- nowy obóz
 					tlo = function(P)
@@ -648,6 +648,7 @@ if Sf.pustynia then
 		},
 	}
 	-- ==================== PO SFINKSIE ====================
+	local LAT = Sf.L[4] ~= nil -- gdy jest już średniowiecze, brama prowadzi osiemset lat wstecz (dalszy ciąg w Opowiesci2.luau)
 	Kx.O.brama = {
 		tyt = "THROUGH THE GATE", strony = {
 			{
@@ -656,7 +657,7 @@ if Sf.pustynia then
 					for i = 0, 11 do local a = i * pi / 6 local x, y = P.w * .5 + cos(a) * P.h * .41, P.h * .42 + sin(a) * P.h * .41 tarcza(x, y, 13, INK) tarcza(x, y, 9, c(i % 3 == 0 and PAL.czer or PAL.zloto)) end
 					wydmy(P, P.h * .78, P.h * .04, PAL.kpiasekd, PAL.kpiasek, 1)
 					daj(grim(P, 30, 2.1, "smieje", 1), P.w * .82, P.h * .82) daj(pies(P, -30, 1.5, "siedzi", 1), P.w * .71, P.h * .82) daj(kot(P, "dziad", 60, 2.2, "wskazuje"), P.w * .2, P.h * .81) daj(kot(P, "maly", 40, 1.4, "rece", 2), P.w * .32, P.h * .81) daj(kot(P, "ja", 22, 2.6, "gotowy"), P.w * .49, P.h * .82)
-					okladka(P, 4, "THROUGH THE GATE", "MIND THE STEP. IT IS 3000 YEARS DEEP.")
+					okladka(P, 4, "THROUGH THE GATE", LAT and "MIND THE STEP. IT IS 800 YEARS DEEP." or "MIND THE STEP. IT IS 3000 YEARS DEEP.")
 				end },
 			},
 			{
@@ -668,7 +669,7 @@ if Sf.pustynia then
 				{ -- za późno
 					tlo = function(P) dyw(P, 0, P.h, { PAL.pindygo, PAL.pturkus, PAL.pindygo }) kreski(P, P.w * .55, P.h * .5, P.h * .5, PAL.pturkusj, 6) end,
 					rys = function(P) local f, q = floor(P.t * 7), min(1, P.t / 6) wir(P, P.w * .52, P.h * .45, P.h * .42, P.t * 1.5) daj(pies(P, -60, 1.6, "zapiera", f), P.w * .74, P.h * .92) lancuch(P.w * .55, P.h * .62, P.w * .69, P.h * .78, 6) daj(grim(P, 30, 3.2 - .8 * floor(q * 4) / 4, "ciagnie", f), P.w * .44, P.h * .96) end,
-					dym = { { "Too late, kittens! Three thousand years too late!", .3, .2, .43, .36, r = "zly", mw = 190 }, { "STOP HIM!", .16, .72, -.02, .9, od = 1.1, r = "krzyk", mw = 130 } }, dz = { { "g_smiechM", 1, .75 } },
+					dym = { { LAT and "Too late, kittens! Eight hundred years too late!" or "Too late, kittens! Three thousand years too late!", .3, .2, .43, .36, r = "zly", mw = 190 }, { "STOP HIM!", .16, .72, -.02, .9, od = 1.1, r = "krzyk", mw = 130 } }, dz = { { "g_smiechM", 1, .75 } },
 				},
 				{ -- piesek się ogląda
 					tlo = function(P) dyw(P, 0, P.h, { PAL.pindygo, PAL.pturkus, PAL.pturkusj }) blask(P.w * .5, P.h * .6, 40, P.h * .7, PAP, 8) end,
@@ -676,7 +677,7 @@ if Sf.pustynia then
 						local f = floor(P.t * 3) daj(pies(P, 25, 3, "siedzi", f), P.w * .46, P.h * .95) lancuch(P.w * .56, P.h * .7, P.w * 1.04, P.h * .56, 12)
 						pylki(P, 14, PAL.papier, 30, 4)
 					end,
-					pod = { { "The little dog looked back. Just once.", "gl" } }, dym = { { "They looked like nice cats.", .68, .3, .5, .56, od = .8, r = "mysl", mw = 170 } }, dz = { { "g_piesM", .7, 1.7, .5 } },
+					pod = { { "The little dog looked back. Just once.", "gl" } }, dym = { { "They looked like nice cats.", .68, .3, .5, .56, od = .8, r = "mysl", mw = 170 } }, dz = { { "g_wilk", .4, 1.8, .5 } },
 				},
 			},
 			{
@@ -704,7 +705,7 @@ if Sf.pustynia then
 						tarcza(x - 62, y - 4, 7, INK)
 						daj(kot(P, "rybak", 40, 1.9, "boi"), P.w * .17, P.h * .99) daj(kot(P, "ja", -40, 1.9, "stoi", P.t * 3), P.w * .84, P.h * .99)
 					end,
-					pod = { { "The fish came back three thousand years late.", "gl" } }, dym = { { "Kevin...", .2, .38, .18, .62, od = .6, mw = 120 }, { "He aged well.", .78, .3, .83, .6, od = 1.3, mw = 140 } }, dz = { { "osc", 1, .8, .1 }, { "g_miech", .4, .8, .6 } },
+					pod = { { LAT and "The fish came back eight hundred years late." or "The fish came back three thousand years late.", "gl" } }, dym = { { "Kevin...", .2, .38, .18, .62, od = .6, mw = 120 }, { "He aged well.", .78, .3, .83, .6, od = 1.3, mw = 140 } }, dz = { { "osc", 1, .8, .1 }, { "g_miech", .4, .8, .6 } },
 				},
 			},
 			{
@@ -725,5 +726,12 @@ if Sf.pustynia then
 			},
 		},
 	}
+	-- dalsze strefy: te same pędzle i postacie
+	if LAT then
+		require(script.Parent.Opowiesci2)(Kx, {
+			mie = mie, dyw = dyw, promienie = promienie, kreski = kreski, tarcza = tarcza, blask = blask, gwiazdy = gwiazdy, ksiezyc = ksiezyc, raz = raz, kot = kot, daj = daj, cien = cien, poza = poza, pudlo = pudlo, klebek = klebek,
+			nitka = nitka, pylki = pylki, chmura = chmura, mur = mur, okladka = okladka, ulica = ulica, grim = grim, pies = pies, lancuch = lancuch, cerber = cerber, wir = wir, sylw = sylw, skala = skala, rybka = rybka,
+		})
+	end
 end
 return Kx

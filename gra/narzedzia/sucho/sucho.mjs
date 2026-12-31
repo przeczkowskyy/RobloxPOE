@@ -15,7 +15,7 @@ export function skompiluj(zr,nazwa){let js;try{js=tlumacz(zr,nazwa)}catch(e){con
   if(env.JS)fs.writeFileSync(env.JS+'/'+path.basename(nazwa)+'.js',js)
   return new vm.Script(js,{filename:nazwa}).runInThisContext()}
 // ---------- drzewo modułów ----------
-function modul(nazwa,plik,rodzic){const o={Name:nazwa,Parent:rodzic,ClassName:'ModuleScript',ΩP:plik,ΩJ:null,WaitForChild:(s,n)=>{if(!s[n]&&nazwa==='dane'&&/^pus\d$/.test(n)&&s.karawan)return s.karawan/* planszy pustyni jeszcze nie ma: w próbach udaje ją karawana */;if(!s[n])throw new Error('brak '+nazwa+'.'+n);return s[n]},FindFirstChild:(s,n)=>s[n],Clone:()=>{const q=modul(nazwa,plik,rodzic);dzieci(q);return q},IsA:()=>false,GetChildren:s=>S.mt(s.ΩD||[]),Destroy:()=>{}};return o}
+function modul(nazwa,plik,rodzic){const o={Name:nazwa,Parent:rodzic,ClassName:'ModuleScript',ΩP:plik,ΩJ:null,WaitForChild:(s,n)=>{if(!s[n])throw new Error('brak '+nazwa+'.'+n);return s[n]},FindFirstChild:(s,n)=>s[n],Clone:()=>{const q=modul(nazwa,plik,rodzic);dzieci(q);return q},IsA:()=>false,GetChildren:s=>S.mt(s.ΩD||[]),Destroy:()=>{}};return o}
 function dzieci(o){const d=path.dirname(o.ΩP);if(!/init\.(client\.)?luau$/.test(o.ΩP))return;o.ΩD=[]
   for(const f of fs.readdirSync(d,{withFileTypes:true})){
     if(f.isDirectory()){const p=path.join(d,f.name,'init.luau');if(fs.existsSync(p)){const m=modul(f.name,p,o);dzieci(m);o[f.name]=m;o.ΩD.push(m)}}
@@ -32,7 +32,7 @@ G.require=m=>{
   const f=skompiluj(q,path.relative(ZR,m.ΩP).replace(/\\/g,'/'));const G2=Object.create(G);G2.script=m
   const v=S.one(f(RT,G2));m.ΩJ={v};return v
 }
-const atr={};if(env.PUSTYNIA)atr.Pustynia=env.PUSTYNIA;G.workspace=S.nic('workspace',{GetAttribute:(_,k)=>atr[k],SetAttribute:(_,k,v)=>{atr[k]=v},WaitForChild:()=>undefined,FindFirstChild:()=>undefined,CurrentCamera:S.nic('kamera')})
+const atr={};if(env.PUSTYNIA)atr.Pustynia=env.PUSTYNIA;if(env.KRAJE)atr.Kraje=env.KRAJE;G.workspace=S.nic('workspace',{GetAttribute:(_,k)=>atr[k],SetAttribute:(_,k,v)=>{atr[k]=v},WaitForChild:()=>undefined,FindFirstChild:()=>undefined,CurrentCamera:S.nic('kamera')})
 const USL={
   EncodingService:{Base64Decode:(_,b)=>new S.Buf(new Uint8Array(Buffer.from(Buffer.from(b.u).toString('latin1'),'base64'))),DecompressBuffer:(_,b)=>new S.Buf(new Uint8Array(zlib.zstdDecompressSync(b.u))),Base64Encode:(_,b)=>new S.Buf(new Uint8Array(Buffer.from(Buffer.from(b.u).toString('base64'),'latin1'))),CompressBuffer:(_,b)=>new S.Buf(new Uint8Array(zlib.zstdCompressSync(b.u)))},
   RunService:{IsStudio:()=>true,IsRunning:()=>false,IsServer:()=>false,IsClient:()=>true,RenderStepped:S.nic(),Heartbeat:S.nic()},

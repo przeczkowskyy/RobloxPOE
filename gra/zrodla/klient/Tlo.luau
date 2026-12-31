@@ -1,67 +1,25 @@
 --!native
 --!optimize 2
--- Tła: przygaszone otoczenie krain zamiast pustki wokół pomieszczeń, nocne miasto, przez które jedzie taksówka, i leśna ścieżka, którą kotek biegnie z obozu do krainy.
--- Otoczenie wpisuje się w planszę raz, przy jej wczytaniu, więc w czasie gry nic nie kosztuje. Pomieszczenia zapalają się na nim tak jak dawniej.
+-- Tła: teren za ścianami krain (Krance.luau), nocne miasto, przez które jedzie taksówka, i leśna ścieżka, którą kotek biegnie z obozu do krainy.
+-- Teren wpisuje się w planszę raz, przy jej wczytaniu, więc w czasie gry nic nie kosztuje. Pomieszczenia zapalają się na nim tak jak dawniej.
 local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
-local Ms, Sf, Sl = require(script.Parent.Miasto), require(script.Parent.Strefy), require(script.Parent.Skladak)
+local Ms, Sf, Kr = require(script.Parent.Miasto), require(script.Parent.Strefy), require(script.Parent.Krance)
 local floor, max, min, abs, sin, cos, pi = math.floor, math.max, math.min, math.abs, math.sin, math.cos, math.pi
 local ru32, wu32, ru8, copy = buffer.readu32, buffer.writeu32, buffer.readu8, buffer.copy
 local T = {}
 local c = O.c
 local INK, PAP = R.INK, R.PAP
-local MROK = R.hx(PAL.mrok)
-local cMROK, cMROKC = c(PAL.mrok), c(PAL.mrokc)
 local function mie(a, b, t) return R.u32(R.mix(R.hx(a), R.hx(b), t)) end
 
--- ---------- rzeczy stojące w ciemności ----------
 local function wal(o, x, y, z, r, h, k) for _, q in { { 1, .5 }, { .5, 1 }, { .8, .8 } } do o:box(x, y, z, q[1] * r, q[2] * r, h, k) end end
 -- rura leżąca wzdłuż y: ośmiokąt z klocków
 local function rura(o, x, z, r, dl, k, kk)
 	for _, q in { { 1, .5 }, { .5, 1 }, { .8, .8 } } do o:box(x, 0, z + r * (1 - q[2]) / 2, q[1] * r, dl, q[2] * r, k) end
 	for _, y in { -dl * .32, dl * .32 } do for _, q in { { 1.2, .6 }, { .6, 1.2 }, { .95, .95 } } do o:box(x, y, z + r * (1 - q[2]) / 2, q[1] * r, .5, q[2] * r, kk) end end
 end
-local function auto(nr, w) return function() return Ms.auto(nr, w, 0) end end
 local function mo(rot, f, prog) return function() local o = R.model(rot, 1) f(o) return R.duszek(o, { prog = prog or .4 }) end end
-local function skrzynki(o)
-	for _, q in { { 0, 0, 0, 2 }, { 1.9, .5, 0, 1.6 }, { .4, .2, 2, 1.5 } } do
-		o:box(q[1], q[2], q[3], q[4], q[4], q[4], PAL.skrzynia) for _, z in { 0, q[4] - .3 } do o:box(q[1], q[2], q[3] + z, q[4] + .14, q[4] + .14, .32, PAL.wieko) end
-	end
-end
-local function kratownica(o) o:box(0, 0, 0, 4, 4, .3, PAL.kmur) for i = -1, 1 do o:box(i * 1.1, 0, .3, .5, 3, .06, PAL.tusz) end end
-local function filar(o, k, kk, h) o:box(0, 0, 0, 2.6, 2.6, .6, k) wal(o, 0, 0, .6, 1.9, h, kk) o:box(0, 0, .6 + h, 2.6, 2.6, .6, k) end
-local function kostkaZlomu(o, x, y, z, i)
-	local k = ({ PAL.rdza, PAL.nieb, PAL.lakier, PAL.szaryj, PAL.kosz, PAL.czerc })[i % 6 + 1]
-	o:box(x, y, z, 1.9, 1.9, 1.5, k) o:box(x + .3, y, z + .5, 1.5, 1.96, .3, PAL.latarnia) o:box(x, y - .3, z + 1, 1.96, .9, .25, PAL.stal)
-end
-local function opony(o, ile) for i = 0, ile - 1 do wal(o, (i * ile % 3 - 1) * .12, (i % 3 - 1) * .12, i * .62, 2.1, .58, PAL.latarnia) end wal(o, 0, 0, ile * .62, .9, .04, PAL.tusz) end
-local RZE = {
-	kanal = {
-		mo(0, function(o) rura(o, 0, .3, 2.4, 9, PAL.kanal, PAL.kmur) end), mo(90, function(o) rura(o, 0, .3, 2.4, 9, PAL.kanal, PAL.kmur) end),
-		mo(0, function(o) rura(o, -1, .1, 1.2, 8, PAL.guzik, PAL.latarnia) rura(o, .9, .1, 1.2, 8, PAL.kanal, PAL.latarnia) end),
-		mo(90, function(o) rura(o, 0, .2, 1.7, 7, PAL.guzik, PAL.latarnia) wal(o, 0, 0, 1.8, 1, 1, PAL.latarnia) o:box(0, 0, 2.8, 2, .3, .3, PAL.czer) o:box(0, 0, 2.8, .3, 2, .3, PAL.czer) end),
-		mo(0, function(o) filar(o, PAL.kmurj, PAL.kmur, 5) end), mo(0, kratownica), mo(0, skrzynki),
-		mo(0, function(o) for _, q in { { 0, 0 }, { 1.7, .4 }, { .7, -1.5 } } do wal(o, q[1], q[2], 0, 1.6, 2, PAL.kosz) wal(o, q[1], q[2], .5, 1.7, .25, PAL.latarnia) end end),
-	},
-	zlom = {
-		auto(1, true), auto(2, false), auto(6, true), auto(4, false),
-		mo(0, function(o) for i, q in { { -2, 0, 0 }, { 0, 0, 0 }, { 2, 0, 0 }, { -1, 2, 0 }, { 1, 2, 0 }, { -1, .4, 1.5 }, { 1, .6, 1.5 }, { 0, .8, 3 } } do kostkaZlomu(o, q[1], q[2], q[3], i * 5) end end),
-		mo(0, function(o) for i, q in { { 0, -1, 0 }, { 0, 1, 0 }, { 2, 0, 0 }, { .3, 0, 1.5 } } do kostkaZlomu(o, q[1], q[2], q[3], i * 7 + 2) end end),
-		mo(0, function(o) opony(o, 6) end), mo(0, function(o) opony(o, 3) end),
-		mo(0, function(o) for i = 0, 6 do local p = o:at(0, 0, i * .22, i * 53) p:box(0, 0, 0, 3.6 - i * .2, .7, .24, i % 2 == 0 and PAL.rdza or PAL.stal) end end),
-	},
-	muzeum = {
-		mo(0, function(o) filar(o, PAL.mur, PAL.posadzka, 6) end), mo(0, function(o) filar(o, PAL.mur, PAL.posadzka, 2.2) end), mo(0, skrzynki),
-		-- popiersie kota
-		mo(0, function(o) o:box(0, 0, 0, 2, 2, .4, PAL.skala) o:box(0, 0, .4, 1.5, 1.5, 1.6, PAL.skalaj) o:box(0, 0, 2, 1.9, 1.9, .3, PAL.skala) o:box(0, 0, 2.3, 1, .8, .5, PAL.krem) o:box(0, 0, 2.8, 1.6, 1.4, 1.3, PAL.papier) for q = -1, 1, 2 do o:box(q * .55, 0, 4.1, .45, .4, .5, PAL.papier) end end),
-		-- waza
-		mo(0, function(o) o:box(0, 0, 0, 2, 2, 1, PAL.skala) for _, q in { { 1, 1, .3 }, { 1.3, 1.7, .5 }, { 1.8, 2, .6 }, { 2.3, 1.5, .4 }, { 2.7, .9, .4 }, { 3.1, 1.3, .2 } } do wal(o, 0, 0, q[1], q[2], q[3], q[1] == 1.8 and PAL.zloto or PAL.niebj) end end),
-		-- gablota
-		mo(0, function(o) o:box(0, 0, 0, 3, 2, 1.2, PAL.skrzynia) o:box(0, 0, 1.2, 2.8, 1.8, 1.8, PAL.szybaj) o:box(0, 0, 3, 3, 2, .25, PAL.wieko) end),
-		-- żebra dinozaura
-		mo(45, function(o) o:box(0, 0, 0, 5.6, 2.4, .3, PAL.skala) o:box(0, 0, 2.3, 5.2, .4, .4, PAL.krem) for i = -2, 2 do for q = -1, 1, 2 do o:box(i, q * .8, .9, .26, .26, 1.5, PAL.krem) o:box(i, q * .45, 2.2, .26, .9, .26, PAL.krem) end end o:box(-3.1, 0, 2.2, 1.5, 1, .9, PAL.krem) end),
-	},
-}
+local RZE = {}
 -- ---------- las: rzeczy, które stoją dookoła krain leśnych i obozu oraz wzdłuż ścieżki, którą biegnie kotek ----------
 -- drzewo liściaste: h = wysokość pnia, d = szerokość korony; świerk: ile pięter
 local function lisc(o, x, y, h, d, a, b, p) o:box(x, y, 0, .9, .9, h + .5, p) wal(o, x, y, h, d * .8, .9, b) wal(o, x, y, h + .9, d, 1.5, a) wal(o, x, y, h + 2.4, d * .72, 1.1, a) wal(o, x, y, h + 3.5, d * .4, .8, b) end
@@ -153,31 +111,7 @@ RZE.oboz = {
 	mo(0, function(o) krzak(o, PAL.drzewo4, PAL.drzewo5, 3) end),
 	mo(0, function(o) for i = 0, 5 do o:at(0, 0, .2, i * 60, 1, 56):box(0, 0, 0, .7, .2, 2.4, i % 2 == 0 and PAL.drzewo3 or PAL.drzewo2) end end),
 }
--- odc = odcinki pełnych pikseli, od razu w przygaszonych barwach
-local GOT = {}
-local JASNO = { kanal = .52, zlom = .42, muzeum = .5, ziemia = .4 } -- ile zostaje z pełnej barwy (w lasach .6)
-local function przygas(s, kol, ile)
-	local w, h, b, o = s.w, s.h, buffer.create(s.w * s.h * 4), {}
-	local zam = {}
-	for r = 0, h - 1 do
-		local od = nil
-		for x = 0, w do
-			local p = x < w and ru32(s.col, (r * w + x) * 4) or 0
-			if p ~= 0 then
-				local q = zam[p]
-				if not q then
-					q = p == INK and cMROKC or R.u32(R.mix(MROK, R.mix({ bit32.band(p, 255), bit32.extract(p, 8, 8), bit32.extract(p, 16, 8) }, kol, .12), ile or .6))
-					zam[p] = q
-				end
-				wu32(b, (r * w + x) * 4, q)
-				od = od or x
-			elseif od then table.insert(o, { r, od, x }) od = nil end
-		end
-	end
-	return { b = b, w = w, h = h, ox = s.ox, oy = s.oy, o = o, sh = s.sh, sw = s.sw, shh = s.shh, sx = s.sx, sy = s.sy }
-end
-local BARWA = { kanal = PAL.guzik, zlom = PAL.rdza, muzeum = PAL.fiolet, oboz = PAL.ziel, ziemia = PAL.fiolet, las1 = PAL.l1laka, las2 = PAL.l2wodaj, las3 = PAL.l3swj, las4 = PAL.l4tur, las5 = PAL.l5lisj }
-local function rodzaj(n) return DRZ[n] and n or n:match("^kanal") or n:match("^zlom") or n:match("^muzeum") end
+local function rodzaj(n) n = Sf.kraj(n) return DRZ[n] and n or n:match("^kanal") or n:match("^zlom") or n:match("^muzeum") end
 function T.jest(n) return rodzaj(n) ~= nil end
 -- leśne rzeczy zostają też w pełnych barwach, bo stoją wzdłuż ścieżki
 local SUR = {}
@@ -186,129 +120,36 @@ local function surowe(k, i)
 	if not SUR[k][i] then SUR[k][i] = RZE[k][i]() end
 	return SUR[k][i]
 end
-local function rzecz(k, i)
-	GOT[k] = GOT[k] or {}
-	if not GOT[k][i] then GOT[k][i] = przygas(DRZ[k] and surowe(k, i) or RZE[k][i](), R.hx(BARWA[k])) end
-	return GOT[k][i]
-end
-local function rzeczy(k) for i = 1, #RZE[k] do rzecz(k, i) end return GOT[k] end
--- ---------- miasto i podziemia: dachy, mury i sterty, które szczelnie wypełniają wszystko dookoła pomieszczeń ----------
--- każdy klocek stoi na polu 4 na 4, więc razem nie zostawiają żadnej szpary; h = wysokość
-local function mur(o, h, k, kk, cegly)
-	o:box(0, 0, 0, 4, 4, h, k) o:box(0, 0, h, 4, 4, .3, kk)
-	for z = .6, h - .5, .8 do for i = 0, 2 do
-		local x = -1.5 + (i * 1.3 + (z // .8 % 2) * .6) % 3.2
-		if (i * 5 + floor(z * 7)) % 3 > 0 then o:box(x, -2, z, .8, .06, .34, cegly) end
-		if (i * 3 + floor(z * 5)) % 3 > 0 then o:box(2, x, z, .06, .8, .34, cegly) end
-	end end
-end
-local function dachP(o, h, k, kk) -- płaski dach z murkiem dookoła
-	o:box(0, 0, 0, 4, 4, h, k)
-	for q = -1, 1, 2 do o:box(q * 1.8, 0, h, .4, 4, .5, kk) o:box(0, q * 1.8, h, 4, .4, .5, kk) end
-end
-local WYP = {
-	kanal = {
-		function(o) mur(o, 2.4, PAL.kmur, PAL.kmurj, PAL.kanal) end, function(o) mur(o, 3.6, PAL.kmur, PAL.kmurj, PAL.kanal) end, function(o) mur(o, 1.4, PAL.kanal, PAL.kmur, PAL.kmur) end,
-		-- rury na wierzchu
-		function(o) mur(o, 1.8, PAL.kmur, PAL.kmurj, PAL.kanal) for _, x in { -.8, .9 } do for _, q in { { 1, .5 }, { .5, 1 }, { .8, .8 } } do o:box(x, 0, 2.1 + .6 * (1 - q[2]), q[1] * 1.2, 4, q[2] * 1.2, PAL.guzik) end o:box(x, 0, 2.05, 1.4, .5, 1.4, PAL.latarnia) end end,
-		function(o) mur(o, 1.8, PAL.kmur, PAL.kmurj, PAL.kanal) for _, q in { { 1, .5 }, { .5, 1 }, { .8, .8 } } do o:box(0, 0, 2.1 + .8 * (1 - q[2]), 4, q[1] * 1.6, q[2] * 1.6, PAL.kosz) end o:box(-.9, 0, 2.05, .5, 1.9, 1.9, PAL.latarnia) o:box(.4, 0, 3.7, .3, .3, .6, PAL.latarnia) o:box(.4, 0, 4.3, 1.3, 1.3, .2, PAL.czer) end,
-		-- krata i wywietrznik
-		function(o) mur(o, 2.2, PAL.kmur, PAL.kmurj, PAL.kanal) o:box(0, 0, 2.5, 2.6, 2.6, .1, PAL.tusz) for i = -2, 2 do o:box(i * .55, 0, 2.6, .24, 2.6, .1, PAL.stal) end end,
-		function(o) mur(o, 2.8, PAL.kanal, PAL.kmur, PAL.kmur) wal(o, 0, 0, 3.1, 2, 1.4, PAL.stal) wal(o, 0, 0, 4.5, 2.6, .4, PAL.latarnia) end,
-	},
-	zlom = {
-		-- sterty zgniecionych aut
-		function(o) for z = 0, 2 do for i = 0, 3 do kostkaZlomu(o, i % 2 * 2 - 1, i // 2 * 2 - 1, z * 1.5, i * 5 + z * 3) end end end,
-		function(o) for z = 0, 1 do for i = 0, 3 do kostkaZlomu(o, i % 2 * 2 - 1, i // 2 * 2 - 1, z * 1.5, i * 3 + z * 7 + 1) end end end,
-		function(o) for z = 0, 1 do for i = 0, 3 do kostkaZlomu(o, i % 2 * 2 - 1, i // 2 * 2 - 1, z * 1.5, i * 7 + z + 2) end end kostkaZlomu(o, -1, 1, 3, 4) kostkaZlomu(o, 1, 1, 3, 9) end,
-		function(o) for z = 0, 3 do for i = 0, 3 do kostkaZlomu(o, i % 2 * 2 - 1, i // 2 * 2 - 1, z * 1.5, i * 11 + z * 5 + 3) end end end,
-		-- kontener
-		function(o) o:box(0, 0, 0, 4, 4, 3, PAL.guzik) for i = -4, 4 do o:box(i * .44, -2, .3, .2, .08, 2.4, PAL.kanal) o:box(2, i * .44, .3, .08, .2, 2.4, PAL.kanal) end for i = -2, 2 do o:box(0, i * .8, 3, 3.6, .3, .1, PAL.kanal) end end,
-		function(o) o:box(0, 0, 0, 4, 4, 3, PAL.rdza) for i = -4, 4 do o:box(i * .44, -2, .3, .2, .08, 2.4, PAL.czerc) o:box(2, i * .44, .3, .08, .2, 2.4, PAL.czerc) end for i = -2, 2 do o:box(i * .8, 0, 3, .3, 3.6, .1, PAL.czerc) end end,
-		-- opony na stercie blach
-		function(o) for i = 0, 3 do kostkaZlomu(o, i % 2 * 2 - 1, i // 2 * 2 - 1, 0, i * 5 + 4) end for _, q in { { -.9, .9, 3 }, { .9, .7, 2 }, { .1, -.9, 4 } } do for i = 0, q[3] - 1 do wal(o, q[1], q[2], 1.5 + i * .55, 1.8, .5, PAL.latarnia) end wal(o, q[1], q[2], 1.5 + q[3] * .55, .8, .04, PAL.tusz) end end,
-	},
-	muzeum = {
-		-- dachy sal: blacha, świetliki i gzymsy
-		function(o) dachP(o, 2.4, PAL.posadzka, PAL.mur) end, function(o) dachP(o, 3.6, PAL.posadzka, PAL.mur) end,
-		function(o) dachP(o, 2.8, PAL.posadzka, PAL.mur) for i = 0, 2 do o:box(0, 0, 2.8 + i * .45, 2.7 - i * .8, 2.7 - i * .8, .45, i == 1 and PAL.szybaj or PAL.szyba) end end,
-		function(o) dachP(o, 3, PAL.posadzka, PAL.mur) o:box(.6, .6, 3, 1, 1, 1.8, PAL.skala) o:box(.6, .6, 4.8, 1.3, 1.3, .3, PAL.skalaj) end,
-		function(o) dachP(o, 2, PAL.posadzka, PAL.mur) o:box(0, 0, 2, 2.6, 2.6, .3, PAL.fiolet) o:box(0, 0, 2.3, 1.8, 1.8, .06, PAL.fioletc) end,
-		-- kopułka
-		function(o) dachP(o, 2.6, PAL.posadzka, PAL.mur) wal(o, 0, 0, 2.6, 3, .6, PAL.mur) wal(o, 0, 0, 3.2, 2.6, .7, PAL.guzik) wal(o, 0, 0, 3.9, 1.8, .6, PAL.guzik) wal(o, 0, 0, 4.5, .8, .5, PAL.zloto) end,
-	},
-	-- lita skała dookoła podziemi
-	ziemia = {
-		function(o) o:box(0, 0, 0, 4, 4, 1.4, PAL.skala) o:box(-.6, .5, 1.4, 2.4, 2.2, .8, PAL.skala) end, function(o) o:box(0, 0, 0, 4, 4, 2.4, PAL.skala) o:box(.5, .4, 2.4, 2.6, 2.6, .7, PAL.skalaj) end,
-		function(o) o:box(0, 0, 0, 4, 4, .9, PAL.skala) o:box(.8, -.7, .9, 1.4, 1.6, .7, PAL.skala) o:box(-1, .9, .9, 1.2, 1.2, .5, PAL.skalaj) end, function(o) o:box(0, 0, 0, 4, 4, 3.2, PAL.skala) o:box(-.3, 0, 3.2, 3, 2.8, .7, PAL.skala) o:box(-.3, .4, 3.9, 1.6, 1.4, .5, PAL.skalaj) end,
-	},
-}
-local GOTW = {}
-local function wypelniacz(k, i)
-	GOTW[k] = GOTW[k] or {}
-	if not GOTW[k][i] then local o = R.model(0, 1) WYP[k][i](o) GOTW[k][i] = przygas(R.duszek(o, { prog = .35 }), R.hx(BARWA[k]), JASNO[k]) end
-	return GOTW[k][i]
-end
--- Kafel otoczenia: bez szwu na bokach, większy od ekranu, więc powtórzeń nie widać. W pamięci zostaje tylko ostatni.
-local PW, PH = 1440, 864
-local kaf = nil -- { k, b }
--- pas = która część: -1 wystaje nad kafel, 0 w środku, 1 pod nim
-local function wklej(b, s, X, Y, pas)
-	X += s.ox Y += s.oy
-	if pas < 0 and Y >= 0 or pas > 0 and Y + s.h <= PH then return end
-	for _, o in s.o do
-		if (Y + o[1]) // PH ~= pas then continue end
-		local r, a, e = ((Y + o[1]) % PH) * PW, X + o[2], X + o[3]
-		local od = o[1] * s.w
-		-- odcinek przechodzi przez brzeg kafla: reszta trafia na drugą stronę
-		local x = a % PW
-		local n = e - a
-		local n1 = min(n, PW - x)
-		copy(b, (r + x) * 4, s.b, (od + o[2]) * 4, n1 * 4)
-		if n > n1 then copy(b, r * 4, s.b, (od + o[2] + n1) * 4, (n - n1) * 4) end
-	end
-end
--- w lesie dookoła stoją te same drzewa, co na mapie, a przy obozie drzewa z dwóch najbliższych krain
-local function korony(k)
-	local l = {}
-	for _, n in k == "oboz" and { "las1", "las3" } or { k } do if n:sub(1, 3) == "las" then for _, s in Sl.sztuki(n, "drzewo") do table.insert(l, przygas(s, R.hx(BARWA[k]), .66)) end end end
-	return #l > 0 and l or nil
-end
-local function kafel(k)
-	if kaf and kaf.k == k then return kaf.b end
-	local b = buffer.create(PW * PH * 4)
-	for x = 0, PW - 1 do wu32(b, x * 4, cMROKC) end
-	for r = 1, PH - 1 do copy(b, r * PW * 4, b, 0, PW * 4) end
-	local g, l = Random.new(#k * 31 + k:byte(-1)), {}
-	if WYP[k] then
-		-- pola 4 na 4 klocki, ułożone w skos jak dachy w mieście
-		local ile, ost = #WYP[k], 0
-		for j = 0, PH // 36 - 1 do for i = 0, PW // 120 - 1 do
-			local q = g:NextInteger(1, ile) if q == ost then q = q % ile + 1 end ost = q
-			table.insert(l, { wypelniacz(k, q), i * 120 + j % 2 * 60, j * 36 })
-		end end
-	else
-		-- korony drzew zachodzą na siebie; co jakiś czas wystaje z nich coś innego
-		local rz = korony(k)
-		local ile, BX, BY = rz and #rz or DRZ[k], k == "las2" and 120 or 96, 36
-		rz = rz or rzeczy(k)
-		for j = 0, PH // BY - 1 do for i = 0, PW // BX - 1 do
-			table.insert(l, { rz[g:NextInteger(1, ile)], floor((i + j % 2 * .5) * BX + g:NextNumber(-13, 13)), floor(j * BY + g:NextNumber(-9, 9)) })
-		end end
-	end
-	table.sort(l, function(p, q) return p[3] < q[3] or p[3] == q[3] and p[2] < q[2] end)
-	-- od najdalszych; to, co wystaje dołem, wraca na górę pod spód, a to, co wystaje górą, zakrywa dół
-	for pas = 1, -1, -1 do for _, e in l do wklej(b, e[1], e[2], e[3], pas) end end
-	kaf = { k = k, b = b }
-	return b
-end
--- wypełnia obraz w * h otoczeniem krainy; dol = podziemie; zwraca false, gdy ta plansza nie ma pustych miejsc
-function T.kraina(n, ma, w, h, dol)
+-- wypełnia obraz w * h terenem, który leży za ścianami krainy (Krance.luau); dol = podziemie albo sekretne miejsce, wokół którego jest lita skała
+-- ko = kolizje planszy; zwraca false, gdy ta plansza nie ma pustych miejsc
+function T.kraina(n, ma, w, h, dol, ko)
 	local k = dol and "ziemia" or rodzaj(n)
 	if not k then return false end
-	local p = kafel(k)
-	for r = 0, min(PH, h) - 1 do for x = 0, w - 1, PW do copy(ma, (r * w + x) * 4, p, r * PW * 4, min(PW, w - x) * 4) end end
-	for r = PH, h - 1, PH do copy(ma, r * w * 4, ma, 0, min(PH, h - r) * w * 4) end
+	local m = O.mgla[n]
+	local jest = nil
+	if m and m.u then
+		-- kratki układu; podziemia leżą na tej samej planszy, więc z góry liczą się tylko pomieszczenia z góry, a na dole tylko te z dołu
+		local pok, podz = require(script.Parent.Kampania).pok(n), not Sf.wNorze(n) and m.podz or nil
+		local nr, sx, sy, b = pok and pok.nr, m.kol * m.bok / 2, m.wier * m.bok / 2, m.bok
+		jest = function(x, y)
+			local i, j = floor((x + sx) / b), floor((sy - y) / b)
+			if i < 0 or j < 0 or i >= m.kol or j >= m.wier then return false end
+			local z = m.u[j + 1]:byte(i + 1)
+			if z == nil or z == 32 then return false end
+			if not podz then return true end
+			return (podz[nr and nr[j * 1000 + i] or -1] ~= nil) == (dol == true)
+		end
+	elseif m and ko then
+		-- obóz i karawana nie mają układu: liczy się ziemia, na którą kotek może wejść
+		jest = function(x, y)
+			for b = -3, 3 do for a = -3, 3 do
+				local i, j = floor((x + 85) * 2) + a, floor((y + 85) * 2) + b
+				if i >= 0 and j >= 0 and i < 340 and j < 340 and ru8(ko, j * 340 + i) == 0 then return true end
+			end end
+			return false
+		end
+	end
+	Kr.rysuj(k, ma, w, h, jest)
 	return true
 end
 O.tlo = T.kraina
@@ -441,15 +282,14 @@ local function taxi(f) if not TAXI[f] then TAXI[f] = Ms.auto(5, 135, f) end retu
 -- co policzyć zawczasu, żeby przejazd nie przycinał
 function T.zadania(l)
 	for f = 0, 1 do table.insert(l, function() taxi(f) end) end
-	for k in RZE do if not DRZ[k] then table.insert(l, function() wejscie(k) end) end end
-	for k in WYP do for i = 1, #WYP[k] do table.insert(l, function() wypelniacz(k, i) end) end end
+	for _, k in { "kanal", "zlom", "muzeum" } do table.insert(l, function() wejscie(k) end) end
 	table.insert(l, function() wejscie("oboz") end) for i = 1, DRZ.oboz do table.insert(l, function() surowe("oboz", i) end) end
 end
 -- krajobrazy leśne liczą się dopiero po pierwszym wejściu do obozu
 -- baza = z której bazy będzie się jeździć: obóz liczy las, karawana pustynię
 function T.zadaniaLasu(l, baza)
 	table.insert(l, function() wejscie("zaulek") end)
-	for k in DRZ do if Sf.strefa(k) ~= Sf.strefa(baza or "oboz") then continue end for i = 1, #RZE[k] do table.insert(l, function() surowe(k, i) end) end if k ~= "oboz" then table.insert(l, function() wejscie(k) end) end end
+	for k in DRZ do if Sf.strefa(k) ~= Sf.strefa(baza or "oboz") then continue end for i = 1, #RZE[k] do table.insert(l, function() surowe(k, i) end) end table.insert(l, function() wejscie(k) end) end
 end
 
 local obr, W0, H0, niebo, dal, bli = nil, 0, 0, nil, nil, nil
@@ -519,7 +359,7 @@ function T.miasto(t, n, kotek)
 		local function znak()
 			if DRZ[k] then
 				-- miasto się kończy, zaczyna się las (albo pustynia): dwa rzędy drzew, z tyłu ciemniejsze
-				local dz = Sf.strefa(n) == 3 and "karawan" or "oboz"
+				local dz = Sf.L[Sf.strefa(n)].baza if not DRZ[dz] then dz = "oboz" end
 				if not T.noc or T.noc.k ~= dz then T.noc = { k = dz } end
 				for r = 0, 1 do for i = 0, 13 do
 					local x, z = wx - 250 + r * 34 + i * 68, (i * 3 + r) % DRZ[dz] + 1
@@ -582,15 +422,26 @@ function bramaLasu(k)
 	end
 	return R.duszek(o, { prog = .4 })
 end
--- pustynia: otoczenie, niebo i bramy krain są w ich plikach (pole OTOCZ), a karawany w Woz.luau
+-- pustynia i dalsze strefy: otoczenie, niebo i bramy krain są w ich plikach (pole OTOCZ), a karawany w Woz.luau; OTOCZ całej strefy (baza i krainy bez własnego) jest w jej pliku (Sre, Azt, Pie)
 if Sf.pustynia then
 	local Las, dom = require(script.Parent.Las), require(script.Parent.Woz).OTOCZ
 	local function dodaj(n, q)
-		RZE[n], DRZ[n], NIS[n], BARWA[n], BRAMY[n] = q.rz, q.drz, q.nis, q.barwa, q.brama
-		SCEN[n] = { niebo = q.niebo, sl = q.sl, dal = c(q.dal), sr = q.sr, tr = q.tr, trc = q.trc, sc = q.sc, scc = q.scc, py = q.py }
+		RZE[n], DRZ[n], NIS[n], BRAMY[n] = q.rz, q.drz, q.nis, q.brama
+		SCEN[n] = { daleko = q.daleko, niebo = q.niebo, sl = q.sl, dal = c(q.dal), sr = q.sr, tr = q.tr, trc = q.trc, sc = q.sc, scc = q.scc, py = q.py }
 	end
 	dodaj("karawan", dom)
-	for _, n in Las.N do if Sf.strefa(n) == 3 then dodaj(n, Las.L[n].OTOCZ or dom) end end
+	for z = 3, #Sf.L do
+		local s = Las.STREFA[Sf.L[z].pre] or {}
+		if z > 3 then dodaj(Sf.L[z].baza, s.OTOCZ or dom) end
+		for _, n in Sf.L[z].kraje do dodaj(n, Las.L[n].OTOCZ or s.OTOCZ or dom) end
+	end
+end
+-- teren za ścianami i niebo w oddali nowych krain też są w ich plikach: TEREN (przepis jak w Krance.luau), OTOCZ.daleko(SZ, wysokość, S) = własny rysunek horyzontu
+for z = 3, #Sf.L do
+	local Las, T_ = require(script.Parent.Las), Kr.TEREN
+	local s = Las.STREFA[Sf.L[z].pre] or {}
+	T_[Sf.L[z].baza] = T_[Sf.L[z].baza] or s.TEREN or T_.karawan
+	for _, n in Sf.L[z].kraje do T_[n] = T_[n] or Las.L[n].TEREN or s.TEREN or T_.karawan end
 end
 local cSKA, cSKC = c(PAL.skalaj), c(PAL.skala)
 local function szes(k) return ("%02x%02x%02x"):format(bit32.band(k, 255), bit32.extract(k, 8, 8), bit32.extract(k, 16, 8)) end
@@ -598,6 +449,7 @@ local lasy = {} -- pasy krajobrazu tylko dla ostatniej krainy
 -- lista kawałków pracy: brakujące rzeczy, a potem niebo i cztery pasy; robi się je po jednym na klatkę, zanim kotek dobiegnie do lasu
 function T.przygotujLas(n)
 	przygotuj()
+	n = Sf.kraj(n)
 	local k = SCEN[n] and n or Sf.pustynia and "karawan" or "las1"
 	if lasy.k == k and lasy.w == W0 and lasy.h == H0 then return {} end
 	lasy = { k = k, w = W0, h = H0, g = {} }
@@ -642,6 +494,7 @@ function T.przygotujLas(n)
 		me.dal = pasek(SZ, hh, function()
 			local kol = szes(S.dal)
 			local got = {}
+			if S.daleko then S.daleko(SZ, hh, S) return end
 			-- na pustyni w oddali falują wydmy z piramidą; gdzie indziej widać sylwetki drzew
 			if k == "karawan" or Sf.strefa(k) == 3 then
 				local grz = mie(kol, S.sr, .35)
@@ -726,7 +579,7 @@ function T.las(t, n, kotek, nazwa, woz)
 		local cx, ty = floor(w * (woz and .27 or .4)), od + floor((dj - od) * .62)
 		local konc = drogaL(woz and BIEGW + ZWOLW or BIEG + ZWOL, woz)
 		local wx, wy = cx + (woz and 390 or 210) + floor(konc - d), od + 2
-		local b = wejscie(woz and not SCEN[n] and (n == "zaulek" and n or rodzaj(n)) or k) -- karawana wozi też z powrotem do lasu i do miasta
+		local b = wejscie(woz and not SCEN[Sf.kraj(n)] and (n == "zaulek" and n or rodzaj(n)) or k) -- karawana wozi też z powrotem do lasu i do miasta
 		if wx + b.ox < w then
 			O.pkt(wx - 62, wy - 34, 124, 34, INK) O.plat(b, wx + b.ox, wy + b.oy)
 			-- wydeptane przejście od ścieżki do bramy
@@ -766,7 +619,7 @@ function T.zaKolem(n)
 	przygotuj()
 	local k = rodzaj(n)
 	if not k then return T.miasto(0) end
-	if kr.k ~= k or kr.w ~= W0 or kr.h ~= H0 then kr = { k = k, w = W0, h = H0, b = buffer.create(W0 * H0 * 4) } T.kraina(DRZ[k] and k or k .. "1", kr.b, W0, H0) end
+	if kr.k ~= k or kr.w ~= W0 or kr.h ~= H0 then kr = { k = k, w = W0, h = H0, b = buffer.create(W0 * H0 * 4) } Kr.rysuj(k, kr.b, W0, H0) end
 	return kr.b
 end
 return T

@@ -38,8 +38,8 @@ local function plakietka(x, y, w, h, kol) local f = R.farba(kol) O.owal(x, y, w,
 -- nazwa na kafelku; za długa dzieli się na dwa wiersze (dz = podział nazwy z jednego słowa)
 local function nazwaK(u, x, y, w, k)
 	if O.dlN(u.n, 1) > w then
-		local a, b = (u.dz or u.n):match("^(%S+) (.+)$")
-		if a then O.napisSr(a, x, y - 4, k, 1) O.napisSr(b, x, y + 5, k, 1) return end
+		local a, b = (O.J.pl and O.J.t(u.n) or u.dz or u.n):match("^(%S+) (.+)$")
+		if a then O.J.got(a) O.J.got(b) O.napisSr(a, x, y - 4, k, 1) O.napisSr(b, x, y + 5, k, 1) return end
 	end
 	O.napisSr(u.n, x, y, k, 1)
 end

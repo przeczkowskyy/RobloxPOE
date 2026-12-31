@@ -10,10 +10,10 @@ local E = require(script.Parent.Las2e)
 local L = {}
 local sin, cos, abs, pi, max, min, floor, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.sqrt
 local g = Random.new()
-L.N, L.MO, L.MAPA = "SOGGYPAW SWAMP", 2.7, "l2trawa"
+L.N, L.MO, L.MAPA = "SOGGYPAW SWAMP", 3, "l2trawa"
 L.KTO = { r = "l2kijanka l2kijanka l2kijanka l2kijanka", s = "l2komar l2komar l2komar", o = "l2zaba l2zaba", p = "l2waz l2waz", g = "l2kloda", b = "l2mul l2kijanka l2kijanka", e = "l2zaba l2komar l2komar", f = "l2waz l2kloda", N = "l2skrzek" }
 L.BOSS, L.WEJ = "l2zolw", "THAT WAS NOT AN ISLAND"
-L.RADA = "That worm is his tongue. Bite his flank instead! Only the REAL island has eyes."
+L.RADA = "That worm is his tongue. Bite his flank instead! Run out before the mud ring closes."
 L.SCENKI, L.SMIERC = { l2zolw = Bo.SCENA }, { l2zolw = Bo.PADA }
 
 -- ---------- lista ----------
@@ -27,7 +27,7 @@ L.T = {
 	l2kloda = { n = "LOG-ODILE", hp = 250, exp = 62, zl = { 14, 24 }, r = 1.15, wys = 1.6, pas = 2.6, prog = 10, hoj = 2, od = 10, go = 38, re = .3, glos = { "drewno", 1, .6 }, odr = .15, panc = 30, zyw = 5, dud = true, kol = { PAL.l2kora, PAL.l2skor, PAL.mechj } },
 	l2mul = { n = "MUCK LUMP", hp = 390, exp = 78, zl = { 18, 30 }, r = 1.3, wys = 3.4, pas = 4.6, prog = 12, hoj = 2, od = 16, go = 32, re = .6, glos = { "cialo", 1, .4 }, odr = .06, panc = 25, zyw = 20, dud = true, kol = { PAL.l2blotoc, PAL.l2bloto, PAL.zielj } },
 	l2skrzek = { n = "FROGSPAWN HEAP", hp = 520, exp = 92, zl = { 25, 40 }, r = 1.5, wys = 2.2, pas = 3.4, prog = 99, hoj = 2, od = 18, go = 20, re = 0, odr = 0, stoi = true, dud = true, rodzi = "l2kijanka", kon = "SPAWN POINT CLOSED", kol = { PAL.oslonaj, PAL.wodaj, PAL.niebc } },
-	l2zolw = { n = "OLD MOSSBACK", hp = 100000, bije = 2.75, exp = 100, zl = { 160, 210 }, r = 2.5, wys = 4.6, pas = 7.6, prog = 30, hoj = 6, od = 30, odr = .01, panc = 32, zyw = 20, boss = true, dud = true, kol = { PAL.mrokj, PAL.kosz, PAL.mechj, PAL.krem } },
+	l2zolw = { n = "OLD MOSSBACK", hp = 112000, bije = 2, exp = 100, zl = { 160, 210 }, r = 2.5, wys = 4.6, pas = 7.6, prog = 30, hoj = 6, od = 30, odr = .01, panc = 32, zyw = 20, boss = true, dud = true, kol = { PAL.mrokj, PAL.kosz, PAL.mechj, PAL.krem } },
 }
 L.STANY = { "l2wbity", "l2syty", "l2jezyk", "l2nalot", "l2beczka" }
 for _, s in Bo.STANY do table.insert(L.STANY, s) end
@@ -46,7 +46,7 @@ function L.start(N)
 	function RU.l2kijanka(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "celuje" then
-			if w.t < .3 then N.obrot(w, G.kat(dx, dy), 400 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 6.4, .7, .28, 0, w) end
+			if w.t < .3 then N.obrot(w, G.cel(w, dx, dy), 400 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 6.4, .7, .28, 0, w) end
 			if w.t > .58 then stan(w, "szarza") w.bum = nil w.sx, w.sy = G.kier(w.rot) w.traf = false G.dzwiek("szur", .5, 1.6) end
 		elseif w.stan == "szarza" then
 			G.rusz(w, w.sx * 16 * dt, w.sy * 16 * dt)
@@ -57,7 +57,7 @@ function L.start(N)
 		elseif gon then
 			w.odp = max(0, (w.odp or los(0, .8)) - dt)
 			if d < 5.6 and w.odp <= 0 then stan(w, "celuje") w.bum = nil return end
-			N.obrot(w, G.kat(dx, dy), 460 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 460 * dt)
 			-- biegną zygzakiem, każda trochę inaczej
 			if d > 2.4 then w.stan = "idzie" local a = sin(G.czas() * 3 + w.dx * 3) * .55 N.gonKota(w, dx - dy * a, dy + dx * a, 7, dt) else w.stan = "stoi" end
 		else return true end
@@ -69,7 +69,7 @@ function L.start(N)
 		local wys = (st == "szarza" or st == "l2wbity") and 0 or st == "l2syty" and .7 or 1.25 + sin(G.czas() * 4 + w.dx) * .16
 		w.z += (wys - w.z) * (1 - math.exp(-(st == "szarza" and 14 or 6) * dt))
 		if st == "celuje" then
-			if w.t < .42 then N.obrot(w, G.kat(dx + kot.vx * .15, dy + kot.vy * .15), 420 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 8.6, .5, .3, 0, w) end
+			if w.t < .42 then N.obrot(w, G.kat(dx + G.zx(w, .4), dy + G.zy(w, .4)), 420 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 8.6, .5, .3, 0, w) end
 			if w.t > .72 then stan(w, "szarza") w.bum = nil w.sx, w.sy = G.kier(w.rot) G.dzwiek("osc", .7, 1.7) end
 		elseif st == "szarza" then
 			G.rusz(w, w.sx * 20 * dt, w.sy * 20 * dt)
@@ -86,7 +86,7 @@ function L.start(N)
 			if w.t > 3 then stan(w, "stoi") w.odp = .6 end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.3, 1.4)) - dt)
-			N.obrot(w, G.kat(dx, dy), 420 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 420 * dt)
 			if w.odp <= 0 and d < 8 then stan(w, "celuje") w.bum = nil return end
 			w.stan = "idzie" w.str = w.str or (g:NextInteger(0, 1) * 2 - 1)
 			local r = d > 6.4 and 1 or d < 4 and -.8 or 0
@@ -98,7 +98,7 @@ function L.start(N)
 		w.t += dt w.jz = max(0, (w.jz or los(.5, 2)) - dt) w.nl = max(0, (w.nl or los(1, 4)) - dt)
 		local st = w.stan
 		if st == "mierzy" then
-			if w.t < .4 then N.obrot(w, G.kat(dx, dy), 300 * dt) elseif not w.bum then w.bum = true w.rot = floor(w.rot / 22.5 + .5) * 22.5 Be.pas(w.x, w.y, w.rot, 8.6, .75, .35, 0, w) end
+			if w.t < .4 then N.obrot(w, G.cel(w, dx, dy), 300 * dt) elseif not w.bum then w.bum = true w.rot = floor(w.rot / 22.5 + .5) * 22.5 Be.pas(w.x, w.y, w.rot, 8.6, .75, .35, 0, w) end
 			if w.t > .75 then
 				stan(w, "l2jezyk") w.bum = nil G.dzwiek("zryw", .9, 1.5)
 				local x, y = G.kier(w.rot)
@@ -113,7 +113,7 @@ function L.start(N)
 			if N.zamach(w, dt, .62, .5, 2.5, 1.7, 18, 24, 3) then stan(w, "stoi") w.odp = los(.5, .9) end
 		elseif st == "l2nalot" then
 			-- wysoki skok prosto na kotka
-			if not w.bum then w.bum = true local q = min(1, 9 / max(d, .1)) w.cx, w.cy = G.wolne(w.x + (dx + kot.vx * .3) * q, w.y + (dy + kot.vy * .3) * q) w.rot = G.kat(w.cx - w.x, w.cy - w.y) Be.strefa(w.cx, w.cy, 2.3, 1.05, sila(w, 17, 22), w, function(X, Y) N.sypnij(X, Y, 1.8, 14, BLOTO, 6) G.wstrzas(3) G.dzwiek("uderzenie", .9, .8) end) end
+			if not w.bum then w.bum = true local q = min(1, 9 / max(d, .1)) w.cx, w.cy = G.wolne(w.x + (dx + G.zx(w, .8)) * q, w.y + (dy + G.zy(w, .8)) * q) w.rot = G.kat(w.cx - w.x, w.cy - w.y) Be.strefa(w.cx, w.cy, 2.3, 1.05, sila(w, 17, 22), w, function(X, Y) N.sypnij(X, Y, 1.8, 14, BLOTO, 6) G.wstrzas(3) G.dzwiek("uderzenie", .9, .8) end) end
 			if w.t > .35 then local z = max(.02, 1.05 - w.t) if w.t < 1.05 then G.rusz(w, (w.cx - w.x) / z * dt, (w.cy - w.y) / z * dt) w.z = sin((w.t - .35) / .7 * pi) * 3.4 else w.z = 0 end end
 			if w.t > 1.5 then w.z = 0 stan(w, "stoi") w.bum = nil w.odp = .3 w.nl = los(4, 6) end
 		elseif st == "skok" then
@@ -121,13 +121,13 @@ function L.start(N)
 			if w.t > .46 then w.z = 0 stan(w, "stoi") w.czk = los(.18, .4) end
 		elseif gon then
 			w.odp = max(0, (w.odp or 0) - dt) w.czk = max(0, (w.czk or 0) - dt)
-			local r = N.obrot(w, G.kat(dx, dy), 340 * dt)
+			local r = N.obrot(w, G.cel(w, dx, dy), 340 * dt)
 			if w.odp <= 0 and abs(r) < 30 then
 				if d < 3.1 then stan(w, "bije") w.bum = nil return end
 				if d > 3.6 and d < 8.4 and w.jz <= 0 then stan(w, "mierzy") w.bum = nil return end
 				if d > 4 and d < 10 and w.nl <= 0 then stan(w, "l2nalot") w.bum = nil return end
 			end
-			if d > 2.6 and w.czk <= 0 then stan(w, "skok") w.sx, w.sy = G.kier(G.kat(dx, dy) + los(-16, 16)) G.dzwiek("krok", .8, .6) else w.stan = "stoi" end
+			if d > 2.6 and w.czk <= 0 then stan(w, "skok") w.sx, w.sy = G.kier(G.cel(w, dx, dy) + los(-16, 16)) G.dzwiek("krok", .8, .6) else w.stan = "stoi" end
 		else w.z = 0 return true end
 	end
 	-- żmija: trzyma się z daleka i pluje jadem, raz wachlarzem, raz łukiem; z bliska kąsa
@@ -135,7 +135,7 @@ function L.start(N)
 		w.t += dt
 		local st = w.stan
 		if st == "mierzy" then
-			N.obrot(w, G.kat(dx, dy), 220 * dt)
+			N.obrot(w, G.cel(w, dx, dy), 220 * dt)
 			if w.t > .75 then
 				stan(w, "rzut") w.nr = (w.nr or g:NextInteger(0, 1)) + 1 G.dzwiek("rzut", .8, 1.3)
 				if w.nr % 2 == 1 then
@@ -143,7 +143,7 @@ function L.start(N)
 				else
 					-- trzy kleksy: pod łapy i tam, dokąd kotek biegnie
 					for i = 0, 2 do
-						local X, Y = G.wolne(w.x + dx + kot.vx * i * .5 + los(-.6, .6), w.y + dy + kot.vy * i * .5 + los(-.6, .6))
+						local X, Y = G.wolne(w.x + dx + G.zx(w, i * .5) + los(-.6, .6), w.y + dy + G.zy(w, i * .5) + los(-.6, .6))
 						table.insert(N.poc, { typ = "l2jad", x = w.x, y = w.y, z = 2, X0 = w.x, Y0 = w.y, X = X, Y = Y, t = 0, dl = .95 + i * .16 })
 						Be.strefa(X, Y, 1.7, .95 + i * .16, sila(w, 11, 14), w, function(x, y) N.sypnij(x, y, 1.2, 8, JADK, 5) G.dzwiek("cialo", .6, 1.4) Be.kaluza(x, y, 1.6, 4.5, { dmg = sila(w, 3, 4), ef = "jad", moc = w.mo, kolor = cJ }) end, cJ, "jad")
 					end
@@ -155,8 +155,8 @@ function L.start(N)
 			if w.t > .95 then stan(w, "stoi") w.bum = nil w.odp = los(.5, 1) end
 		elseif gon then
 			w.odp = max(0, (w.odp or los(.2, .9)) - dt)
-			N.obrot(w, G.kat(dx, dy), 380 * dt)
-			if d < 3.4 and w.odp < .6 then stan(w, "gryzie") w.bum = nil w.rot = G.kat(dx, dy) return end
+			N.obrot(w, G.cel(w, dx, dy), 380 * dt)
+			if d < 3.4 and w.odp < .6 then stan(w, "gryzie") w.bum = nil w.rot = G.cel(w, dx, dy) return end
 			if d < 12.5 and w.odp <= 0 then stan(w, "mierzy") return end
 			if d < 5.4 then w.stan = "idzie" N.gonKota(w, -dx, -dy, 4.2, dt) elseif d > 10.5 then w.stan = "idzie" N.gonKota(w, dx, dy, 5, dt) else w.stan = "stoi" end
 		else return true end
@@ -166,7 +166,7 @@ function L.start(N)
 		w.t += dt w.nora = (w.nora or los(3, 5)) - dt w.bek = (w.bek or los(1.5, 3)) - dt
 		local st = w.stan
 		if st == "mierzy" then
-			if w.t < .45 then N.obrot(w, G.kat(dx, dy), 260 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 8.2, 1.15, .4, 0, w) G.dzwiek("drewno", .8, .5) end
+			if w.t < .45 then N.obrot(w, G.cel(w, dx, dy), 260 * dt) elseif not w.bum then w.bum = true Be.pas(w.x, w.y, w.rot, 8.2, 1.15, .4, 0, w) G.dzwiek("drewno", .8, .5) end
 			if w.t > .85 then stan(w, "szarza") w.bum = nil w.sx, w.sy = G.kier(w.rot) w.traf = false G.dzwiek("przewrot", 1, .8) end
 		elseif st == "szarza" then
 			G.rusz(w, w.sx * 21 * dt, w.sy * 21 * dt)
@@ -176,7 +176,7 @@ function L.start(N)
 		elseif st == "gryzie" then if w.t > .7 then stan(w, "stoi") end
 		elseif st == "l2beczka" then
 			-- toczy się bokiem: szeroki pas, przez który trzeba się przeturlać
-			if not w.bum then w.bum = true local a = G.kat(dx, dy) w.sx, w.sy = G.kier(a) w.rot = a + 90 w.traf = false Be.pas(w.x, w.y, a, 9, 2.6, .7, 0, w) end
+			if not w.bum then w.bum = true local a = G.cel(w, dx, dy) w.sx, w.sy = G.kier(a) w.rot = a + 90 w.traf = false Be.pas(w.x, w.y, a, 9, 2.6, .7, 0, w) end
 			if w.t > .7 then
 				G.rusz(w, w.sx * 12 * dt, w.sy * 12 * dt)
 				if g:NextNumber() < dt * 26 then G.kostka(w.x + los(-1.6, 1.6) * w.sy, w.y + los(-1.6, 1.6) * w.sx, .2, BLOTO[g:NextInteger(1, 3)], 5) end
@@ -196,7 +196,7 @@ function L.start(N)
 			if w.t > 1.15 then w.z = 0 stan(w, "stoi") w.odp = .3 end
 		elseif gon then
 			w.odp = max(0, (w.odp or 0) - dt)
-			local r = N.obrot(w, G.kat(dx, dy), 230 * dt)
+			local r = N.obrot(w, G.cel(w, dx, dy), 230 * dt)
 			if w.odp <= 0 then
 				if w.nora <= 0 and d < 14 then stan(w, "wchodzi") G.dzwiek("grzeb", .9, .6) return end
 				if w.bek <= 0 and d < 7.5 then stan(w, "l2beczka") w.bum = nil return end
@@ -213,17 +213,17 @@ function L.start(N)
 			if w.fal and w.t > .95 then w.fal = nil local x, y = G.kier(w.rot) Be.fala(w.x + x * 2.4, w.y + y * 2.4, 1.6, 11, 9, sila(w, 13, 17), w, { rot = w.rot, luk = 42, kolor = O.c(PAL.l2bloto) }) end
 			if N.zamach(w, dt, .95, .75, 2.9, 2.5, 25, 32, 5) then stan(w, "stoi") w.odp = .6 end
 		elseif w.stan == "rzut" then
-			if w.t < .5 then N.obrot(w, G.kat(dx, dy), 200 * dt) end
+			if w.t < .5 then N.obrot(w, G.cel(w, dx, dy), 200 * dt) end
 			if w.t > .62 and not w.bum then
 				w.bum = true G.dzwiek("rzut", 1, .5)
-				local X, Y = G.wolne(kot.x + kot.vx * .5, kot.y + kot.vy * .5)
+				local X, Y = G.wolne(kot.x + G.zx(w, .75), kot.y + G.zy(w, .75))
 				table.insert(N.poc, { typ = "l2bloto", x = w.x, y = w.y, z = 4, X0 = w.x, Y0 = w.y, X = X, Y = Y, t = 0, dl = .95 })
 				Be.strefa(X, Y, 2.2, .95, sila(w, 15, 19), w, function(x, y) N.sypnij(x, y, 1.6, 14, BLOTO, 6) G.wstrzas(2.5) G.dzwiek("cialo", .9, .6) end, nil, "lep")
 			end
 			if w.t > 1.05 then stan(w, "stoi") w.bum = nil w.odp = los(1, 1.6) end
 		elseif gon then
 			w.odp = max(0, (w.odp or 0) - dt)
-			local r = N.obrot(w, G.kat(dx, dy), 200 * dt)
+			local r = N.obrot(w, G.cel(w, dx, dy), 200 * dt)
 			if d < 3.8 and w.odp <= 0 and abs(r) < 40 then stan(w, "bije") w.bum = nil return end
 			if d > 5.5 and d < 14 and w.odp <= 0 then stan(w, "rzut") w.bum = nil return end
 			if d > 2.8 then w.stan = "idzie" N.gonKota(w, dx, dy, 3.6, dt) else w.stan = "stoi" end
@@ -286,7 +286,7 @@ function L.zadania(l, duszek)
 	Bo.zadania(l, duszek)
 end
 L.POC = { l2jad = W.jad, l2bloto = W.bloto }
-for _, n in { "grzyb", "latar", "tabl", "jajo", "maly", "wyspa" } do L.POC["l2" .. n] = Bo.WYGLAD[n] end
+for _, n in { "grzyb", "latar", "tabl", "maly", "dom", "gejzer" } do L.POC["l2" .. n] = Bo.WYGLAD[n] end
 
 -- ---------- rzeczy krainy i kot z zadaniem ----------
 for _, n in { "skrzynia", "krata", "murek", "RUP", "RUPKOL", "rupiec", "strongbox", "oltarz", "powrot", "SCHOWKI", "KOT" } do L[n] = E[n] end

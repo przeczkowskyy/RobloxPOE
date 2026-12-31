@@ -59,8 +59,15 @@ local T = {
 	pus5 = { k = PAL.p5gora, r = { filar, bloki, sarkofag, bloki, filar }, g = .54, t = .46 },
 	pus = { k = PAL.piasekc, r = { wydma, wydma, kaktus, glaz(PAL.skala, PAL.piasek) }, g = .6, t = .42 },
 }
+-- dalsze strefy mają tło mapy w swoich plikach: pole MINI krainy albo całej strefy (ten sam zapis co wyżej)
+for z = 4, #Sf.L do
+	local Las = require(script.Parent.Las)
+	local s = Las.STREFA[Sf.L[z].pre] or {}
+	T[Sf.L[z].baza] = s.MINI or T.oboz or T.las1
+	for _, n in Sf.L[z].kraje do T[n] = Las.L[n].MINI or s.MINI or T.las1 end
+end
 local function motyw(n) -- pus1..pus5 mają swoje wiersze, karawana bierze "pus"
-	n = Sf.rodzic(n)
+	n = Sf.kraj(Sf.rodzic(n))
 	return T[n] or T[n:match("^%a+")] or T.las1, T[n] and n or n:match("^%a+") end
 
 local PAM = {}

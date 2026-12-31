@@ -127,10 +127,11 @@ end
 -- n = nazwa miejsca, tab = napis nad wejściem, dol = skacze się w dół (inaczej przechodzi się przez drzwi), rys, dz = dźwięk otwierania, zn = jaka grupa potworów krainy stoi pod cyfrą układu, kol = iskry
 local KRA = { tab = "LOOSE GRATE", dol = true, rys = W.krata, dz = "rzmetal", zn = { ["1"] = "r", ["2"] = "p", ["3"] = "b" }, kol = PAL.szlamj }
 local SLU = { tab = "STAFF ONLY", rys = W.sluzbowe, dz = "drewno", zn = { ["1"] = "r", ["2"] = "p", ["3"] = "b" }, kol = PAL.zloto }
+local AUT = { tab = "OPEN TRUNK", dol = true, rys = W.bagaznik, dz = "wozdrzwi", zn = { ["1"] = "r", ["2"] = "p", ["3"] = "b" }, kol = PAL.rdzaj }
 local function z(t, w) local q = table.clone(t) for k, v in w do q[k] = v end return q end
 No.L = {
 	kanal1 = z(KRA, { n = "SMUGGLERS' CELLAR" }), kanal2 = z(KRA, { n = "SMUGGLERS' CELLAR" }), kanal3 = z(KRA, { n = "SMUGGLERS' CELLAR" }),
-	zlom1 = { n = "THE BUNKER", tab = "OPEN TRUNK", dol = true, rys = W.bagaznik, dz = "wozdrzwi", zn = { ["1"] = "r", ["2"] = "p", ["3"] = "b" }, kol = PAL.rdzaj },
+	zlom1 = z(AUT, { n = "THE BUNKER" }), zlom2 = z(AUT, { n = "THE BUNKER" }), zlom3 = z(AUT, { n = "THE BUNKER" }),
 	muzeum1 = z(SLU, { n = "THE BACK ROOM" }), muzeum2 = z(SLU, { n = "THE BACK ROOM" }), muzeum3 = z(SLU, { n = "THE BACK ROOM" }),
 	las1 = { n = "ROOT CELLAR", tab = "CELLAR DOOR", dol = true, rys = W.piwnica, dz = "drewno", zn = { ["1"] = "r", ["2"] = "s", ["3"] = "b" }, kol = PAL.l1zboze },
 	las2 = { n = "SUNKEN GROTTO", tab = "MOSSY STUMP", dol = true, rys = W.pien, dz = "drewno", zn = { ["1"] = "r", ["2"] = "s", ["3"] = "o" }, kol = PAL.l2sluz },
@@ -282,6 +283,7 @@ function No.krok(dt, n)
 	-- napis pokazuje się dopiero z bliska: to ma być sekret
 	if not o.zn and d < BLISKO and kot.hp > 0 then
 		o.zn, o.tab = true, No.L[n].tab
+		O.jest(Sf.nora(n)) -- obraz sekretnego miejsca zaczyna jechać z serwera, zanim ktoś otworzy wejście
 		mod("Kampania").wersja += 1 G.dzwiek("osc", .8, 1.1) G.krag(o.x, o.y, 1.8, .4, c(No.L[n].kol))
 	end
 	if not o.otw and d < BLISKO * 3 and g:NextNumber() < dt * 3 then G.kostka(o.x + g:NextNumber(-1, 1), o.y + g:NextNumber(-1, .4), g:NextNumber(.4, 2.4), No.L[n].kol, 1.6, .2) end

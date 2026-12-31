@@ -188,7 +188,7 @@ export function swiat(){ // nowy zestaw globali
       clamp:(x,a,b)=>{if(num(a)>num(b))throw new Error(`math.clamp: ${a} > ${b}`);return num(x)<a?a:x>b?b:x},sign:x=>M.sign(num(x)),round:x=>x<0?-M.round(-x):M.round(x),fmod:(a,b)=>a%b,modf:x=>new MR([M.trunc(x),x-M.trunc(x)]),random:(a,b)=>{const r=los0.n();return a===undefined?r:b===undefined?1+M.floor(r*a):a+M.floor(r*(b-a+1))},randomseed:()=>{},noise:(x,y,z)=>M.sin(x*2.3+(y||0)*1.7+(z||0))*.5},
     buffer:BU,string:ST,table:tabl,
     bit32:{band:(...a)=>a.reduce((x,y)=>x&y,-1)>>>0,bor:(...a)=>a.reduce((x,y)=>x|y,0)>>>0,bxor:(...a)=>a.reduce((x,y)=>x^y,0)>>>0,bnot:x=>~x>>>0,btest:(...a)=>a.reduce((x,y)=>x&y,-1)!==0,lshift:(x,n)=>n>31?0:x<<n>>>0,rshift:(x,n)=>n>31?0:x>>>n,arshift:(x,n)=>x>>n>>>0,extract:(x,f,w=1)=>x>>>f&(w>31?-1:(1<<w)-1),replace:(x,v,f,w=1)=>{const m=(1<<w)-1;return (x&~(m<<f)|(v&m)<<f)>>>0},byteswap:x=>((x&255)<<24|(x&65280)<<8|x>>>8&65280|x>>>24)>>>0},
-    os:{clock:()=>performance.now()/1000,time:()=>M.floor(Date.now()/1000),date:()=>'2026-01-01'},tick:()=>Date.now()/1000,time:()=>performance.now()/1000,
+    os:{clock:()=>performance.now()/1000,time:()=>M.floor(Date.now()/1000),date:()=>'2026-01-01'},tick:()=>Date.now()/1000,gcinfo:()=>0,time:()=>performance.now()/1000,
     type:typ,typeof:typ,tostring:ts,tonumber:(x,b)=>{if(b!==undefined){const v=parseInt(x,b);return isNaN(v)?undefined:v}if(typeof x==='number')return x;if(typeof x!=='string'||x.trim()==='')return undefined;const v=+x;return isNaN(v)?undefined:v},
     print:(...a)=>console.log(a.map(ts).join(' ')),warn:(...a)=>console.log('[warn]',a.map(ts).join(' ')),
     error:v=>{throw new LuaBlad(v)},assert:(v,m,...r)=>{if(!tr(v))throw new LuaBlad(m===undefined?'assertion failed!':m);return new MR([v,m,...r])},

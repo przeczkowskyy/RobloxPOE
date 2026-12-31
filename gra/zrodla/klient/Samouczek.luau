@@ -33,8 +33,8 @@ end
 Ma.zamek.kanal1 = function() return Ka.st.lek ~= 2 and "GRANDPA MOG'S LESSON FIRST" or nil end
 Ma.zamek.zlom1 = function() return Ka.st.lek ~= 2 and "GRANDPA MOG'S LESSON FIRST" or Ka.zamek("zlom1") end
 Ma.zamek.muzeum1 = function() return Ka.st.lek ~= 2 and "GRANDPA MOG'S LESSON FIRST" or Ka.zamek("muzeum1") end
-Ma.dokad.muzeum1 = Ka.celM
-Ma.cel = { muzeum1 = Ka.celM, kanal1 = Ka.cel } -- to samo, ale tylko do odczytu: czyj zegar odnowy widać nad wyspą
+Ma.dokad.muzeum1, Ma.dokad.zlom1 = Ka.celM, Ka.celZ
+Ma.cel = { muzeum1 = Ka.celM, zlom1 = Ka.celZ, kanal1 = Ka.cel } -- to samo, ale tylko do odczytu: czyj zegar odnowy widać nad wyspą
 Ma.zamek.zaulek = function() return wLekcji() and "FINISH THE LESSON FIRST" or nil end
 Ma.dokad.kanal1 = function() Ka.st.wszedl = true return Ka.cel() end
 -- strefa leśna: nazwy krain biorą się z ich własnych plików, a zamki z Kampanii; Ma.stan mówi mapie, których bossów gracz już pokonał
@@ -44,11 +44,14 @@ local Sf, Las, Kx = require(script.Parent.Strefy), require(script.Parent.Las), r
 local KOM = {
 	{ id = "las", baza = "oboz", gdy = function(s) return (s.trex or 0) > 0 and (s.las or 1) < 2 end, d = "The T-Rex is beaten! Old Mog has found something." },
 	{ id = "pustynia", baza = "karawan", gdy = function(s) return Sf.pustynia ~= nil and ((s[Las.L.las5.BOSS] or 0) > 0 or (s.las or 1) > 5) and (s.las or 1) < 7 end, d = "The king of the woods is beaten! Old Mog wants to see that stone." },
-	{ id = "brama", gdy = function(s) return Sf.pustynia ~= nil and (s[Las.L.pus5.BOSS] or 0) > 0 end, d = "The Sphinx is beaten and the gate is open. Tell old Mog!" },
+	{ id = "brama", baza = Sf.L[4] and "wioska" or nil, gdy = function(s) return Sf.pustynia ~= nil and (s[Las.L.pus5.BOSS] or 0) > 0 and (s.las or 1) < 12 end, d = "The Sphinx is beaten and the gate is open. Tell old Mog!" },
+	{ id = "ruiny", baza = "ruiny", gdy = function(s) return Sf.L[5] ~= nil and (s[Las.L.sre5.BOSS] or 0) > 0 and (s.las or 1) < 17 end, d = "The castle has fallen, but Grimalkin got away again. Tell old Mog!" },
+	{ id = "pieklo", baza = "przystan", gdy = function(s) return Sf.L[6] ~= nil and (s[Las.L.azt5.BOSS] or 0) > 0 and (s.las or 1) < 22 end, d = "Grimalkin is beaten! But where is his dog? Tell old Mog!" },
+	{ id = "koniec", gdy = function(s) return Sf.L[6] ~= nil and (s[Las.L.pie5.BOSS] or 0) > 0 end, d = "It is over. Old Mog wants to hear everything." },
 }
 local function widzial(id) return Ka.st.komiks ~= nil and Ka.st.komiks[id] == true end
 -- pierwszy komiks, na który gracz zasłużył, a jeszcze go nie widział
-function Sa.czekaKomiks() for _, q in KOM do if q.gdy(Ka.st) and not widzial(q.id) then return q end end return nil end
+function Sa.czekaKomiks() for _, q in KOM do if Kx.O[q.id] and q.gdy(Ka.st) and not widzial(q.id) then return q end end return nil end
 Sl.komiks = Sa.czekaKomiks
 function Sa.komiks(id, znowu)
 	for _, q in KOM do if q.id == id then
@@ -61,16 +64,29 @@ function Sa.komiks(id, znowu)
 end
 local function zamekK(n, id) return Ka.zamek(n) or (function() local q = Sa.czekaKomiks() return q and q.id == id and "TALK TO GRANDPA MOG FIRST" or nil end)() end
 Ma.zamek.oboz = function() return zamekK("oboz", "las") end
-if Sf.pustynia then Ma.zamek.karawan = function() return zamekK("karawan", "pustynia") end end
-for _, n in require(script.Parent.Las).N do Ma.KRAJ[n].n = Ka.POZ[n].n Ma.zamek[n] = function() return n == "las1" and zamekK(n, "las") or n == "pus1" and zamekK(n, "pustynia") or Ka.zamek(n) end end
+-- zamek krainy to zamek jej pierwszego poziomu; do pierwszej krainy strefy i do bazy trzeba jeszcze przeczytać komiks
+local KOMS = { nil, "las", "pustynia", "brama", "ruiny", "pieklo" }
+for z = 2, #Sf.L do
+	local s = Sf.L[z]
+	if z > 2 then Ma.zamek[s.baza] = function() return zamekK(s.baza, KOMS[z]) end end
+	for i, n in s.kraje do Ma.KRAJ[n].n = Ka.POZ[n].kn or Ka.POZ[n].n Ma.zamek[n] = function() if i == 1 then return zamekK(Sf.poziomy(n)[1], KOMS[z]) end return Ka.zamek(Sf.poziomy(n)[1]) end end
+end
+Ma.zamekP, Ma.nazwaP = Ka.zamek, function(n) return Ka.POZ[n].n end
 table.insert(Mi.OB.zaulek, { id = "nadach", x = 8.45, y = 3.05, z = 0, st = { 8.45, 1.5 }, pole = { 56, 176, -172 }, tab = "TRAINING ROOF", ik = "atk", kol = PAL.nieb, wz = 5.6, gdy = function() if Ka.st.lek == 2 then G.podroz("trening") else Sa.zagadaj() end end })
 table.insert(Mi.OB.zaulek, { id = "dziad", kot = "dziad", k = 1.22, x = 24, y = -13.5, z = 1.45, rot = 90, siedzi = true, st = { 24.6, -16.6 }, tab = Dz.NAZ, ik = "zadanie", kol = PAL.zielc, wz = 5.9, stan = function() return Ka.st.lek ~= 2 and "nowe" or (Sa.czekaKomiks() or Ka.st.krol > 0 and not Ka.st.podz) and "gotowe" or nil end, gdy = function() Sa.zagadaj() end })
 -- w obozie leśnym dziadek siedzi na kłodzie przy ogniu i robi to samo, co w zaułku; ćwiczy się na polanie obok, a nie na dachu
 local Ob = require(script.Parent.Oboz)
+local Ce = require(script.Parent.Cel) -- pasek trafionego przeciwnika
 table.insert(Mi.OB.oboz, { id = "o_dziad", kot = "dziad", k = 1.22, x = -5.9, y = -4.6, z = .86, rot = 72, siedzi = true, st = { -7.2, -7.4 }, tab = Dz.NAZ, ik = "zadanie", kol = PAL.zielc, wz = 5.3, stan = function() return (Sa.czekaKomiks() or Ka.st.krol > 0 and not Ka.st.podz) and "gotowe" or nil end, gdy = function() Sa.zagadaj() end })
 -- na pustyni siedzi przy ogniu obok karawany
 local Kw = Sf.pustynia and require(script.Parent.Karawan) or nil
 if Kw then table.insert(Mi.OB.karawan, { id = "k_dziad", kot = "dziad", k = 1.22, x = -5.9, y = -5, z = .34, rot = 72, siedzi = true, st = { -7.4, -7.6 }, tab = Dz.NAZ, ik = "zadanie", kol = PAL.zielc, wz = 5, stan = function() return Sa.czekaKomiks() and "gotowe" or nil end, gdy = function() Sa.zagadaj() end }) end
+-- w dalszych bazach miejsce dziadka podaje plik bazy (pole DZIAD)
+for z = 4, #Sf.L do
+	local b = Sf.L[z].baza
+	local q = Mi.BAZY[b].DZIAD
+	table.insert(Mi.OB[b], { id = b .. "_dziad", kot = "dziad", k = 1.22, x = q.x, y = q.y, z = q.z or 0, rot = q.rot, siedzi = true, st = q.st, tab = Dz.NAZ, ik = "zadanie", kol = PAL.zielc, wz = q.wz or 5, stan = function() return Sa.czekaKomiks() and "gotowe" or nil end, gdy = function() Sa.zagadaj() end })
+end
 Mi.dodaj("trening", {
 	{ id = "wyjscie", x = 5.4, y = 15.7, z = 0, st = { 5.4, 12.6 }, pole = { 60, 80, -70 }, tab = "BACK TO ALLEY", ik = "dom", kol = PAL.czer, wz = 4.4, gdy = function() if not Sa.trzyma() then G.podroz("zaulek") end end },
 })
@@ -257,12 +273,11 @@ W.koniec = {
 }
 table.insert(W.menu.op, 7, { "REPEAT THE LESSON", function() Sa.ruszNauke() end })
 W.krol = { t = { "You did WHAT?! The Rat King... beaten?\nI felt it, you know. My whiskers stopped shaking.", "He will crawl back, kings always do, and with better loot.\nBut the thread leads further, out to the old JUNKYARD.\nThe taxi knows the road. Mind the dog. He is... large." }, op = { { "THANK YOU, GRANDPA", "menu", PAL.ziel } } }
-function Dz.trening() local cw = O.gdzie == "oboz" and Ob.CWICZ or O.gdzie == "karawan" and Kw.CWICZ if cw then Lu.dojdz({ x = cw[1], y = cw[2], zas = .9, gdy = function() end }) elseif O.gdzie ~= TRE then G.podroz(TRE) end end
+function Dz.trening() local cw = Mi.BAZY[O.gdzie] and Mi.BAZY[O.gdzie].CWICZ if cw then Lu.dojdz({ x = cw[1], y = cw[2], zas = .9, gdy = function() end }) elseif O.gdzie ~= TRE then G.podroz(TRE) end end
 -- „dokąd iść": zależy od tego, co gracz już zrobił
 function Dz.dokad()
 	local s = Ka.st
-	if O.gdzie == "oboz" then local i = math.clamp(s.las or 1, 1, 5) return Ob.dokad(i, Ka.POZ["las" .. i].n) end
-	if O.gdzie == "karawan" then local i = math.clamp((s.las or 6) - 5, 1, 5) return Kw.dokad(i, Ka.POZ["pus" .. i].n) end
+	if Mi.BAZY[O.gdzie] then local z = Sf.strefa(O.gdzie) local i = math.clamp((s.las or 1) - (z - 2) * 5, 1, 5) return Mi.BAZY[O.gdzie].dokad(i, Ma.KRAJ[Sf.L[z].kraje[i]].n) end
 	if s.krol > 0 then return "The sewers are clear for now. The Rat King comes back\nafter a while, so hunt him for legendary gear.\nThe next land is the JUNKYARD. Take the taxi." end
 	if not s.wszedl then return "Go to the big gate by the street and take the taxi.\nThe first floor is THE OLD DRAIN. Rusty lives there\nand he pays well for smashing rat nests." end
 	if s.naj == 1 then return "THE OLD DRAIN. Smash the nests for gear, then find\nGNAW THE DIGGER. He sits on the way down.\nStuck? Train on the roof and upgrade your sword." end
@@ -270,12 +285,12 @@ function Dz.dokad()
 	return "RAT KING'S COURT. Drink your flasks early,\nroll out of the red marks, and do not chase his little rats.\nBreak them only when they surround you."
 end
 function Sa.zagadaj()
-	for _, w in { W.menu, W.walka } do for _, q in w.op do if q[1]:sub(1, 9) == "TRAINING " then q[1] = O.gdzie == "oboz" and "TRAINING GLADE" or O.gdzie == "karawan" and "TRAINING GROUND" or "TRAINING ROOF" end end end
+	for _, w in { W.menu, W.walka } do for _, q in w.op do if q[1]:sub(1, 9) == "TRAINING " then q[1] = O.gdzie == "oboz" and "TRAINING GLADE" or Mi.BAZY[O.gdzie] and "TRAINING GROUND" or "TRAINING ROOF" end end end
 	if Ka.st.lek ~= 2 then Dz.otworz(Ka.st.krokL and "dalej" or Ka.st.sam and "nowa" or "start") return end
 	local q = Sa.czekaKomiks()
 	if q then Sa.komiks(q.id) return end
 	-- obejrzane komiksy można przeczytać jeszcze raz
-	if not W.menu.kom and (widzial("las") or widzial("pustynia") or widzial("brama")) then
+	if not W.menu.kom and next(Ka.st.komiks or {}) then
 		W.menu.kom = true table.insert(W.menu.op, 8, { "COMICS", "komiksy", PAL.fiolet })
 	end
 	if W.menu.kom then
@@ -301,6 +316,9 @@ local RADY = {
 }
 local rada, radaT, radaP = nil, 0, 0 -- pokazywana podpowiedź, jak długo, przerwa przed następną
 local function rady(dt)
+	-- w walce za zamkniętą bramą dziadek nie gada o włóczkach: rada wraca po walce, zostaje tylko ta o zdrowiu
+	local walka = Ka.zamknieta()
+	if walka and rada and rada.id ~= "zdrowie" then if radaT < 5 then Ka.st.rady[rada.id] = nil end rada = nil radaP = 4 end
 	if rada then
 		radaT += dt
 		if radaT > 10 or rada.okno and radaT > 1 and Pa.cokolwiek() then rada = nil radaP = 4 end
@@ -311,12 +329,12 @@ local function rady(dt)
 	radaP = .5
 	Ka.st.rady = Ka.st.rady or {}
 	for _, r in RADY do
-		if not Ka.st.rady[r.id] and r.gdy() then rada, radaT = r, 0 Ka.st.rady[r.id] = true Ka.wersja += 1 G.dzwiek("kartka") return end
+		if not Ka.st.rady[r.id] and (not walka or r.id == "zdrowie") and r.gdy() then rada, radaT = r, 0 Ka.st.rady[r.id] = true Ka.wersja += 1 G.dzwiek("kartka") return end
 	end
 end
 
 -- ---------- upływ czasu ----------
-function Sa.start(x) G = x kot = x.kot Sl.start(x) Ob.gra(x) if Kw then Kw.gra(x) end end
+function Sa.start(x) G = x kot = x.kot Sl.start(x) for _, b in Mi.BAZY do b.gra(x) end end
 local bylo, powitany, fala = false, false, 0
 -- woła gra po każdym wejściu na planszę
 function Sa.wejdz(n)
@@ -397,7 +415,7 @@ function Sa.rysuj(ekran, czas, gora)
 	if Mi.zajety() or Dz.otwarte() then return end
 	local function wSwiecie(x, y, z) local X, Y = ekran(x, y) Dz.strzalka(math.clamp(X - O.cx, 26, O.FW - 26), math.clamp(Y - O.cy - floor((z or 1) * R.KZ), gora + (O.FH < 515 and 40 or 70), O.FH - 90), czas) end
 	-- nowy cel przez chwilę stoi na środku, z głową dziadka; potem zwija się pod serca
-	local cel = not Sa.nr and not rada and not Pa.cokolwiek() and not require(script.Parent.Cel).zajety and Sl.cel
+	local cel = not Sa.nr and not rada and not Pa.cokolwiek() and not Ce.zajety and Sl.cel
 	local duzy = cel and Sl.nowy < 6
 	if cel then Sl.rysuj(ekran, czas, gora, duzy, Dz.strzalka) end
 	local k = Sa.nr and O.gdzie == TRE and KROKI[Sa.nr] or rada or duzy and cel
@@ -418,9 +436,11 @@ function Sa.rysuj(ekran, czas, gora)
 		elseif gora >= h + 6 and Sa.p0 and w <= Sa.p1 - Sa.p0 then x, y, pasek = Sa.p0 + (Sa.p1 - Sa.p0 - w) // 2, 4, true
 		else y = gora + max(O.serceH, O.ikonaH) + 8 end
 	end
+	-- pasek życia trafionego przeciwnika ma pierwszeństwo, rada schodzi pod niego, a na telefonie nad umiejętności
+	if k == rada and Ce.zajety and Ce.dol then if tel then x, y, pasek = (O.FW - w) // 2, O.FH - 106 - h, false else y = max(y, Ce.dol) end end
 	if Pa.zaslania(x, y, w, h) then
 		-- okno zasłania górę: sama podpowiedź na dole ekranu
-		if d then O.napisSr(d:upper(), O.FW // 2, O.FH - 16, c(PAL.zloto), O.dlN(d, 2) < O.FW - 20 and 2 or 1) end
+		if d and not Pa.kartaHeksa() then O.napisSr(d:upper(), O.FW // 2, O.FH - 16, c(PAL.zloto), O.dlN(d, 2) < O.FW - 20 and 2 or 1) end
 		return
 	end
 	O.zPamieci("nauka", `{t}{d}{w}{sz}`, w, h, x, y, function()

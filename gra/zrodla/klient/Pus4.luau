@@ -242,7 +242,7 @@ function L.start(N)
 		local wz = (w.stan == "p4rulon" or w.stan == "p4plasko" or w.stan == "p4podklada") and 0 or .5 + sin(G.czas() * 2.6 + w.dx) * .18
 		w.z += (wz - w.z) * min(1, dt * 7)
 		if w.stan == "p4zwija" then
-			if w.t < .4 then obrot(w, G.kat(dx, dy), 320 * dt) elseif w.kro == 0 then w.kro = 1 Be.pas(w.x, w.y, w.rot, 14, 1.4, .42, 0, w) end
+			if w.t < .4 then obrot(w, G.cel(w, dx, dy), 320 * dt) elseif w.kro == 0 then w.kro = 1 Be.pas(w.x, w.y, w.rot, 14, 1.4, .42, 0, w) end
 			if w.t > .82 then stan(w, "p4rulon") w.sx, w.sy = G.kier(w.rot) w.traf = false G.dzwiek("przewrot", .9, .8) end
 		elseif w.stan == "p4rulon" then
 			local x, y = w.x, w.y
@@ -253,12 +253,12 @@ function L.start(N)
 			if mur or w.t > .82 then if mur then G.wstrzas(2.5) G.dzwiek("uderzenie", .5, 1.2) end stan(w, "p4plasko") w.dlP = mur and 1.7 or 1.15 end
 		elseif w.stan == "p4podklada" then
 			-- sunie tuż przy ziemi pod łapy kotka i szarpie: kto nie odskoczył, siada na ogonie
-			if w.t < .5 then obrot(w, G.kat(dx, dy), 500 * dt) if d > .4 then idz(w, dx, dy, 9.5, dt) end
+			if w.t < .5 then obrot(w, G.cel(w, dx, dy), 500 * dt) if d > .4 then idz(w, dx, dy, 9.5, dt) end
 			elseif w.kro == 0 then w.kro = 1 Be.strefa(w.x, w.y, 2, .5, sila(w, 10, 14), w, function(X, Y) sypnij(X, Y, 1.8, 12, PIA, 6) G.dzwiek("zryw", .9, .6) end, nil, "oglusz") end
 			if w.t > 1 then stan(w, "p4plasko") w.dlP = .7 end
 		elseif w.stan == "p4plasko" then if w.t > (w.dlP or 1) then stan(w, "idzie") w.odp = los(1, 1.8) end
 		elseif gon then
-			local got = odpocznij(w, dt, .3) obrot(w, G.kat(dx, dy), 360 * dt) w.stan = "idzie"
+			local got = odpocznij(w, dt, .3) obrot(w, G.cel(w, dx, dy), 360 * dt) w.stan = "idzie"
 			if got and d < 3.6 then stan(w, "p4podklada") G.dzwiek("szmata", .7, 1.2) return end
 			if got and d < 11 then stan(w, "p4zwija") G.dzwiek("papier", .9, .7) return end
 			local q = w.dx > w.dy and 1 or -1
@@ -269,7 +269,7 @@ function L.start(N)
 	function RU.p4skarab(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "p4zbiera" then
-			obrot(w, G.kat(dx, dy), 260 * dt)
+			obrot(w, G.cel(w, dx, dy), 260 * dt)
 			if w.t > .75 then stan(w, "p4pali") w.krok_ = 0 local x, y = G.kier(w.rot) w.px, w.py = w.x + x * 2.2, w.y + y * 2.2 G.dzwiek("wezel", .5, 1.7) end
 		elseif w.stan == "p4pali" then
 			-- plama pełznie wolniej, niż biega kotek, ale skręca za nim; każdy krok jest zapowiedziany
@@ -281,7 +281,7 @@ function L.start(N)
 		elseif gon then
 			local got = odpocznij(w, dt, .5)
 			if got and d < 12 then stan(w, "p4zbiera") G.dzwiek("g_p4szklo", .5, 1.6) return end
-			if d < 4.4 then w.rot = G.kat(-dx, -dy) w.stan = "idzie" gonKota(w, -dx, -dy, 5, dt) elseif d > 9.5 then obrot(w, G.kat(dx, dy), 400 * dt) w.stan = "idzie" gonKota(w, dx, dy, 5.2, dt) else obrot(w, G.kat(dx, dy), 400 * dt) if w.stan ~= "stoi" then stan(w, "stoi") end end
+			if d < 4.4 then w.rot = G.kat(-dx, -dy) w.stan = "idzie" gonKota(w, -dx, -dy, 5, dt) elseif d > 9.5 then obrot(w, G.cel(w, dx, dy), 400 * dt) w.stan = "idzie" gonKota(w, dx, dy, 5.2, dt) else obrot(w, G.cel(w, dx, dy), 400 * dt) if w.stan ~= "stoi" then stan(w, "stoi") end end
 		else return true end
 	end
 	-- żołnierz z piasku: kłuje dwa razy; mocno ranny rozsypuje się i po chwili wstaje, chyba że kotek stanie na jego kupce
@@ -301,11 +301,11 @@ function L.start(N)
 		elseif st == "p4wstaje" then if w.t > .6 then stan(w, "stoi") w.odp = .3 end
 		elseif st == "p4stop" then if w.t > 4 then stan(w, "stoi") end
 		elseif st == "p4kluje" then
-			if w.t < .2 then obrot(w, G.kat(dx, dy), 300 * dt) elseif w.kro == 0 then w.kro = 1 Be.pas(w.x, w.y, w.rot, 4.6, .75, .3, sila(w, 14, 19), w, function() G.dzwiek("ciecie", .6, .8) end, { od = .4 }) end
+			if w.t < .2 then obrot(w, G.cel(w, dx, dy), 300 * dt) elseif w.kro == 0 then w.kro = 1 Be.pas(w.x, w.y, w.rot, 4.6, .75, .3, sila(w, 14, 19), w, function() G.dzwiek("ciecie1", .6, .8) end, { od = .4 }) end
 			if w.t > .5 and w.t < .62 then local x, y = G.kier(w.rot) G.rusz(w, x * 9 * dt, y * 9 * dt) end
 			if w.t > .95 then w.ile = (w.ile or 1) - 1 if w.ile > 0 then stan(w, "p4kluje") else stan(w, "stoi") w.odp = los(.7, 1.3) end end
 		elseif gon then
-			local got, r = odpocznij(w, dt), obrot(w, G.kat(dx, dy), 340 * dt)
+			local got, r = odpocznij(w, dt), obrot(w, G.cel(w, dx, dy), 340 * dt)
 			if got and d < 4 and abs(r) < 30 then stan(w, "p4kluje") w.ile = 2 return end
 			if d > 2.6 then w.stan = "idzie" gonKota(w, dx, dy, 5.6, dt) else w.stan = "stoi" end
 		else return true end
@@ -318,10 +318,10 @@ function L.start(N)
 		local byl = w.hpB or w.hp w.hpB = w.hp
 		if w.tar and w.hp < byl and d > 3.4 and w.odb <= 0 then
 			local x, y = G.kier(w.rot)
-			if (x * dx + y * dy) / max(d, .1) > .4 then w.odb = .45 local a = G.kat(dx, dy) local X, Y = G.kier(a) table.insert(N.poc, { typ = "p4blik", x = w.x + X * 1.2, y = w.y + Y * 1.2, z = 1.4, vx = X * 13, vy = Y * 13, t = 0, dl = 1.3, dmg = sila(w, 9, 12), kto = w, r = .6 }) G.dzwiek("g_p4szklo", .6, 1.5) end
+			if (x * dx + y * dy) / max(d, .1) > .4 then w.odb = .45 local a = G.cel(w, dx, dy) local X, Y = G.kier(a) table.insert(N.poc, { typ = "p4blik", x = w.x + X * 1.2, y = w.y + Y * 1.2, z = 1.4, vx = X * 13, vy = Y * 13, t = 0, dl = 1.3, dmg = sila(w, 9, 12), kto = w, r = .6 }) G.dzwiek("g_p4szklo", .6, 1.5) end
 		end
 		if st == "p4pokazuje" then
-			if w.t < .5 then obrot(w, G.kat(dx, dy), 200 * dt) end
+			if w.t < .5 then obrot(w, G.cel(w, dx, dy), 200 * dt) end
 			if w.kro == 0 and w.t > .35 then
 				w.kro = 1 local X, Y = w.x + dx, w.y + dy w.px, w.py = X, Y
 				Be.strefa(X, Y, 2.3, .85, sila(w, 19, 25), w, function(a, b) sypnij(a, b, 1.6, 16, SZK, 6) G.dzwiek("g_p4szklo", .9, .9) G.wstrzas(2) end, cFIO)
@@ -330,7 +330,7 @@ function L.start(N)
 			if w.t > 1.3 then w.ile = (w.ile or 1) - 1 if w.ile > 0 then stan(w, "p4pokazuje") else stan(w, "p4drapie") end end
 		elseif st == "p4drapie" then if w.t > .9 then stan(w, "stoi") w.odp = los(1.2, 2) end -- poprawia sobie ramę i na chwilę opuszcza tarczę
 		elseif gon then
-			local got = odpocznij(w, dt, .5) obrot(w, G.kat(dx, dy), 120 * dt)
+			local got = odpocznij(w, dt, .5) obrot(w, G.cel(w, dx, dy), 120 * dt)
 			if got and d < 11 then stan(w, "p4pokazuje") w.ile = w.hp < w.mhp * .5 and 2 or 1 G.dzwiek("wezel", .5, 1.2) return end
 			if d > 4.6 then w.stan = "idzie" gonKota(w, dx, dy, 4, dt) elseif w.stan ~= "stoi" then w.stan = "stoi" end
 		else return true end
@@ -347,7 +347,7 @@ function L.start(N)
 			end
 			if w.t > .95 then stan(w, "stoi") w.odp = los(3, 4) end
 		elseif gon then
-			local got = odpocznij(w, dt, .7) obrot(w, G.kat(dx, dy), 360 * dt)
+			local got = odpocznij(w, dt, .7) obrot(w, G.cel(w, dx, dy), 360 * dt)
 			if got and d < 10 then stan(w, "p4obraca") G.dzwiek("g_p4klik", 1, .7) return end
 			if d > 7.5 then w.stan = "idzie" gonKota(w, dx, dy, 5, dt) elseif d < 4 then w.stan = "idzie" gonKota(w, -dx, -dy, 4.6, dt) elseif w.stan ~= "stoi" then w.stan = "stoi" end
 		else return true end
@@ -356,10 +356,10 @@ function L.start(N)
 	function RU.p4slon(w, dt, dx, dy, d, gon)
 		w.t += dt
 		if w.stan == "p4nakreca" then
-			obrot(w, G.kat(dx, dy), 240 * dt)
+			obrot(w, G.cel(w, dx, dy), 240 * dt)
 			if w.t > .8 then stan(w, "p4strzela") w.ile = 0 end
 		elseif w.stan == "p4strzela" then
-			if w.t < .45 then obrot(w, G.kat(dx, dy), 90 * dt) end
+			if w.t < .45 then obrot(w, G.cel(w, dx, dy), 90 * dt) end
 			if w.ile < 3 and w.t > .1 + w.ile * .5 then
 				local ka = w.rot + (w.ile - 1) * 17 w.ile += 1 local x, y = G.kier(ka) local px, py, tt = w.x + x * 1.6, w.y + y * 1.6, 0
 				G.dzwiek("rzut", .9, .6) G.dzwiek("uderzenie", .5, 1.5)
@@ -377,7 +377,7 @@ function L.start(N)
 			if w.t > 1.2 then stan(w, "stoi") w.odp = .4 end
 		elseif w.stan == "p4stop" then if w.t > 1.7 then stan(w, "stoi") w.odp = los(.8, 1.4) end
 		elseif gon then
-			local got, r = odpocznij(w, dt, .4), obrot(w, G.kat(dx, dy), 170 * dt)
+			local got, r = odpocznij(w, dt, .4), obrot(w, G.cel(w, dx, dy), 170 * dt)
 			if got and d < 4.2 and abs(r) < 40 then stan(w, "p4trabi") return end
 			if got and d < 14 and d > 4 then stan(w, "p4nakreca") G.dzwiek("g_p4klik", .9, 1.3) return end
 			if d > 3.4 then w.stan = "idzie" gonKota(w, dx, dy, 3.8, dt) else w.stan = "stoi" end
@@ -393,7 +393,7 @@ function L.start(N)
 			if w.t > 1.5 then stan(w, "stoi") end
 		elseif gon then
 			if d < 1.9 then stan(w, "p4lyka") return end
-			obrot(w, G.kat(dx, dy), 300 * dt) w.stan = "idzie" local a = sin(G.czas() * 1.7 + w.dx * 2) * .6 gonKota(w, dx - dy * a, dy + dx * a, 4.6, dt)
+			obrot(w, G.cel(w, dx, dy), 300 * dt) w.stan = "idzie" local a = sin(G.czas() * 1.7 + w.dx * 2) * .6 gonKota(w, dx - dy * a, dy + dx * a, 4.6, dt)
 		else return true end
 	end
 	Su.start(N, RU)
@@ -563,6 +563,36 @@ function L.duszki(dodaj, duszek, czas)
 	end end
 	Su.duszki(dodaj, duszek, czas)
 end
+
+-- ---------- losowa mapa poziomów 1 i 2 (trzeci poziom ma stałą planszę UkladPus4) ----------
+L.LOSUJ = { gr = { r = 5, p = 3, b = 3, o = 3, s = 3, e = 3, f = 3, g = 2 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
+-- ulice z mozaiki, place z gwiazdą pośrodku, pod murami nawiany piach
+L.KRAJ = {
+	rozstaw = 4.1, prog = 4.2,
+	zie = function(x, y, q)
+		if q.r then return q.k == 1 and "p4noc" or "p4nocc", 0 end
+		if q.sz < 1.7 then return q.k == 1 and "p4moz" or "p4mozc", 1 end
+		if q.sz < 2.5 and (floor(x) + floor(y)) % 3 == 0 then return "p4mozj", 1 end
+		if q.rd then
+			local r = q.rd
+			if r < 1.6 or r > 4.4 and r < 5.4 then return "p4mozj", 1 elseif r < 4.4 or r > 10.6 and r < 11.8 then return "p4mozc", 1 end
+		end
+		if q.dw < 2.2 and q.s > -.1 then return "p4wydc", 0 end
+		if q.s > .66 and q.k == 1 then return "p4nocj", 0 end
+		return q.k == 1 and "p4noc" or "p4nocc", 0
+	end,
+	spod = function(_, _, q) return q.k == 1 and "p4spod" or "p4spodc" end,
+	sciany = { { "lampa", 14, 12 }, { "dzban", 12, 7 }, { "iglice", 9, 9 }, { "banki", 5, 14 } },
+	luz = { { "odlamki", 26, 3 }, { "zylka", 22, 4 }, { "kolo", 5, 12 } },
+	jezioro = {},
+	arena = { mur = { { "kolumna", 6 }, { "lampa", 4 } } },
+	duza = { tyl = { "palac" }, mur = { { "kolumna", 4 }, { "lampa", 2 } } },
+	tematy = {
+		{ tyl = { "wieza" }, mur = { { "klepsydra", 2 }, { "lampa", 1 } } },
+		{ mur = { { "stragan", 2 }, { "dzban", 3 } } },
+		{ mur = { { "sad", 4 }, { "fontanna", 1 } } },
+	},
+}
 
 -- ---------- sułtan, rzeczy krainy, głosy i okolica ----------
 L.BOSS, L.WEJ = "p4sultan", "always on time, never on yours"

@@ -28,8 +28,9 @@ local function sp(st, n, cel, w, tl, dt)
 	-- sprężyna: w = szybkość, tl = tłumienie (1 = bez przelotu)
 	local q = st.s[n]
 	if not q then q = { cel, 0 } st.s[n] = q return cel end
-	local h = dt / 2
-	for _ = 1, 2 do
+	local n = math.max(2, math.ceil(dt * w * 2)) -- przy małej liczbie klatek na sekundę kroki muszą być drobniejsze, inaczej sprężyna się rozbujuje i kotek wylatuje z obrazka
+	local h = dt / n
+	for _ = 1, n do
 		q[2] += ((cel - q[1]) * w * w - 2 * tl * w * q[2]) * h
 		q[1] += q[2] * h
 	end

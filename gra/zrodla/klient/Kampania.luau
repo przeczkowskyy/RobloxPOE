@@ -6,7 +6,7 @@ local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
 local Rz, Lu, Be, Mi = require(script.Parent.Rzeczy), require(script.Parent.Lupy), require(script.Parent.Bestie), require(script.Parent.Miejsca)
 local Pz, Qu = require(script.Parent.Poziomy), require(script.Parent.Questy)
-local Sc = require(script.Parent.Scenka)
+local Sc, Zd = require(script.Parent.Scenka), require(script.Parent.Zlom2)
 local Las, Sf, Sk, Mm = require(script.Parent.Las), require(script.Parent.Strefy), require(script.Parent.Skarby), require(script.Parent.Minimapa) -- krainy leśne, strefy, skarby i minimapa
 local Zj = require(script.Parent.Zejscia) -- dziury do podziemi, zguby i wielka brama (pustynia)
 local No = require(script.Parent.Nory) -- sekretne miejsca: ukryte klapy i drzwi w mieście i w lesie
@@ -20,41 +20,81 @@ local INK, PAP = R.INK, R.PAP
 local BOK = Pz.bok
 local G, kot = nil, nil -- kot, wrogowie, nowy(typ, x, y, mo), dzwiek, kostka, krag, wstrzas, daj(zl, exp), podroz(n)
 
--- mo = o ile groźniejsze są stwory; mini = kto pilnuje wyjścia
+-- mo = ile razy mocniej biją stwory, zy = ile razy więcej mają życia, xp = ile razy więcej dają doświadczenia; mini = kto pilnuje wyjścia
+-- kotek rośnie szybko (na złomowisko wchodzi zwykle z 30. poziomem), więc mo i zy są dobrane do tego, jak silny naprawdę wtedy jest: testy/cala.luau
 Ka.POZ = {
-	kanal1 = { nr = 1, n = "THE OLD DRAIN", mo = 1, mini = "kopacz", dalej = "kanal2" },
-	kanal2 = { nr = 2, n = "FLOODED HALLS", mo = 1.25, mini = "szlamkrol", dalej = "kanal3", wroc = "kanal1" },
-	kanal3 = { nr = 3, n = "RAT KING'S COURT", mo = 1.5, mini = "krol", wroc = "kanal2" },
+	kanal1 = { nr = 1, n = "THE OLD DRAIN", mo = 1, zy = 1, xp = 1, mini = "kopacz", dalej = "kanal2" },
+	kanal2 = { nr = 2, n = "FLOODED HALLS", mo = 1.5, zy = 2, xp = 1.5, mini = "szlamkrol", dalej = "kanal3", wroc = "kanal1" },
+	kanal3 = { nr = 3, n = "RAT KING'S COURT", mo = 2.3, zy = 3.2, xp = 2, mini = "krol", wroc = "kanal2" },
 	-- druga kraina: otwarta po Królu Szczurów (krainy otwierają bossowie, nie poziom kotka: Karol, 30.12)
-	zlom1 = { nr = 4, n = "RUSTY ACRES", mo = 1.7, mini = "brutus", zlom = true },
+	zlom1 = { nr = 4, n = "RUSTY ACRES", mo = 3.3, zy = 4, xp = 2.4, mini = "brutus", dalej = "zlom2", zlom = 1 },
+	zlom2 = { nr = 5, n = "THE CRUSHER LINE", mo = 3.7, zy = 4.4, xp = 2.6, mini = "racco", dalej = "zlom3", wroc = "zlom1", zlom = 2, kto = { r = "puszek puszek puszek", p = "dron szop szop", b = "spawacz szop puszek", o = "opona opona", N = "kontener" } },
+	zlom3 = { nr = 6, n = "THE MAGNET YARD", mo = 4.1, zy = 4.8, xp = 2.8, mini = "magnus", wroc = "zlom2", zlom = 3, kto = { r = "puszek puszek puszek puszek", p = "dron dron", b = "pies spawacz", o = "spawacz spawacz opona", N = "kontener" } },
 	-- trzecia kraina: muzeum nocą, trzy sale. kto = jaka grupa stoi pod którym znakiem układu
-	muzeum1 = { nr = 5, n = "HALL OF ARMS", mo = 1.9, mini = "clanks", dalej = "muzeum2", muz = 1, mapa = "fiolet", mur = { PAL.fioletc, PAL.mapaj, PAL.fiolet }, kto = { r = "helm helm helm", p = "ostrze ostrze", b = "zbroja helm helm", o = "ostrze helm helm helm", N = "gablota" } },
-	muzeum2 = { nr = 6, n = "TOMB WING", mo = 2.1, mini = "faraon", dalej = "muzeum3", wroc = "muzeum1", muz = 2, mapa = "piasekc", mur = { PAL.piasekc, PAL.skora, PAL.piasek }, kto = { r = "skarab skarab skarab skarab", p = "idol skarab skarab", b = "mumia mumia", o = "mumia idol", N = "sarkofag" } },
-	muzeum3 = { nr = 7, n = "DINO HALL", mo = 2.3, mini = "trex", wroc = "muzeum2", muz = 3, mapa = "kosz", mur = { PAL.niebc, PAL.mrokj, PAL.nieb }, kto = { r = "raptorek raptorek raptorek", p = "ptak ptak", b = "trice raptorek", o = "raptor raptor", N = "jaja" } },
+	muzeum1 = { nr = 7, n = "HALL OF ARMS", mo = 4.6, zy = 5.2, xp = 3, mini = "clanks", dalej = "muzeum2", muz = 1, mapa = "fiolet", mur = { PAL.fioletc, PAL.mapaj, PAL.fiolet }, kto = { r = "helm helm helm", p = "ostrze ostrze", b = "zbroja helm helm", o = "ostrze helm helm helm", N = "gablota" } },
+	muzeum2 = { nr = 8, n = "TOMB WING", mo = 5, zy = 5.6, xp = 3.4, mini = "faraon", dalej = "muzeum3", wroc = "muzeum1", muz = 2, mapa = "piasekc", mur = { PAL.piasekc, PAL.skora, PAL.piasek }, kto = { r = "skarab skarab skarab skarab", p = "idol skarab skarab", b = "mumia mumia", o = "mumia idol", N = "sarkofag" } },
+	muzeum3 = { nr = 9, n = "DINO HALL", mo = 5.4, zy = 6, xp = 3.8, mini = "trex", wroc = "muzeum2", muz = 3, mapa = "kosz", mur = { PAL.niebc, PAL.mrokj, PAL.nieb }, kto = { r = "raptorek raptorek raptorek", p = "ptak ptak", b = "trice raptorek", o = "raptor raptor", N = "jaja" } },
 }
--- strefa druga: pięć krain leśnych, każda w swoim pliku LasN.luau
-for i, n in Las.N do local k = Las.L[n] Pz[n] = Lo.jest(n) and Lo.uklad(n, 1) or k.UKLAD Ka.POZ[n] = { nr = 7 + i, n = k.N, mo = k.MO, mini = k.BOSS, las = i, mapa = k.MAPA, kto = k.KTO } end
+-- dalsze strefy: każda kraina ma trzy poziomy, każdy w swoim pliku (Las.luau). las = numer krainy 1..25 (1-5 las, 6-10 pustynia, 11-15 królestwo, 16-20 ruiny, 21-25 podziemia), poz = poziom 1..3, kr = kraina, wsz = miejsce w Las.N
+local PROWIZ = Lo.uklad(Las.N[1], 1) -- losowa mapa powstaje dopiero w podróży (Wyprawa.luau); do tego czasu wszystkie krainy pokazują ten sam układ
+for i, n in Las.N do
+	local k, kr = Las.L[n], Sf.kraj(n)
+	local z = Sf.strefa(n)
+	Pz[n] = Lo.jest(n) and PROWIZ or k.UKLAD
+	local las, poz = (z - 2) * 5 + table.find(Sf.L[z].kraje, kr), Sf.poziom(n)
+	Ka.POZ[n] = { nr = 9 + las, n = k.N, mo = k.MO or Las.L[kr].MO * (.85 + poz * .05), xp = k.XP, zy = k.ZY, mini = k.BOSS, las = las, poz = poz, kr = kr, wsz = i, mapa = k.MAPA, kto = k.KTO }
+end
+local ILEKR = (#Sf.L - 1) * 5 -- ile jest krain poza miastem
+-- ile doświadczenia trzeba na następny poziom kotka: drzewko jest duże, więc poziomy wchodzą szybko; od 57. poziomu przyrost jest łagodniejszy, bo dalej idzie się po jednym poziomie na mapę
+function Ka.potrzeba(lv) return floor(40 * 1.13 ^ (min(lv, 57) - 1) * 1.05 ^ max(0, lv - 57) / 5 + .5) * 5 end
+-- na jaki poziom kotka jest która mapa (lv) i ile razy więcej doświadczenia dają na niej potwory (xp): tyle, żeby cała mapa z bossem dała mniej więcej jeden poziom. Kraina może wpisać własne XP.
+local NAMAPE = 1.15
+for i, n in Las.N do
+	local p, k = Ka.POZ[n], Las.L[n]
+	p.lv = 36 + i
+	if not p.xp then
+		local r, ile, suma = Lo.KR[n], 0, Be.T[k.BOSS] and Be.T[k.BOSS].exp or 0
+		local gr, wag, grup = 0, 0, r and r.ile or 26
+		for z, l in k.KTO or {} do
+			local e = 0
+			for ty in l:gmatch("%S+") do e += Be.T[ty] and Be.T[ty].exp or 0 end
+			if z == "N" then suma += e * (r and r.N or 2) elseif #z == 1 then local w = r and (r.gr[z] or 0) or 1 gr += e * w wag += w end
+		end
+		suma += wag > 0 and gr / wag * grup or 0
+		p.xp = suma > 0 and Ka.potrzeba(p.lv) * NAMAPE / suma or 1 + (p.mo - 1) * 2
+	end
+end
 No.dopisz(Ka.POZ, Pz) -- sekretne miejsca miasta i lasu
 -- krainy otwierają bossowie: zamek mówi, kogo trzeba najpierw pokonać
+-- numer pierwszej krainy strefy z (3 i dalej) otwiera główny boss strefy przed nią, także w zapisach sprzed tej strefy
+local function zamekStrefy(z)
+	if z == 2 then return (Ka.st.trex or 0) < 1 and (Ka.st.las or 0) < 1 and "BEAT THE T-REX FIRST" or nil end
+	local b = Las.L[Sf.L[z - 1].kraje[5]].BOSS
+	return (Ka.st[b] or 0) < 1 and (Ka.st.las or 1) < (z - 2) * 5 + 1 and `BEAT {Be.T[b].n} FIRST` or nil
+end
 function Ka.zamek(n)
-	local p = Ka.POZ[n]
-	local lkr = Las.L.las5.BOSS -- główny boss lasu otwiera pustynię (także w zapisach sprzed pustyni)
-	if (n == "karawan" or p and p.las == 6) and (Ka.st[lkr] or 0) < 1 and (Ka.st.las or 1) < 6 then return `BEAT {Be.T[lkr].n} FIRST` end
+	local p, z = Ka.POZ[n], Sf.strefa(n)
+	if z > 1 and Sf.wBazie(n) then return zamekStrefy(z) end
 	if p and p.las then
-		if (Ka.st.trex or 0) < 1 and (Ka.st.las or 0) < 1 then return "BEAT THE T-REX FIRST" end
-		if p.las ~= 6 and p.las > max(1, Ka.st.las or 1) then return `BEAT {Be.T[Ka.POZ[Las.N[p.las - 1]].mini].n} FIRST` end
+		local las = max(1, Ka.st.las or 1)
+		local w = zamekStrefy(z)
+		if w then return w end
+		if p.las % 5 ~= 1 and p.las > las then return `BEAT {Be.T[Las.L[Sf.L[z].kraje[(p.las - 2) % 5 + 1]].BOSS].n} FIRST` end
+		-- poziom krainy otwiera boss poprzedniego poziomu; kto przeszedł krainę dawniej, gdy miała jeden poziom, ma otwarte wszystkie
+		if p.poz > 1 and las <= p.las and not Ka.st.mini[n] then local q = Ka.POZ[Las.N[p.wsz - 1]] if not Ka.st.mini[Las.N[p.wsz - 1]] then return `BEAT {Be.T[q.mini].n} FIRST` end end
 		return nil
 	end
-	if n == "oboz" and (Ka.st.trex or 0) < 1 and (Ka.st.las or 0) < 1 then return "BEAT THE T-REX FIRST" end
 	if n == "zlom1" and Ka.st.krol < 1 then return "BEAT THE RAT KING FIRST" end
-	if n == "muzeum1" and (Ka.st.brutus or 0) < 1 then return "BEAT BRUTUS FIRST" end
+	-- dawniej muzeum otwierał Brutus: komu już je otworzył, temu zostaje otwarte
+	if n == "muzeum1" and (Ka.st.magnus or 0) < 1 and (Ka.st.brutus or 0) < 1 then return "BEAT MAGNUS FIRST" end
 	return nil
 end
+function Ka.celZ() return "zlom" .. math.clamp(Ka.st.zlo or 1, 1, 3) end
 function Ka.celM() return "muzeum" .. math.clamp(Ka.st.muz or 1, 1, 3) end
-local FIN = { krol = { baner = "SEWERS CLEARED!", pod = "the city can sleep again", tab = "KING'S HOARD", wej = "lord of the drains" }, brutus = { baner = "JUNKYARD CLEARED!", pod = "who's a good boy now?", tab = "BRUTUS'S BONES", wej = "nobody leaves his yard" }, trex = { baner = "MUSEUM CLEARED!", pod = "please do not feed the exhibits", tab = "REX'S NEST EGG", wej = "66 million years without a snack" } }
+local FIN = { krol = { baner = "SEWERS CLEARED!", pod = "the city can sleep again", tab = "KING'S HOARD", wej = "lord of the drains" }, magnus = { baner = "JUNKYARD CLEARED!", pod = "please recycle responsibly", tab = "MAGNUS'S TOOLBOX", wej = "he picks up everything. even cats." }, trex = { baner = "MUSEUM CLEARED!", pod = "please do not feed the exhibits", tab = "REX'S NEST EGG", wej = "66 million years without a snack" } }
 -- drugi wiersz pod imieniem bossa, który nie zamyka krainy
 for _, n in Las.N do local k = Las.L[n] if k.FIN then FIN[k.BOSS] = k.FIN end end
-local WEJ = { kopacz = "nobody digs like Gnaw", szlamkrol = "do not step in him", clanks = "the armour nobody wears", faraon = "3000 years without a nap" }
+local WEJ = { kopacz = "nobody digs like Gnaw", szlamkrol = "do not step in him", brutus = "nobody leaves his yard", racco = "finders keepers, losers weepers", clanks = "the armour nobody wears", faraon = "3000 years without a nap" }
 for _, n in Las.N do local k = Las.L[n] if k.WEJ then WEJ[k.BOSS] = WEJ[k.BOSS] or k.WEJ end end
 local POZ = Ka.POZ
 local function mgla(n) local u = Pz[n] O.mgla[n] = { kol = #u[1], wier = #u, bok = BOK, odk = {}, u = u } end
@@ -144,6 +184,18 @@ local function kluczS(f)
 	o:m(0, 0, 0, 7, 5, 1.4, PAL.pylc) o:m(0, 0, 1, 2, 1.4, 10, f % 2 == 0 and PAL.zloto or PAL.blyskj) o:m(0, 0, 10, 6, 1.6, 2.4, PAL.zloto) for q = -1, 1, 2 do o:m(q * 2.3, 0, 12, 1.6, 1.6, 3, PAL.zlotoc) end
 	return R.duszek(o, { prog = .5 })
 end
+-- zguby z dalszych placów: wielki czerwony guzik i kluczyki do dźwigu
+local function guzikS(f)
+	local o = R.model(24, 1.3)
+	o:m(0, 0, 0, 12, 12, 3, PAL.zloto) o:m(0, -6.1, .6, 12, .3, 1, PAL.tusz) for _, q in { { 9, 5 }, { 5, 9 }, { 7.6, 7.6 } } do o:m(0, 0, 3, q[1], q[2], f % 2 == 0 and 3.4 or 2.6, PAL.czer) o:m(-1, -1, 3 + (f % 2 == 0 and 3.4 or 2.6), q[1] * .5, q[2] * .5, .3, PAL.czerj) end
+	return R.duszek(o, { prog = .5 })
+end
+local function kluczeS(f)
+	local o = R.model(24, 1.3)
+	for a = 0, 5 do o:m(math.cos(a * pi / 3) * 3, 0, 9 + math.sin(a * pi / 3) * 3, 1.6, 1.2, 1.6, PAL.stalj) end
+	for q = -1, 1, 2 do local k = o:at(q * .14, 0, .68, 0, 1, 0, q * 16) k:m(0, 0, -6, 1.3, 1.2, 6, f % 2 == 0 and PAL.zloto or PAL.blyskj) k:m(q * 1.2, 0, -5.6, 1.4, 1.1, 1.1, PAL.zlotoc) k:m(q * 1.2, 0, -3.6, 1.4, 1.1, 1.1, PAL.zlotoc) end o:m(0, .8, 1, 3.4, 1, 4, PAL.czer)
+	return R.duszek(o, { prog = .5 })
+end
 -- zguby z muzeum: latarka, złota sardynka i ząb
 local function latarkaS(f)
 	local o = R.model(24, 1.2)
@@ -199,6 +251,7 @@ local KOLR = { { PAL.kosz, PAL.latarnia, PAL.kamizelka }, { PAL.skrzynia, PAL.wi
 -- ---------- napisy ----------
 local ban = nil -- duży napis na środku: { t, pod, k, c }
 function Ka.baner(t, pod, k) ban = { t = 0, n = t, pod = pod, k = k or PAP } end
+function Ka.napis(t, k) Ka.baner(t, nil, k) end -- krótka podpowiedź bossa
 local function napis(t, k) G.napis(t, k) end
 
 -- ---------- nagrody ----------
@@ -247,6 +300,18 @@ local MOWA = {
 		ile = function() return Ka.st.klu and 1 or 0 end, trzeba = 1, zl = 650, exp = 320,
 		rzecz = { k = "klu", tab = "GOLDEN WRENCH", n = "WRENCH FOUND", m = kluczS }, nag = "piere", jak = 3,
 	},
+	zlom2 = {
+		kot = "bolt", n = "BOLT",
+		nowe = "The presses won't stop!\nThose raccoons took\nthe BIG RED BUTTON.", ma = "Try the south-west yard.\nAnd hey: presses squash\nraccoons too. Hee hee.", gotowe = "Click! ...still running.\nOh well. Psst: a wall is\nhollow in the south yard.", koniec = "Click. Click. Click.\nNope.",
+		ile = function() return Ka.st.guz and 1 or 0 end, trzeba = 1, zl = 750, exp = 380,
+		rzecz = { k = "guz", tab = "BIG RED BUTTON", n = "BUTTON FOUND", m = guzikS }, nag = "spodnies", jak = 3,
+	},
+	zlom3 = {
+		kot = "otis", n = "OTIS",
+		nowe = "I left the keys in\nmy crane for ONE minute.\nNow he drives himself!", ma = "The keys flew off\nto the north-east.\nHe pulls everything. Duck!", gotowe = "My keys! Now knock him\nout. Psst: the wall east\nof the middle yard is hollow.", koniec = "Next time:\nhandbrake.",
+		ile = function() return Ka.st.kluc and 1 or 0 end, trzeba = 1, zl = 850, exp = 430,
+		rzecz = { k = "kluc", tab = "CRANE KEYS", n = "KEYS FOUND", m = kluczeS }, nag = "reces", jak = 3,
+	},
 	muzeum1 = {
 		kot = "straznik", n = "NAPS",
 		nowe = "I am the night guard.\nI fell asleep, and now\nthe helmets are WALKING.", ma = "My flashlight is somewhere\nin these halls. Find it\nand I'll guard... again.", gotowe = "Light! Thank you, kitty.\nPsst: one wall here\nsounds hollow. Knock knock.", koniec = "I'm awake. Totally.\nZzz... awake.",
@@ -285,9 +350,12 @@ local function rozmowa(n)
 	return s == "ma" and m.ma or m.koniec
 end
 local function zamkniete(n) return not Ka.st.mini[n] end
+local PRAS = 5.2 -- co ile sekund uderza prasa
+local gra = game:GetService("RunService"):IsRunning()
+local function zegar() return gra and workspace:GetServerTimeNow() or G.czas() end -- wspólny czas, żeby u wszystkich graczy prasy biły naraz
 local SALA = {} -- [poziom] = { nr = pomieszczenie bossa, kr = kawałki krat, zam = zamknięta, e = jak wysoko stoi 0..1, pusto = od ilu sekund nie ma w środku żywego kota }
 local dodajKraty
-local function dalejN(n) return POZ[n].muz and "NEXT HALL" or "GO DEEPER" end
+local function dalejN(n) return POZ[n].muz and "NEXT HALL" or POZ[n].zlom and "NEXT YARD" or "GO DEEPER" end
 Ka.dalejN = dalejN
 local function buduj(n)
 	local p, l = POZ[n], {}
@@ -303,7 +371,7 @@ local function buduj(n)
 			local q = (j - 1) * 1000 + i
 			local function dod(o) o.id, o.x, o.y, o.z, o.q = `{n}{i}_{j}`, x, y, o.z or 0, q table.insert(l, o) return o end
 			if z == "S" then
-				dod({ st = { x + .4, y - .4 }, tab = p.nora and "BACK OUT" or p.wroc and (p.muz and "BACK" or "UP") or Sf.doBazy(n), ik = "dom", kol = PAL.nieb, wz = 5.4, z = 0, rys = false, gdy = function()
+				dod({ st = { x + .4, y - .4 }, tab = p.nora and "BACK OUT" or p.wroc and ((p.muz or p.zlom) and "BACK" or "UP") or Sf.doBazy(n), ik = "dom", kol = PAL.nieb, wz = 5.4, z = 0, rys = false, gdy = function()
 					if p.nora then No.wyjdz(n, x, y) return end
 					if p.wroc then local X, Y = gdzie(p.wroc, "X") Mi.START[p.wroc] = { X, Y - 2.6 } end
 					G.podroz(p.wroc or Sf.baza(n))
@@ -312,16 +380,16 @@ local function buduj(n)
 				dod({ st = { x, y - 2 }, tab = zamkniete(n) and "LOCKED" or dalejN(n), ik = "dom", kol = PAL.czer, wz = 2.6, wlaz = true,
 					rys = function(cz) local ot = not zamkniete(n) return pam(ot and "wl" .. floor(cz * 3) % 2 or "wl", wlaz, ot, floor(cz * 3) % 2 * 2) end,
 					gdy = function()
-						if zamkniete(n) then G.dzwiek("nie") Ka.baner(`DEFEAT {Be.T[p.mini].n}`, p.muz and "to open the next hall" or "to open the way down", c(PAL.czerj)) return end
+						if zamkniete(n) then G.dzwiek("nie") Ka.baner(`DEFEAT {Be.T[p.mini].n}`, p.muz and "to open the next hall" or p.zlom and "to open the next yard" or "to open the way down", c(PAL.czerj)) return end
 						local X, Y = gdzie(p.dalej, "S") Mi.START[p.dalej] = { X + .8, Y - .6 }
-						if p.muz then Ka.st.muz = max(Ka.st.muz or 1, p.muz + 1) else Ka.st.naj = max(Ka.st.naj, POZ[p.dalej].nr) end Ka.wersja += 1
+						if p.muz then Ka.st.muz = max(Ka.st.muz or 1, p.muz + 1) elseif p.zlom then Ka.st.zlo = max(Ka.st.zlo or 1, p.zlom + 1) else Ka.st.naj = max(Ka.st.naj, POZ[p.dalej].nr) end Ka.wersja += 1
 						G.zejdz(p.dalej, x, y)
 					end })
 			elseif z == "C" or z == "H" then
 				local uk = z == "H"
 				local kl = not p.las and not p.nora and `{n}{i}_{j}` or nil -- w lesie układ jest co wyprawę inny, więc skrzynie też są nowe
 				dod({ st = { x, y - 1.6 }, tab = uk and "SECRET CHEST" or "CHEST", ik = "karton", kol = uk and PAL.rzad4 or PAL.karton, wz = 2.4, blok = true, skrz = true, uk = uk, klucz = kl, otw = kl ~= nil and Ka.st.skrz[kl] or false,
-					rys = function(cz, o) return pam(`sk{o.uk}{o.otw and min(4, floor((G.czas() - (o.t0 or -9)) * 14)) or 0}{p.las}`, p.las and Las.co(n, "skrzynia") or skrzynia, o.otw and min(4, floor((G.czas() - (o.t0 or -9)) * 14)) or 0, o.uk) end, gdy = otworzSkrzynie })
+					rys = function(cz, o) return pam(`sk{o.uk}{o.otw and min(4, floor((G.czas() - (o.t0 or -9)) * 14)) or 0}{p.las and n}`, p.las and Las.co(n, "skrzynia") or skrzynia, o.otw and min(4, floor((G.czas() - (o.t0 or -9)) * 14)) or 0, o.uk) end, gdy = otworzSkrzynie })
 				if l[#l].otw then l[#l].tab = nil end
 			elseif z == "Q" then
 				local m = MOWA[n]
@@ -332,8 +400,11 @@ local function buduj(n)
 				if q_ and not Ka.st[q_.k] then dod({ st = { x, y - .6 }, wez = true, tab = q_.tab, ik = "zadanie", kol = PAL.zloto, wz = 2, rys = function(cz) return pam(q_.k .. floor(cz * 3) % 2, q_.m, floor(cz * 3) % 2) end, gdy = function(o)
 					Ka.st[q_.k] = true o.nie = true G.dzwiek("wez") G.dzwiek("poziom", .5, 1.3) napis(q_.n, c(PAL.zloto)) Ka.wersja += 1
 				end }) end
+			elseif z == "P" then
+				-- prasa: rama stoi zawsze, młot wali co kilka sekund; sąsiednie prasy uderzają jedna po drugiej
+				dod({ pras = true, x0 = x, h = 6, faza = (i * 1.7 + (j - 1) * .75) % PRAS, rys = function(_, o_) return pam("pra" .. o_.h, Zd.prasa, o_.h) end })
 			elseif z == "L" then
-				local o = dod({ st = { x, y }, wz = 3, mur = true, u = 0, pion = znak(n, i - 1, j - 1) == " ", rys = function(_, q_) return pam(`mu{q_.u}{q_.pion}{p.zlom or p.muz or n}`, p.las and Las.co(n, "murek") or murek, q_.u, q_.pion, p.zlom and 1 or p.mur) end })
+				local o = dod({ st = { x, y }, wz = 3, mur = true, u = 0, pion = znak(n, i - 1, j - 1) == " ", rys = function(_, q_) return pam(`mu{q_.u}{q_.pion}{p.zlom and "z" or p.muz or n}`, p.las and Las.co(n, "murek") or murek, q_.u, q_.pion, p.zlom and 1 or p.mur) end })
 				o.drzwi = { floor((x + 85) * 2) - 4, floor((y + 85) * 2) - 4 }
 			elseif p.las and p.las > 5 and Zj.ZN[z] then Zj.znak(n, z, x, y, dod)
 			elseif p.kto and p.kto[z] then
@@ -377,7 +448,7 @@ local function buduj(n)
 					local f = gs:NextInteger(1, 3)
 					local a = (k - 1) * 1.5 - .8
 					table.insert(l, { id = `ru{i}_{j}_{k}`, rup = typ, q = j * 1000 + i, z = 0, x = x + (dx ~= 0 and dx * gs:NextNumber(.7, 1) or a), y = y + (dy ~= 0 and dy * gs:NextNumber(.7, 1) or a),
-						rys = function() return pam(`rup{typ}{f}{p.las}`, p.las and Las.co(n, "rupiec") or rupiec, typ, f) end })
+						rys = function() return pam(`rup{typ}{f}{p.las and n}`, p.las and Las.co(n, "rupiec") or rupiec, typ, f) end })
 				end
 			end
 		end
@@ -439,6 +510,8 @@ local function salaBossa(n)
 end
 for n in POZ do salaBossa(n) end
 local function wSali(n, x, y) local i, j = kratka(n, x, y) return POK[n].nr[j * 1000 + i] == SALA[n].nr end
+-- z zapasem: kto dociśnięty odrzutem stoi na samej linii kraty, dalej jest w środku. Bez tego krata się otwierała, a boss wracał spać
+local function wSaliZ(n, x, y) return wSali(n, x, y) or wSali(n, x - .3, y) or wSali(n, x + .3, y) or wSali(n, x, y - .3) or wSali(n, x, y + .3) end
 function dodajKraty(n, l)
 	local s = SALA[n]
 	if not s then return end
@@ -477,9 +550,19 @@ function Ka.kraty(n, zam)
 	end
 	Ka.wersjaT = (Ka.wersjaT or 0) + 1
 end
+-- próby bossów (Ustawienia.luau): najpierw boss staje się znowu niepokonany, a po odnowieniu krainy kotek dostaje miejsce tuż przed wejściem do jego sali. W piramidzie staje przed bramą z trzema kryształami w łapkach
+function Ka.znowu(n) Ka.st.mini[n] = nil if n == "pus5" then for i = 1, 3 do Ka.st["p5k" .. i], Ka.st["p5w" .. i] = true, nil end end end
+function Ka.podSala(n)
+	local s = SALA[n]
+	if not s then return end
+	for _, o in Ka.rzeczy(n) do if o.brama and not o.otw then return o.st[1], o.st[2] end end
+	local naj = nil
+	for _, o in s.kr do if o.pierw and (not naj or naj.zaMurem and not o.zaMurem) then naj = o end end
+	if naj then return srodek(n, naj.q % 1000, naj.q // 1000) end
+end
 function Ka.zamknieta() local s = SALA[O.gdzie] return s ~= nil and s.zam end
 -- czy między tymi dwoma miejscami stoi zamknięta krata
-function Ka.odciety(x, y, x1, y1) local n = O.gdzie local s = SALA[n] return s ~= nil and s.zam and wSali(n, x, y) ~= wSali(n, x1, y1) end
+function Ka.odciety(x, y, x1, y1) local n = O.gdzie local s = SALA[n] return s ~= nil and s.zam and wSaliZ(n, x, y) ~= wSaliZ(n, x1, y1) end
 -- skok i doskok nie wyniosą kotka z zamkniętej sali
 function Ka.wewnatrz(x, y)
 	local n = O.gdzie
@@ -497,7 +580,7 @@ local function krokSali(n, dt)
 	local b = nil
 	for _, w in G.wrogowie do if w.bt and w.bt.boss and w.hp > 0 and not w.czeka and (w.bt.pierw or w.typ) == POZ[n].mini then b = w end end
 	if b then Ka.boss = b end
-	local ja = wSali(n, kot.x, kot.y)
+	local ja = wSali(n, kot.x, kot.y) or s.zam and not kot.przez and wSaliZ(n, kot.x, kot.y)
 	local kto = ja and kot.hp > 0
 	-- położenie innych kotów jest zgadywane z ich pędu, więc kto pcha się na kratę, bywa pół klocka za nią
 	local function wSrodku(x, y) return wSali(n, x, y) or s.zam and (wSali(n, x - 1.4, y) or wSali(n, x + 1.4, y) or wSali(n, x, y - 1.4) or wSali(n, x, y + 1.4)) end
@@ -707,6 +790,23 @@ function Ka.krok(dt)
 			continue
 		end
 		if o.krata then continue end
+		if o.pras then
+			o.ukr = not O.mgla[n].odk[o.q]
+			local t = zegar() + o.faza
+			local f = t % PRAS
+			o.h = f < 4 and 6 or f < 4.1 and 3 or f < 4.4 and 0 or f < 4.98 and floor((f - 4.4) / .1) + 1 or 6
+			local d = (o.x - kot.x) ^ 2 + (o.y - kot.y) ^ 2
+			if f > 3 and f < 4 and o.raz ~= t // PRAS and d < 900 and not o.ukr then
+				o.raz = t // PRAS
+				-- każdy gracz liczy swoje prasy sam, a potwory miażdży tylko gospodarz
+				table.insert(Be.strefy, { wy = true, x = o.x, y = o.y, ro = 2.1, t = 0, dl = 4.08 - f, dmg = 34 * POZ[n].mo, f = function(X, Y)
+					local v = math.clamp(1.2 - sqrt((X - kot.x) ^ 2 + (Y - kot.y) ^ 2) / 16, 0, 1)
+					if v > 0 then G.dzwiek("wielkie", v * .6, 1.4) G.dzwiek("rzmetal", v * .5, .6) G.wstrzas(4 * v) for _ = 1, 10 do G.kostka(X + g:NextNumber(-2, 2), Y + g:NextNumber(-2, 2), .2, ({ PAL.blyskj, PAL.pylj, PAL.stal })[g:NextInteger(1, 3)], 5) end end
+					Be.rani(X, Y, 1.9, .6)
+				end })
+			end
+			continue
+		end
 		local od = Zj.odk(n)
 		o.ukr = o.nie or not (od[o.q] or (o.mur or o.brama) and (od[o.q + 1] or od[o.q - 1] or od[o.q + 1000] or od[o.q - 1000]))
 		if o.mur and not o.nie and bije and not cios and abs(kot.x - o.x) < 4.2 and abs(kot.y - o.y) < 4.2 then rozwal(o) cios = true end
@@ -721,7 +821,13 @@ local function linaN(n, q)
 	X += 5 Y += 4 -- obok miejsca, gdzie staje skrzynia
 	if POZ[n].las then
 		X, Y = G.wolne(X, Y)
-		table.insert(OBI[n], { id = "lina" .. n, x = X, y = Y, z = 0, q = q, st = { X, Y - 1.6 }, tab = Sf.strefa(n) == 3 and "BACK TO CARAVAN" or "BACK TO CAMP", ik = "dom", kol = PAL.ziel, wz = 4, rys = function() return pam("powrot" .. n, Las.co(n, "powrot")) end, gdy = function() G.podroz(Sf.baza(n)) end })
+		table.insert(OBI[n], { id = "lina" .. n, x = X, y = Y, z = 0, q = q, st = { X, Y - 1.6 }, tab = "BACK TO " .. Sf.DOM[Sf.strefa(n)]:gsub("^THE ", ""), ik = "dom", kol = PAL.ziel, wz = 4, rys = function() return pam("powrot" .. n, Las.co(n, "powrot")) end, gdy = function() G.podroz(Sf.baza(n)) end })
+		-- a po drugiej stronie drogowskaz prosto na następny poziom tej samej krainy
+		local dal = POZ[n].poz < 3 and Las.N[POZ[n].wsz + 1]
+		if dal then
+			local x, y = G.wolne(X - 9, Y)
+			table.insert(OBI[n], { id = "dalej" .. n, x = x, y = y, z = 0, q = q, st = { x, y - 1.6 }, tab = `LEVEL {POZ[n].poz + 1}`, ik = "cel", kol = PAL.czer, wz = 4, rys = function() return pam("dalej" .. n, Las.co(n, "naprzod"), POZ[n].poz + 1) end, gdy = function() G.podroz(dal) end })
+		end
 	else table.insert(OBI[n], { id = "lina" .. n, x = X, y = Y, z = 0, q = q, st = { X, Y - 1.6 }, tab = "UP TO THE ALLEY", ik = "dom", kol = PAL.nieb, wz = 5.4, rys = function(cz) return pam("lina" .. floor(cz * 3) % 4, linaS, floor(cz * 3) % 4) end, gdy = function() G.podroz("zaulek") end }) end
 end
 -- woła główna pętla, gdy coś z listy Bestii padnie
@@ -740,8 +846,8 @@ function Ka.zginal(w)
 	elseif w.bt.boss then
 		local pierwszy = not Ka.st.mini[n]
 		Ka.st.mini[n] = true Ka.boss = nil Ka.wersja += 1
-		if G.zdarzenie then G.zdarzenie(nil, ({ kanal1 = "nora", kanal2 = "szlam", kanal3 = "krol", zlom1 = "brutus", muzeum1 = "clanks", muzeum2 = "faraon", muzeum3 = "trex" })[n] or w.bt.pierw or w.typ) end
-		if POZ[n].las then Ka.st.las = max(Ka.st.las or 1, min(#Las.N, POZ[n].las + 1)) end
+		if G.zdarzenie then G.zdarzenie(nil, ({ kanal1 = "nora", kanal2 = "szlam", kanal3 = "krol", zlom1 = "brutus", zlom2 = "racco", zlom3 = "magnus", muzeum1 = "clanks", muzeum2 = "faraon", muzeum3 = "trex" })[n] or w.bt.pierw or w.typ) end
+		if POZ[n].las and POZ[n].poz == 3 then Ka.st.las = max(Ka.st.las or 1, min(ILEKR, POZ[n].las + 1)) end
 		local typ = w.bt.pierw or w.typ
 		local fi = FIN[typ]
 		if fi then Ka.st[typ] = (Ka.st[typ] or 0) + 1 end
@@ -750,7 +856,7 @@ function Ka.zginal(w)
 		if fi then
 			Ka.baner(fi.baner, fi.pod, c(PAL.zloto)) G.dzwiek("poziom", 1, .8)
 			local o = { id = `boss{typ}{Ka.st[typ]}`, pierw = Ka.st[typ] == 1, x = w.x, y = w.y - .5, z = 0, q = 0, st = { w.x, w.y - 2.6 }, tab = fi.tab, ik = "karton", kol = PAL.rzad4, wz = 3.2, skrz = true, uk = true, boss = true, otw = false,
-				rys = function(_, q) return pam(`skz{POZ[n].las}{q.otw and min(4, floor((G.czas() - q.t0) * 14)) or 0}`, POZ[n].las and Las.co(n, "skrzynia") or skrzynia, q.otw and min(4, floor((G.czas() - q.t0) * 14)) or 0, true, true) end, gdy = otworzSkrzynie }
+				rys = function(_, q) return pam(`skz{POZ[n].las and n}{q.otw and min(4, floor((G.czas() - q.t0) * 14)) or 0}`, POZ[n].las and Las.co(n, "skrzynia") or skrzynia, q.otw and min(4, floor((G.czas() - q.t0) * 14)) or 0, true, true) end, gdy = otworzSkrzynie }
 			local i, j = kratka(n, w.x, w.y) o.q = j * 1000 + i
 			table.insert(OBI[n], o)
 			-- z dna krainy wraca się po linie prosto na ulicę, a z areny w lesie ścieżką do obozu
@@ -759,7 +865,7 @@ function Ka.zginal(w)
 				linaN(n, o.q)
 			end
 		else
-			Ka.baner(POZ[n].las and "A NEW TRAIL IS OPEN" or POZ[n].muz and "THE NEXT HALL IS OPEN" or "THE WAY DOWN IS OPEN", POZ[n].las and (Sf.strefa(n) == 3 and "find it on the map in the caravan" or "find it on the map in the camp") or nil, c(PAL.zloto)) G.dzwiek("poziom", .8, .9)
+			Ka.baner(POZ[n].las and (POZ[n].poz < 3 and `LEVEL {POZ[n].poz + 1} IS OPEN` or "A NEW TRAIL IS OPEN") or POZ[n].muz and "THE NEXT HALL IS OPEN" or POZ[n].zlom and "THE NEXT YARD IS OPEN" or "THE WAY DOWN IS OPEN", POZ[n].las and (POZ[n].poz < 3 and "follow the sign, or go back and rest" or "find it on the map in " .. Sf.DOM[Sf.strefa(n)]:lower()) or nil, c(PAL.zloto)) G.dzwiek("poziom", .8, .9)
 			if POZ[n].las and not Ka.lina[n] then Ka.lina[n] = true local i, j = kratka(n, w.x, w.y) linaN(n, j * 1000 + i) end
 			for _, o in OBI[n] do if o.wlaz then o.tab = dalejN(n) end end
 		end

@@ -228,5 +228,101 @@ def wejscie(g,x,y):                        # brama z polnych desek, na belce kł
     g.swiatlo(x,y,4.5)
 BIOM=dict(ziemia=ziemia,spod=spod,drzewa=[(1,drz)],niskie=[(1,nis)],drobne=drobne,wejscie=wejscie,rozstaw=6.4,kreska='drzewo2')
 WIDOK=(20,12)
+# ---------- poziomy las1p1 (miasteczko kowbojów) i las1p2 (ogrody królowej pszczół): rzeczy tylko do atlasu ----------
+ZIE=('skoraj fioletj zloto','skoraj zloto')
+def saloon(g,x,y):                         # fałszywa fasada z wahadłowymi drzwiami i łapą na szyldzie
+    g.obj(); g.b(x,y,0,11.,5.4,.5,'skrzynia'); g.b(x,y+.6,.5,9.6,4.,4.2,'wieko')
+    for i in range(9): g.b(x-4.4+i*1.1,y-1.45,.5,.14,.12,4.2,'pien')
+    g.obj(); g.b(x,y-1.2,4.7,10.4,.7,2.6,'l1zbozec'); g.b(x,y-1.2,7.3,7.4,.7,1.1,'l1zbozec'); g.b(x,y-1.2,8.4,4.6,.7,.5,'pien')
+    g.b(x,y-1.2,7.2,10.8,.9,.3,'pien'); g.b(x,y-1.62,5.1,7.4,.2,1.8,'czerc'); g.b(x,y-1.75,5.4,2.,.1,.8,'papier'); [g.b(x+a,y-1.75,6.3,.5,.1,.4,'papier') for a in(-.7,0,.7)]
+    for q in(-1,1): g.b(x+q*2.6,y-1.75,5.6,1.3,.1,.3,'l1zboze'); g.b(x+q*2.6,y-1.75,6.1,1.3,.1,.3,'l1zboze')
+    g.obj(); g.b(x,y+.8,4.7,9.2,3.4,.5,'pien'); g.b(x,y+1.,5.2,7.6,2.4,.5,'skrzynia')
+    g.b(x,y-1.5,.5,2.6,.2,3.1,'tusz'); [g.b(x+q*.7,y-1.62,1.3,1.1,.16,1.5,'cegla') for q in(-1,1)]; [g.b(x+q*.7,y-1.72,1.5+k*.45,.8,.08,.14,'ceglac') for q in(-1,1) for k in(0,1,2)]
+    for q in(-1,1): g.b(x+q*3.2,y-1.5,1.6,1.7,.2,1.6,'pien'); g.b(x+q*3.2,y-1.6,1.75,1.3,.14,1.3,'swiatlo','glow'); g.b(x+q*3.2,y-1.7,1.75,.14,.1,1.3,'pien')
+    g.obj()                               # podcień na słupach, poręcz do koni i koryto
+    g.b(x,y-2.6,3.9,11.,2.4,.3,'czerc'); g.b(x,y-3.7,3.8,11.2,.3,.5,'pien')
+    for a in(-5.,-1.9,1.9,5.): g.b(x+a,y-3.5,.4,.4,.4,3.5,'pien')
+    g.obj(); g.b(x+3.6,y-4.8,1.1,3.2,.25,.25,'pien'); [g.b(x+3.6+q*1.4,y-4.8,0,.3,.3,1.3,'pien') for q in(-1,1)]
+    g.swiatlo(x,y-5.,4.)
+def wieza_wodna(g,x,y):                    # beczka na nogach nad miasteczkiem
+    g.obj()
+    for a in(-1,1):
+        for b in(-1,1): g.b(x+a*1.6,y+b*1.6,0,.45,.45,4.6,'pien')
+    for z in(1.3,3.): g.b(x,y-1.6,z,3.4,.25,.25,'skrzynia'); g.b(x+1.6,y,z,.25,3.4,.25,'skrzynia')
+    g.obj(); g.b(x,y,4.5,5.,5.,.4,'pien')
+    for w,d in((4.6,2.4),(2.4,4.6),(3.8,3.8)): g.b(x,y,4.9,w,d,3.4,'wieko')
+    for z in(5.4,7.4):
+        for w,d in((4.7,2.5),(2.5,4.7),(3.9,3.9)): g.b(x,y,z,w,d,.25,'stal')
+    for i in range(4): g.b(x,y,8.3+i*.45,5.2-i*1.2,5.2-i*1.2,.45,'czerc')
+    g.b(x+.4,y-2.5,3.6,.5,.7,1.4,'stal'); g.b(x+.4,y-2.9,2.9,.35,.35,.8,'stalj')
+def barylka(g,x,y,k=1.,c='wieko'):
+    g.obj()
+    with g.at(x,y,0,0,k):
+        for w,d in((1.6,.9),(.9,1.6),(1.35,1.35)): g.b(0,0,0,w,d,1.8,c)
+        for z in(.3,1.3):
+            for w,d in((1.7,1.),(1.,1.7),(1.45,1.45)): g.b(0,0,z,w,d,.2,'stal')
+        g.b(0,0,1.8,1.1,1.1,.06,'pien')
+def barylki(g,x,y): barylka(g,x-.9,y+.3); barylka(g,x+.9,y+.1,.95); barylka(g,x+.1,y-1.1,.8,'skrzynia')
+def afisz(g,x,y):                          # WANTED: list gończy za kotkiem
+    g.obj(); [g.b(x+q*1.1,y,0,.3,.3,3.2,'pien') for q in(-1,1)]; g.b(x,y,1.1,2.6,.24,2.,'wieko')
+    g.b(x,y-.16,1.2,1.8,.1,1.8,'krem'); g.b(x,y-.24,2.65,1.4,.06,.22,'czerc'); g.b(x,y-.24,1.75,.9,.06,.7,'pien'); [g.b(x+q*.32,y-.24,2.45,.24,.06,.16,'pien') for q in(-1,1)]; g.b(x,y-.24,1.35,1.2,.06,.2,'pien')
+def kolo(g,x,y,r=0):                       # koło od wozu
+    g.obj()
+    with g.at(x,y,0,r):
+        for i in range(14): a=i*math.pi/7; g.b(math.cos(a)*1.2,0,1.2+math.sin(a)*1.2,.56,.34,.5,('pien','skrzynia')[i%2])
+        g.b(0,0,.2,.2,.2,2.3,'wieko'); g.b(0,0,1.32,2.3,.2,.2,'wieko')
+        g.b(0,-.1,1.15,.55,.44,.55,'czerc')
+def czacha(g,x,y):                         # czaszka byka na paliku
+    g.obj(); g.b(x,y,0,.35,.35,1.5,'pien'); g.b(x,y-.1,1.4,1.1,.8,1.,'krem'); g.b(x,y-.4,1.1,.7,.5,.5,'papier'); [g.b(x+q*.3,y-.54,1.75,.28,.1,.3,'tusz') for q in(-1,1)]
+    for q in(-1,1): g.b(x+q*.95,y,2.1,.9,.3,.3,'papier'); g.b(x+q*1.35,y,2.3,.3,.3,.55,'papier')
+def poj(g,x,y):                            # siodło na płotku
+    g.plotek(x,y,3.4,0); g.obj(); g.b(x,y,1.3,1.2,1.3,.3,'skora'); g.b(x,y,1.6,1.,.5,.35,'pien'); g.b(x,y-.7,.6,.7,.14,.8,'skora'); g.b(x,y-.76,.3,.4,.1,.4,'stalj')
+def ulW(g,x,y):                            # pleciony ul wielki jak dom, z balkonem dla królowej
+    g.obj()
+    for i,(w,h) in enumerate(((7.4,1.3),(8.,1.4),(7.6,1.4),(6.8,1.3),(5.4,1.2),(3.6,1.),(1.6,.8))):
+        z=(0,1.3,2.7,4.1,5.4,6.6,7.6)[i]
+        for a,b in((1.,.5),(.5,1.),(.8,.8)): g.b(x,y,z,w*a,w*b,h,('l1siano','l1zboze')[i%2])
+        for a,b in((1.02,.52),(.52,1.02),(.82,.82)): g.b(x,y,z,w*a,w*b,.2,'l1zbozec')
+    g.b(x,y,8.4,.5,.5,.6,'zloto'); g.obj()
+    g.b(x,y-3.9,0,2.4,.6,2.5,'l1zbozec'); g.b(x,y-4.1,0,1.7,.5,2.1,'tusz'); g.b(x,y-4.3,0,2.6,1.2,.3,'skora')
+    g.b(x,y-3.7,4.1,2.6,1.2,.3,'skora'); g.b(x,y-3.5,4.4,1.6,.3,1.4,'tusz'); [g.b(x+q,y-4.2,4.4,.2,.2,.6,'zloto') for q in(-1.1,0,1.1)]
+    g.b(x+3.5,y,3.,.6,1.3,1.1,'tusz'); g.b(x+3.8,y,2.6,.3,1.6,.4,'swiatlo'); g.b(x+3.85,y-.4,1.6,.2,.5,1.,'swiatlo'); g.swiatlo(x,y-5.4,3.4)
+def plaster(g,x,y,r=0,k=1.):               # stojący plaster miodu: sześciokąty, z jednego kapie
+    g.obj()
+    with g.at(x,y,0,r,k):
+        g.b(0,.1,0,4.2,.7,.5,'l1zbozec')
+        for i in range(4):
+            for j in range(3):
+                a=-1.65+i*1.1; z=.4+j*1.05+(i%2)*.5
+                g.b(a,0,z,1.12,.6,1.08,'l1zbozec'); g.b(a,-.3,z+.14,.8,.12,.8,('zloto','l1zboze','tusz','zloto','l1siano')[(i*2+j*3)%5])
+        g.b(-.55,-.42,.5,.3,.12,1.1,'swiatlo'); g.b(.55,-.42,1.6,.24,.12,.7,'swiatlo')
+def sloj(g,x,y,k=1.):
+    g.obj()
+    with g.at(x,y,0,0,k):
+        for w,d in((1.7,.9),(.9,1.7),(1.4,1.4)): g.b(0,0,0,w,d,1.7,'zloto')
+        for w,d in((1.8,1.),(1.,1.8),(1.5,1.5)): g.b(0,0,1.7,w,d,.4,'czerj')
+        g.b(0,-.9,.5,1.1,.1,.8,'papier'); g.b(0,-.96,.75,.5,.06,.3,'czer')
+def lawenda(g,x,y):
+    g.obj(.3)
+    for _ in range(5): a,b,h=(g.R()-.5)*1.1,(g.R()-.5)*1.1,.45+g.R()*.35; g.b(x+a,y+b,0,.14,.14,h,'drzewo5'); g.b(x+a,y+b,h,.24,.24,.62,('fiolet','fioletj','oknod')[int(g.R()*3)])
+def tulipan(g,x,y,c='czerj',h=2.6):        # kwiat wielki jak drzewo
+    g.obj(); g.b(x,y,0,.4,.4,h,'drzewo5')
+    for q,z in((1,.3),(-1,.7)): g.b(x+q*.7,y,z,1.2,.5,.3,'drzewo6'); g.b(x+q*1.2,y,z+.25,.5,.4,.8,'drzewo4')
+    g.b(x,y,h,1.8,1.8,1.,c); g.b(x,y,h+1.,2.,2.,.5,c)
+    for a,b in((-.7,-.7),(.7,-.7),(-.7,.7),(.7,.7)): g.b(x+a,y+b,h+1.5,.6,.6,.7,c)
+    g.b(x,y,h+1.5,1.,1.,.2,'zloto')
+def altana(g,x,y):                         # łuk z różami nad ogrodową ławką
+    g.obj(); [g.b(x+q*2.,y+b,0,.4,.4,4.2,'papier') for q in(-1,1) for b in(-.8,.8)]; g.b(x,y,4.2,5.2,2.4,.35,'papier'); g.b(x,y,4.55,3.8,1.8,.35,'papier')
+    g.b(x,y+.3,.7,3.2,1.,.25,'niebj'); g.b(x,y+.8,.95,3.2,.2,1.1,'niebj'); [g.b(x+q*1.3,y+.3,0,.25,.9,.7,'niebj') for q in(-1,1)]
+    g.obj()
+    for i in range(11):
+        a=i/10; u=-2.4+4.8*a; g.b(x+u,y-.95+(i%3)*.5,4.6+math.sin(a*3.14)*.5,.8,.8,.6,('drzewo5','drzewo6')[i%2])
+        if i%2==0: g.b(x+u,y-1.2,4.9+math.sin(a*3.14)*.5,.55,.5,.5,('roz','czerj','papier')[i%3])
+    for q in(-1,1):
+        for k in range(3): g.b(x+q*2.1,y-1.,.6+k*1.3,.7,.5,.8,('drzewo5','drzewo6')[k%2]); g.b(x+q*2.1,y-1.25,1.+k*1.3,.45,.3,.45,('czerj','roz','papier')[k])
+def atlas(rz):
+    rz('saloon',saloon); rz('wieza',wieza_wodna); rz('barylki',barylki,lambda g,x,y:barylka(g,x,y)); rz('afisz',afisz); rz('kolo',*obr(kolo,10,80)); rz('czacha',czacha); rz('siodlo',poj)
+    rz('ulW',ulW); rz('plaster',*obr(plaster,0,90,-14)); rz('sloj',sloj,lambda g,x,y:(sloj(g,x-.8,y,.8),sloj(g,x+.8,y-.3,1.1))); rz('lawenda',*ile(lawenda,4))
+    rz('tulipan',*[(lambda c,h:lambda g,x,y:tulipan(g,x,y,c,h))(c,h) for c,h in(('czerj',2.6),('fioletj',3.4),('roz',2.),('papier',3.))]); rz('altana',altana)
 if __name__=='__main__':
     U.sprawdz(); n=sum(U.z[j][i] in KTO for j in range(U.wier) for i in range(U.kol)); print('grupy',n,'potwory',sum(KTO.get(c,0) for r in U.z for c in r)); U.zapisz(KLIENT+'/UkladLas1.luau')

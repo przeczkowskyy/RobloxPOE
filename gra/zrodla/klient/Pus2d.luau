@@ -268,6 +268,23 @@ function D.fala(f)
 	return R.duszek(o, { prog = .6 })
 end
 
+-- niska woda, która płynie za grzywą fali; f 0..3
+function D.piana(f)
+	local o = R.model(45, 2.6)
+	owal(o, 0, 0, 0, 23, 21, 1.6, PAL.p2kafc) owal(o, 0, 0, 1.4, 21, 19, 1.4, PAL.p2woda) owal(o, .6, .4, 2.6, 16, 14, .6, PAL.p2wodaj)
+	for i = 0, 8 do local a = i * .7 + f * .4 local r = 4 + (i * 5 + f) % 7 o:m(cos(a) * r, sin(a) * r * .9, 2.8 + (i + f) % 2 * .5, 3 + i % 3, 1.4, .6, PAP) end
+	return R.duszek(o, { prog = .8, cien = false })
+end
+-- bańka, która czeka na pasażera: w środku strzałki w górę, a pod spodem kałużka; f 0..3
+function D.winda(f)
+	local s = D.banka(f)
+	local w, h, c1, c2 = s.w, s.h, R.u32(R.hx(PAP)), R.u32(R.hx(PAL.p2kafc))
+	local mx = floor(-s.ox) local my = floor(-s.oy) - 33 -- środek bańki
+	local function pk(x, y, c) if x >= 0 and y >= 0 and x < w and y < h then buffer.writeu32(s.col, (y * w + x) * 4, c) buffer.writeu8(s.z, y * w + x, 40) end end
+	for i = 0, 1 do local y0 = my - 12 + i * 17 - f * 2 for q = 1, 2 do for x = -13, 13 do for y = abs(x) - (q == 1 and 2 or 0), abs(x) + (q == 1 and 8 or 6) do if q == 1 or abs(x) < 12 then pk(mx + x, y0 + y, q == 1 and c2 or c1) end end end end end
+	return s
+end
+
 -- ---------- rzeczy na stole olbrzyma: 1 szklanka herbaty, 2 kostki cukru, 3 daktyl na talerzyku, 4 klucz, 5 serwetka ----------
 function D.zeStolu(n)
 	local o = R.model(n * 23, 2.4)

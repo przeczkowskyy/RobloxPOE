@@ -128,7 +128,7 @@ local function smiec(G, od, nz)
 	local e = { nz }
 	for k = 2, g:NextInteger(1, 26) do e[k] = ZLE[g:NextInteger(1, #ZLE)] end
 	if g:NextNumber() < .5 then -- połowa: pierwsze pole ma sens, żeby dojść dalej
-		if nz == "p" then e[2] = ({ "elrzep", "kamyk", "ser", "dysk", "trumna", "mieczS" })[g:NextInteger(1, 6)]
+		if nz == "p" then e[2] = ({ "elrzep", "kamyk", "ser", "rkostka", "trumna", "bandaz" })[g:NextInteger(1, 6)]
 		elseif nz == "n" then e[2], e[3] = 50000 + g:NextInteger(1, 400), TYP[g:NextInteger(1, #TYP)] e[17] = g:NextInteger(0, 2 ^ 30)
 		elseif nz == "u" then e[2] = ({ "_luk", "_roz", "_dwie", "doskok", "kula" })[g:NextInteger(1, 5)]
 		else for _, q in G.wrogowie do if q.id and g:NextNumber() < .1 then e[2] = q.id break end end end
