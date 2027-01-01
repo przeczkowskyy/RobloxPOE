@@ -10,7 +10,7 @@ local sin, cos, abs, floor = math.sin, math.cos, math.abs, math.floor
 local INK, PAP, kr = PAL.tusz, PAL.papier, W.kr
 
 L.KTO = {
-	h = "l5phomar l5phomar l5phomar", c = "l5phomar l5phomar l5duch l5duch", s = "l5posag l5posag l5phomar", r = "l5duch l5duch l5duch l5duch", o = "l5korzen l5korzen l5phomar", b = "l5drzewiec l5phomar", p = "l5dzialo l5phomar l5duch", N = "l5totem",
+	y = "l5phomar l5phomar l5phomar", c = "l5phomar l5phomar l5duch l5duch", s = "l5posag l5posag l5phomar", r = "l5duch l5duch l5duch l5duch", o = "l5korzen l5korzen l5phomar", b = "l5drzewiec l5phomar", p = "l5dzialo l5phomar l5duch", N = "l5totem",
 }
 L.N = "MENHIR ROW"
 L.BOSS, L.WEJ, L.SCENKI = "l5pgolem", "he has not moved for a thousand years. until now", { l5pgolem = Bo.SCENKA }
@@ -33,7 +33,7 @@ end
 
 -- ---------- mapa ----------
 L.ODC = { PAL.zimnoj, .12 }
-L.LOSUJ = { gr = { h = 6, c = 4, s = 3, r = 4, o = 3, b = 2, p = 3 }, ile = 34, N = 2, staw = 1, boss = "M", duze = "EAE" }
+L.LOSUJ = { gr = { y = 6, c = 4, s = 3, r = 4, o = 3, b = 2, p = 3 }, ile = 34, N = 2, staw = 1, boss = "M", duze = "EAE" }
 L.KRAJ = {
 	-- ścieżki z płyt; arena to wielka tarcza słońca ułożona z kamieni, z torem, po którym stają menhiry
 	zie = function(x, y, q)

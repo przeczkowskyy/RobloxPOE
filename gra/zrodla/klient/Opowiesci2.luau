@@ -4,13 +4,14 @@
 -- Pędzle i postacie (H) przychodzą z Opowiesci.luau; kadry opisuje się tak samo jak tam.
 local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
-local Ob, Ms = require(script.Parent.Oboz), require(script.Parent.Miasto)
+local Ob, Ms, Tl = require(script.Parent.Oboz), require(script.Parent.Miasto), require(script.Parent.Tlo)
 local floor, max, min, sin, cos, pi, abs = math.floor, math.max, math.min, math.sin, math.cos, math.pi, math.abs
 local c = O.c
 local INK, PAP = R.INK, R.PAP
 return function(Kx, H)
 	local mie, dyw, promienie, kreski, tarcza, blask, gwiazdy, raz, kot, daj, poza, pudlo = H.mie, H.dyw, H.promienie, H.kreski, H.tarcza, H.blask, H.gwiazdy, H.raz, H.kot, H.daj, H.poza, H.pudlo
-	local klebek, nitka, pylki, chmura, mur, okladka, grim, pies, lancuch, cerber, wir, sylw, skala, rybka = H.klebek, H.nitka, H.pylki, H.chmura, H.mur, H.okladka, H.grim, H.pies, H.lancuch, H.cerber, H.wir, H.sylw, H.skala, H.rybka
+	local klebek, nitka, pylki, chmura, mur, okladka, grim, pies, cerber, wir, sylw, skala, rybka = H.klebek, H.nitka, H.pylki, H.chmura, H.mur, H.okladka, H.grim, H.pies, H.cerber, H.wir, H.sylw, H.skala, H.rybka
+	local para, kark, smycz, dajSk, latarnia, pogromca, ulica = H.para, H.kark, H.smycz, H.dajSk, H.latarnia, H.pogromca, H.ulica
 	local pole = Kx.pole
 
 	-- ---------- rzeczy ze średniowiecza ----------
@@ -127,25 +128,61 @@ return function(Kx, H)
 	-- wanna, a w niej koty
 	local function wanna(P, x, y, k, kto, f) for i, q in kto do daj(kot(P, q, 60 - i * 20, k * .62, i % 2 == 0 and "rece" or "macha", f + i * 3), x + (i - (#kto + 1) / 2) * 30 * k * P.k, y - 13 * k * P.k) end daj(pudlo(P, k, 4), x, y) end
 
+	-- rybia ość leży na ziemi; r = pół długości
+	local function osc(x, y, r) for f = 1, 2 do local d, k = f == 1 and 3 or 0, f == 1 and INK or PAP O.pkt(floor(x - r - d), floor(y - r * .05 - d), floor(1.9 * r + 2 * d), floor(r * .12) + 2 * d, k) for i = 0, 3 do local h = r * (.42 - i * .06) O.pkt(floor(x - r * .3 + i * r * .27 - d), floor(y - h - d), max(2, floor(r * .1)) + 2 * d, floor(2 * h) + 2 * d, k) end tarcza(x - r * .9, y, r * .34 + d, k) pole({ { x + r * .7 - d, y }, { x + r * 1.25 + d, y - r * .42 - d }, { x + r * 1.25 + d, y + r * .42 + d } }, k) end tarcza(x - r, y - r * .06, max(2, r * .09), INK) end
+
+	-- ---------- miasto jak w pierwszym komiksie (te same rysunki co w Opowiesci3.luau) ----------
+	local function wieczor(P, y, prz)
+		dyw(P, 0, y * .8, { PAL.pindygo, PAL.ppurpura, PAL.ppurpuraj, PAL.czerj, PAL.blyskj }, 8) O.pkt(0, floor(y * .8), P.w, floor(y * .2) + 1, c(PAL.blyskj)) gwiazdy(P, 10, y * .25, 6)
+		local dal, bli = Tl.domy() H.pas(P, dal, 260 + prz * .3, y - dal.h * .42) H.pas(P, bli, 120 + prz, y - bli.h * .52)
+	end
+	local JASNY, JASNYC, CIEM, CIEMC = mie(PAL.chodnik, PAL.ppurpuraj, .42), mie(PAL.chodnikc, PAL.ppurpura, .56), mie(PAL.fioletc, PAL.mapac, .45), mie(PAL.fioletc, PAL.mapac, .7)
+	local function chodnik(P, y, a, b)
+		y = floor(y) O.pkt(0, y, P.w, P.h, a) O.pkt(0, y, P.w, 3, INK) O.pkt(0, y + 3, P.w, 4, mie(PAL.papier, PAL.fiolet, .4))
+		local v, s, n = y + 12, 14, 0 while v < P.h do O.pkt(0, floor(v), P.w, 2, b) for x = -1, P.w // (s * 4) + 1 do O.pkt(floor((x + n % 2 * .5) * s * 4), floor(v), 2, floor(s), b) end v += s s *= 1.3 n += 1 end
+	end
+	local function miska(x, y, r)
+		pole({ { x - r - 3, y - r * .62 }, { x + r + 3, y - r * .62 }, { x + r * .8 + 3, y + 3 }, { x - r * .8 - 3, y + 3 } }, INK) O.wz(floor(x - r - 3), floor(y - r * .84), floor(2 * r + 6), floor(r * .46), function(a, b) local d = ((a - r - 3) / (r + 3)) ^ 2 + ((b - r * .23) / (r * .23)) ^ 2 return d < .8 and c(PAL.skora) or d < 1 and INK or nil end)
+		pole({ { x - r, y - r * .5 }, { x + r, y - r * .5 }, { x + r * .8, y }, { x - r * .8, y } }, c(PAL.czer)) O.pkt(floor(x - r * .95), floor(y - r * .5), floor(r * 1.9), 3, c(PAL.czerj))
+	end
+	local function wielka(r) r = floor(r) return raz("wielka2" .. r, function() -- Wielka Włóczka
+		local k = { c(PAL.zloto), c(PAL.zloto), c(PAL.blyskj), c(PAL.zloto), c(PAL.zlotoc) }
+		local s = Kx.obraz(2 * r + 8, 2 * r + 8, function() O.wz(0, 0, 2 * r + 8, 2 * r + 8, function(q, v)
+			local a, b = (q - r - 4) / r, (v - r - 4) / r local d = a * a + b * b
+			if d > (1 + 4 / r) ^ 2 then return nil elseif d > 1 then return INK end
+			for i, kat in { .5, 2.5, 1.5 } do
+				local u, w = a * cos(kat) + b * sin(kat), b * cos(kat) - a * sin(kat)
+				local m = w - (.22 - i * .1) + .34 * u * u
+				if i == 3 or abs(m) < .36 then
+					if i < 3 and abs(m) > .36 - 3 / r then return INK end
+					local n = m * r / 7 if n % 1 < .2 then return c(PAL.zlotoc) end
+					return d > .8 and k[floor(n) % 2 * 4 + 1] or k[floor(n) % 5 + 1]
+				end
+			end
+			return k[1]
+		end) end)
+		s.ox, s.oy = -r - 4, -r - 4 return s
+	end) end
+	local function luna(P, x, y, r) r = floor(r) local s = raz("luna" .. r, function() return Kx.obraz(2 * r, 2 * r, function() blask(r, r, 12, r, c(PAL.blyskj), 6) end) end) O.plat(s, floor(x) - r, floor(y) - r) end
+
 	-- ==================== BRAMA: LĄDOWANIE W ŚREDNIOWIECZU ====================
 	local B = Kx.O.brama.strony
 	B[3][1] = { -- czarnoksiężnik w zupie
-		tlo = function(P)
+		sam = true, tlo = function(P)
 			mur(P, P.h, PAL.kzmur, PAL.kzmurc) for i = 0, 3 do local x = floor(P.w * (.12 + i * .26)) O.pkt(x - 25, -2, 50, floor(P.h * .4), INK) O.pkt(x - 22, 0, 44, floor(P.h * .4) - 3, c(PAL.kzflag)) pole({ { x - 22, P.h * .4 - 24 }, { x + 22, P.h * .4 - 24 }, { x, P.h * .4 - 44 } }, INK) tarcza(x, P.h * .17, 11, c(PAL.zloto)) end
 			blask(P.w * .5, P.h * .5, 30, P.h * .8, mie(PAL.kzmur, PAL.swiatlo, .6), 8)
 		end,
 		rys = function(P)
 			local x, y = P.w * .46, P.h * .9 local d = drga(P, 0, .6)
-			daj(kot(P, "krol", -40, 2.3, "boi", P.t * 2), P.w * .82, P.h * .82)
-			-- stół, misa z zupą i czarnoksiężnik w środku
+			daj(kot(P, "krol", 4, 2.3, "boi", P.t * 2), P.w * .82, P.h * .82)
+			para(P, 3, 4, { x + d, y - P.h * .04, 15, "stoi" }, { P.w * .19, y - P.h * .11, 26, "siedzi" }, P.t * 4, 6)
+			-- stół, a na nim misa z zupą i z czarnoksiężnikiem
 			O.pkt(0, floor(y - P.h * .13), P.w, floor(P.h * .3), INK) O.pkt(0, floor(y - P.h * .13) + 4, P.w, floor(P.h * .3), c(PAL.kzbel)) for i = 0, 5 do O.pkt(floor(i * P.w / 5), floor(y - P.h * .13) + 4, 3, 80, INK) end
-			daj(grim(P, 15, 2.6, "stoi", floor(P.t * 4)), x + d, y - P.h * .04)
 			local r = P.h * .24 for f = 1, 2 do local a = f == 1 and 4 or 0 pole({ { x - r * 1.25 - a, y - P.h * .2 - a }, { x + r * 1.25 + a, y - P.h * .2 - a }, { x + r * .8 + a, y + P.h * .02 + a }, { x - r * .8 - a, y + P.h * .02 + a } }, f == 1 and INK or c(PAL.zloto)) end O.pkt(floor(x - r * 1.2), floor(y - P.h * .2), floor(r * 2.4), 7, c(PAL.czerj))
 			for i = 0, 8 do local e = min(1, P.t * 1.1 - i * .02) if e > 0 and e < 1 then tarcza(x + (i - 4) * P.w * .07 * e, y - P.h * .2 - sin(e * pi) * P.h * (.3 + i % 3 * .12), 6 + i % 3 * 2, c(PAL.czerj)) end end
-			daj(pies(P, -30, 1.7, "siedzi", floor(P.t * 4)), P.w * .22, P.h * .8) O.pkt(floor(P.w * .22) - 20, floor(P.h * .8) - 4, 40, 6, INK)
 		end,
-		pod = { { "Eight hundred years earlier, a wizard fell into a king's soup.", "gl" } }, zz = { { "SPLOSH!", .6, .28, 6, PAL.czerj, od = .15 } }, dz = { { "g_plusk", 1.2, .8, .1 }, { "g_smiechM", .7, .8, .9 } },
-		dym = { { "Guards! There is a cat in my soup!", .8, .16, .8, .4, od = .8, mw = 170 }, { "Lovely castle. I will take it.", .25, .36, .41, .46, od = 1.6, r = "zly", mw = 170 } },
+		pod = { { "Eight hundred years earlier, a wizard fell into a king's soup.", "gl" }, { "The dog had grown on the way down.", "dl", od = 1.9 } }, zz = { { "SPLOSH!", .6, .28, 6, PAL.czerj, od = .15 } }, dz = { { "g_plusk", 1.2, .8, .1 }, { "g_smiechM", .7, .8, .9 } },
+		dym = { { "Guards! There is a cat in my soup!", .8, .16, .8, .4, od = .8, mw = 170 }, { "Lovely castle. I will take it.", .33, .34, .43, .5, od = 1.6, r = "zly", mw = 170 } },
 	}
 	B[4][2] = { -- skok
 		tlo = function(P) promienie(P, P.w * .5, P.h * .5, 20, PAL.pturkus, PAL.pindygo) kreski(P, P.w * .5, P.h * .5, P.h * .7, PAL.pturkusj, 11) end,
@@ -158,7 +195,7 @@ return function(Kx, H)
 	}
 	B[5] = {
 		{ -- stóg siana
-			tlo = function(P) dyw(P, 0, P.h * .72, { PAL.nieb, PAL.niebj, PAL.krem, PAL.kzrano }) zamek(P.w * .76, P.h * .6, P.h * .38, 0) wzgorza(P, P.h * .66, P.h * .08, PAL.kzlakac, PAL.kzlaka, 1.4) wzgorza(P, P.h * .84, P.h * .08, PAL.kzlaka, PAL.kzslom, 4) end,
+			sam = true, tlo = function(P) dyw(P, 0, P.h * .72, { PAL.nieb, PAL.niebj, PAL.krem, PAL.kzrano }) zamek(P.w * .76, P.h * .6, P.h * .38, 0) wzgorza(P, P.h * .66, P.h * .08, PAL.kzlakac, PAL.kzlaka, 1.4) wzgorza(P, P.h * .84, P.h * .08, PAL.kzlaka, PAL.kzslom, 4) end,
 			rys = function(P)
 				local x, y, r = P.w * .33, P.h * .97, P.h * .3
 				wir(P, x, P.h * .16, P.h * .13, P.t * 1.6)
@@ -193,7 +230,7 @@ return function(Kx, H)
 				{ tlo = function(P)
 					promienie(P, P.w * .5, P.h * .3, 26, PAL.blyskj, PAL.zloto, .02) blask(P.w * .5, P.h * .3, P.h * .2, P.h * .7, PAP, 10) slonce(P.w * .5, P.h * .27, P.h * .17, 0, "boi")
 					schody(P.w * .5, P.h * .8, P.h * .72, P.h * .26, 5) gaszcz(P, P.h * .8, PAL.kzdz1, PAL.kzdz2, 2) O.pkt(0, floor(P.h * .78), P.w, P.h, c(PAL.kzdz2)) O.pkt(0, floor(P.h * .78), P.w, 3, INK)
-					daj(grim(P, 20, 2.3, "czaruje", 1), P.w * .68, P.h * .83) daj(pies(P, 30, 1.5, "siedzi", 1), P.w * .81, P.h * .82) daj(kot(P, "dziad", 60, 2.1, "wskazuje"), P.w * .17, P.h * .82) daj(kot(P, "maly", 40, 1.3, "rece", 2), P.w * .28, P.h * .82) daj(kot(P, "ja", 22, 2.6, "gotowy"), P.w * .42, P.h * .83)
+					para(P, 2.4, 4, { P.w * .64, P.h * .83, 20, "czaruje" }, { P.w * .83, P.h * .82, 24, "siedzi" }, 1, 8) daj(kot(P, "dziad", 60, 2.1, "wskazuje"), P.w * .17, P.h * .82) daj(kot(P, "maly", 40, 1.3, "rece", 2), P.w * .28, P.h * .82) daj(kot(P, "ja", 22, 2.6, "gotowy"), P.w * .42, P.h * .83)
 					lisc(-6, P.h * .1, P.h * .4, .7, PAL.kzdz1, PAL.kzdz3) lisc(P.w + 6, P.h * .34, P.h * .34, pi - .5, PAL.kzdz1, PAL.kzdz3)
 					okladka(P, 5, "THE SUN THIEF", "BRING A HAT. WHILE THE SUN LASTS.")
 				end },
@@ -211,17 +248,20 @@ return function(Kx, H)
 					pod = { { "The castle fell down. The king was still in charge of it.", "gl", mw = 300 } }, zz = { { "KRRASH!", .7, .34, 6, PAL.kzflag, od = .15 } }, dym = { { "Is my crown straight?", .22, .46, .42, .66, od = 1, mw = 140 } }, dz = { { "rozpad", 1, .6 }, { "g_kamien", 1, .7, .2 }, { "g_drzewopada", .8, .7, .3 } },
 				},
 				{ -- Grimalkin ucieka
-					tlo = function(P) dyw(P, 0, P.h, { PAL.pnoc, PAL.pgrim, PAL.fiolet }) kreski(P, P.w * .6, P.h * .45, P.h * .5, PAL.pgrimj, 6) wieza(P.w * .6, P.h * 1.02, P.w * .5, P.h * .24, c(PAL.kzmur), c(PAL.kzmurc)) end,
-					rys = function(P) wir(P, P.w * .66, P.h * .42, P.h * .3, P.t * 1.5) daj(grim(P, 30, 2.3, "ciagnie", floor(P.t * 7)), P.w * .62, P.h * .78) daj(pies(P, -60, 1.3, "zapiera", floor(P.t * 6)), P.w * .84, P.h * .79) lancuch(P.w * .7, P.h * .56, P.w * .79, P.h * .7, 5) daj(kot(P, "ja", 45, 1.7, "gotowy", P.t * 3), P.w * .14, P.h * .99) end,
-					dym = { { "You again?! Do you cats never sleep?", .34, .2, .5, .44, r = "zly", mw = 190 }, { "SIXTEEN HOURS A DAY!", .34, .56, .19, .74, od = 1.2, r = "krzyk", mw = 170 } }, dz = { { "g_portal", 1, .8 }, { "g_smiechM", .8, .8, .3 } },
+					tlo = function(P) dyw(P, 0, P.h, { PAL.pnoc, PAL.pgrim, PAL.fiolet }) kreski(P, P.w * .6, P.h * .45, P.h * .5, PAL.pgrimj, 6) wieza(P.w * .69, P.h * 1.02, P.w * .66, P.h * .24, c(PAL.kzmur), c(PAL.kzmurc)) end,
+					rys = function(P) wir(P, P.w * .66, P.h * .42, P.h * .3, P.t * 1.5) para(P, 2.5, 4, { P.w * .55, P.h * .8, 30, "ciagnie" }, { P.w * .84, P.h * .78, -62, "zapiera" }, P.t * 7, 5) daj(kot(P, "ja", 60, 2.1, "gotowy", P.t * 3), P.w * .15, P.h * .97) end,
+					dym = { { "You again?! Do you cats never sleep?", .32, .18, .51, .42, r = "zly", mw = 190 }, { "SIXTEEN HOURS A DAY!", .2, .5, .16, .72, od = 1.2, r = "krzyk", mw = 120 } }, dz = { { "g_portal", 1, .8 }, { "g_smiechM", .8, .8, .3 } },
 				},
-				{ -- cień pieska
-					sam = true, tlo = function(P) mur(P, P.h * .82, PAL.kzmur, PAL.kzmurc) O.pkt(0, floor(P.h * .82), P.w, P.h, c(PAL.kzmurc)) O.pkt(0, floor(P.h * .82), P.w, 3, INK) blask(P.w * .55, P.h * .4, P.h * .2, P.h * .9, c(PAL.kzmurj), 8) end,
+				{ -- kto tu kogo prowadzi
+					sam = true, tlo = function(P) mur(P, P.h * .82, PAL.kzmur, PAL.kzmurc) O.pkt(0, floor(P.h * .82), P.w, P.h, c(PAL.kzmurc)) O.pkt(0, floor(P.h * .82), P.w, 3, INK) blask(P.w * .62, P.h * .4, P.h * .2, P.h * .9, c(PAL.kzmurj), 8) end,
 					rys = function(P)
-						local b = sin(P.t * 1.6) * 4 cerber(P, P.w * .64, P.h * .2 + b, P.h * .24, mie(PAL.kzmurc, PAL.mapac, .55), P.t % 3 > 2.7, 3)
-						daj(pies(P, 25, 2.5, "siedzi", floor(P.t * 3)), P.w * .47, P.h * .97) lancuch(P.w * .43, P.h * .76, -6, P.h * .64, 12)
+						cerber(P, P.w * .71, P.h * .36 + sin(P.t * 1.6) * 4, P.h * .21, mie(PAL.kzmurc, PAL.mapac, .55), P.t % 3 > 2.7, 3)
+						-- mag jedzie na butach: smugi i kurz
+						for i = 0, 3 do O.pkt(floor(P.w * (.12 + i * .035)), floor(P.h * (.93 + i % 2 * .03)), floor(P.w * .1), 3, INK) end
+						for i = 0, 3 do local e = (P.t * 1.3 + i / 4) % 1 chmura(P.w * .29 - (16 + e * 60) * P.k, P.h * .95 - e * 16, (4 + e * 8) * P.k, c(PAL.kzmurj)) end
+						para(P, 2.9, 4, { P.w * .33, P.h * .96, 74, "idzie" }, { P.w * .6, P.h * .97, 66, "idzie" }, P.t * 7, 3)
 					end,
-					pod = { { "Nobody looked at the little dog's shadow. Somebody really should have.", "gl", mw = 320 } }, dym = { { "I have the strangest dreams.", .3, .48, .42, .66, od = 1, r = "mysl", mw = 170 } }, dz = { { "g_wilk", .4, 1.8, .3 }, { "g_lew", .4, .5, 1 } },
+					pod = { { "Now it was hard to say who was walking whom.", "gl", mw = 440 } }, dym = { { "Heel! HEEL!", .16, .42, .29, .56, od = .5, r = "zly", mw = 140 }, { "I have the strangest dreams.", .92, .2, .71, .5, od = 1.3, r = "mysl", mw = 170 } }, dz = { { "g_kroki", .7, .8, .2 }, { "g_wilk", .4, 1.4, .6 }, { "g_lew", .4, .5, 1.2 } },
 				},
 			},
 			{
@@ -238,7 +278,7 @@ return function(Kx, H)
 				{ -- życzenie
 					tlo = function(P) promienie(P, P.w * .66, P.h * .3, 22, PAL.zloto, PAL.blyskj) blask(P.w * .7, P.h * .3, 30, P.h * .6, PAP, 9) end,
 					rys = function(P) slonce(P.w * .76, P.h * .3, P.h * .14, P.t, "boi") daj(grim(P, 45, 3.1, floor(P.t) % 2 == 0 and "czaruje" or "smieje", floor(P.t * 5)), P.w * .38, P.h * 1.02) end,
-					dym = { { "I wish for EVERYTHING.", .34, .13, .36, .36, r = "zly", mw = 180 }, { "That is not how it works.", .74, .66, .77, .46, od = 1.1, mw = 160 } }, dz = { { "g_smiechM", 1, .75 } },
+					dym = { { "I wish for EVERYTHING.", .3, .2, .36, .36, r = "zly", mw = 180 }, { "That is not how it works.", .76, .59, .78, .44, od = 1.1, mw = 160 } }, dz = { { "g_smiechM", 1, .75 } },
 				},
 				{ -- trzymajcie się
 					tlo = function(P) dyw(P, 0, P.h, { PAL.pindygo, PAL.pturkus, PAL.pindygo }) kreski(P, P.w * .85, P.h * .4, P.h * .5, PAL.pturkusj, 9) end,
@@ -267,7 +307,7 @@ return function(Kx, H)
 						for q = -1, 1, 2 do O.pkt(floor(x + q * r * .45 - r * .2), floor(y - r * 1.05), floor(r * .4), floor(r * .3), INK) if P.t > .9 then O.pkt(floor(x + q * r * .45 - r * .1), floor(y - r * 1), floor(r * .2), floor(r * .2), c(PAL.pturkusj)) end end O.pkt(floor(x - r * .5), floor(y - r * .45), floor(r), floor(r * .22), INK) for i = 0, 3 do O.pkt(floor(x - r * .42 + i * r * .24), floor(y - r * .45), floor(r * .14), floor(r * .12), PAP) end
 						daj(kot(P, "sklep", 45, 1.7, "wskazuje", P.t * 3), P.w * .2, P.h * .96)
 					end,
-					dym = { { "Nice statue. How much?", .3, .2, .24, .58, mw = 170 }, { "I am not for sale.", .72, .14, .66, .34, od = 1.1, mw = 150 } }, dz = { { "g_kamien", .7, .6, 1 } },
+					dym = { { "Nice statue. How much?", .3, .38, .22, .62, mw = 170 }, { "I am not for sale.", .72, .14, .66, .34, od = 1.1, mw = 150 } }, dz = { { "g_kamien", .7, .6, 1 } },
 				},
 				{ -- ruiny: nowy dom
 					tlo = function(P) dyw(P, 0, P.h * .8, { PAL.pnoc, PAL.pindygo, PAL.ppurpura, PAL.kzrano }) gwiazdy(P, 46, P.h * .4, 8) schody(P.w * .72, P.h * .74, P.h * .4, P.h * .36, 6, PAL.pindygo) gaszcz(P, P.h * .72, PAL.kzdzc, PAL.kzdz1, 4) O.pkt(0, floor(P.h * .82), P.w, P.h, c(PAL.kzkamc)) O.pkt(0, floor(P.h * .82), P.w, 3, INK) for q = 0, 1 do local x = floor(P.w * (.08 + q * .82)) O.pkt(x - 3, floor(P.h * .46), 36, floor(P.h * .4), INK) O.pkt(x, floor(P.h * .46) + 3, 30, floor(P.h * .4) - 6, c(PAL.kzkam)) O.pkt(x + 18, floor(P.h * .46) + 3, 12, floor(P.h * .4) - 6, c(PAL.kzkamc)) end blask(P.w * .5, P.h * .9, 30, P.h * .5, mie(PAL.kzkamc, PAL.ogienj, .5), 7) end,
@@ -297,23 +337,46 @@ return function(Kx, H)
 				},
 				{ -- mały i pokonany
 					tlo = function(P) dyw(P, 0, P.h * .8, { PAL.pturkusj, PAL.krem, PAL.kzrano }) O.pkt(0, floor(P.h * .78), P.w, P.h, c(PAL.kzkam)) O.pkt(0, floor(P.h * .78), P.w, 3, INK) for i = 0, P.w // 60 do O.pkt(i * 60, floor(P.h * .78), 2, P.h, c(PAL.kzkamc)) end end,
-					rys = function(P) daj(grim(P, 10, 1.4, "stoi", floor(P.t * 2)), P.w * .34, P.h * .93) daj(kot(P, "dziad", -40, 2.3, "stoi", P.t * 2), P.w * .78, P.h * .97) end,
-					dym = { { "I only wanted a big, scary dog.", .28, .2, .32, .58, r = "zly", mw = 170 }, { "Did you ever look at the one you had?", .7, .5, .74, .62, od = 1.2, mw = 190 } }, dz = { { "g_wdech", .6, .8 } },
+					rys = function(P) daj(grim(P, 24, 2.3, "stoi", floor(P.t * 2)), P.w * .25, P.h * .96) osc(P.w * .46, P.h * .93, 26 * P.k) daj(kot(P, "dziad", 2, 2.5, "stoi", P.t * 2), P.w * .76, P.h * .98) end,
+					dym = { { "I only wanted more than one fish bone.", .34, .13, .27, .42, r = "zly", mw = 190 }, { "You could have just come to dinner.", .7, .37, .75, .53, od = 1.2, mw = 190 } }, dz = { { "g_wdech", .6, .8 } },
 				},
 				{ -- smycz pęka
 					sam = true, tlo = function(P) dyw(P, 0, P.h, { PAL.kzp1, PAL.kzp2, PAL.kzp3 }) kreski(P, P.w * .5, P.h * .55, P.h * .55, PAL.kzp4, 7) blask(P.w * .5, P.h * .6, 30, P.h * .7, c(PAL.kzp4), 8) end,
 					rys = function(P)
-						local f = floor(P.t * 6) local e = min(1, P.t / 2.2) daj(pies(P, 20, 1.9 + floor(e * 4) * .3, e < .5 and "stoi" or "warczy", f), P.w * .5 + drga(P, .3, 2.4), P.h * .95)
-						for q = -1, 1, 2 do for i = 0, 5 do local u = min(1, max(0, P.t - .5) * 2) local x, y = P.w * (.5 + q * (.1 + i * .06 * u)), P.h * (.62 - sin(u * pi * .8) * .2 + i % 3 * .06 * u) O.pkt(floor(x) - 6, floor(y) - 4, 12, 8, INK) O.pkt(floor(x) - 4, floor(y) - 2, 8, 4, c(PAL.stalj)) end end
+						local f, e, po = floor(P.t * 6), min(1, P.t / 2.2), P.t > .5
+						local k = 2.5 + floor(e * 4) * .2 local s = { P.w * (P.tel and .42 or .47) + drga(P, .3, 2.4), P.h * (P.tel and .66 or .71), 38, po and "warczy" or "stoi" }
+						local x, y = kark(P, k, 5, s, f)
+						-- złota smycz: cała, a po chwili dwa końce
+						if po then
+							local u = min(1, (P.t - .5) * 3)
+							smycz(-6, P.h * .5, P.w * (.33 - .15 * u), P.h * (.52 + .2 * u), 26 * u, P.t, 4) smycz(P.w * (.33 - .15 * u), P.h * (.52 + .2 * u), P.w * (.35 - .13 * u), P.h * (.5 + .1 * u), 10, P.t, 4)
+							for i = 0, 17 do local a, r = i * 2.4, (.3 + i % 5 * .17) * min(1, (P.t - .5) * 2.4) * P.h * .5 local a_, b_ = P.w * .29 + cos(a) * r * 1.3, P.h * .5 + sin(a) * r * .8 if i % 3 == 0 then O.gwiazdka(floor(a_), floor(b_), 5 + floor(sin(P.t * 8 + i) * 2), c(PAL.blyskj)) else O.pkt(floor(a_) - 4, floor(b_) - 3, 9, 6, INK) O.pkt(floor(a_) - 2, floor(b_) - 1, 5, 3, c(PAL.zloto)) end end
+						else smycz(-6, P.h * .5, x, y, 4, P.t, 4) end
+						daj(pies(P, 5, s[3], k, s[4], f), s[1], s[2])
+						if po then local a, b = x - 62 * P.k, y - (30 + sin(P.t * 9) * 5) * P.k smycz(x, y, a, b, -12 * P.k, P.t, 4) smycz(a, b, a - 12 * P.k, b + 16 * P.k, 0, P.t, 4) end
+						-- głęboko w środku: okienko do PICKLE, ze światłem z jego piersi
+						if P.t > 1.2 then
+							local u = min(1, (P.t - 1.2) / .3) local a, b, r = P.w * .76, P.h * .42, P.h * .27 * u
+							local p0, p1 = s[1] + 18 * P.k, s[2] - P.h * .26
+							pole({ { p0, p1 - 5 }, { p0, p1 + 5 }, { a, b + r * .9 }, { a, b - r * .9 } }, mie(PAL.kzp4, PAL.blyskj, .55)) tarcza(p0, p1, 9 * P.k, INK) tarcza(p0, p1, 6 * P.k, c(PAL.blyskj))
+							tarcza(a, b, r + 5, INK) tarcza(a, b, r, c(PAL.zloto)) tarcza(a, b, r * .84, c(PAL.blyskj)) tarcza(a, b, r * .5, PAP)
+							if u >= 1 then daj(pies(P, 0, 38, 3.1, "stoi", floor(P.t * 9)), a, b + r * .62) end
+						end
 					end,
-					pod = { { "The little dog was never little.", "gl" }, { "He was asleep.", "dp", od = 1.3 } }, zz = { { "SNAP!", .76, .34, 7, PAL.blyskj, od = .5 }, { "SNAP!", .22, .46, 6, PAL.blyskj, od = .75 } }, dz = { { "g_trzask", 1.2, .8, .5 }, { "g_trzask", 1.2, .7, .75 }, { "g_lew", .9, .6, 1.3 } },
+					pod = { { "The leash was too thin.", "gl" }, { "There was not much PICKLE left in him. Just a little bit, deep inside. Wagging.", "dp", od = 1.5, mw = 360 } }, zz = { { "SNAP!", .26, .26, 7, PAL.blyskj, od = .5 } }, dz = { { "g_trzask", 1.2, .8, .5 }, { "g_trzask", 1.2, .7, .75 }, { "g_lew", .9, .6, 1 }, { "g_wilk", .4, 1.9, 1.9 } },
 				},
 			},
 			{
 				{ -- Cerberus
 					sam = true, tlo = function(P) dyw(P, 0, P.h, { PAL.kzp1, PAL.kzp2, PAL.kzp3, PAL.kzp4 }) promienie(P, P.w * .5, P.h * .4, 18, PAL.kzp2, PAL.kzp3) blask(P.w * .5, P.h * .5, P.h * .3, P.h * .95, c(PAL.kzp4), 10) end,
-					rys = function(P) cerber(P, P.w * .5 + drga(P, 0, .7), P.h * .3, P.h * .26, INK, true, 5 + abs(sin(P.t * 5)) * 10) iskry(P, P.w * .5, P.h, P.w * .5, P.h, PAL.kzp4, 24) daj(grim(P, 200, .9, "stoi", 0), P.w * .5, P.h * .99) end,
-					pod = { { "It took nine nights to sing CERBERUS to sleep. It took one bad day to wake him.", "gl", mw = 350 } }, dym = { { "WHO PUT A LEASH ON US?!", .13, .44, .26, .5, od = .6, r = "zly", mw = 150 }, { "Is it dinner?", .52, .86, .52, .7, od = 1.3, r = "zly", mw = 150 }, { "Hush. We have a door to open.", .87, .44, .74, .5, od = 2, r = "zly", mw = 150 } }, dz = { { "g_lew", 1.2, .5 }, { "wielkie", 1, .5, .2 } },
+					rys = function(P)
+						iskry(P, P.w * .5, P.h, P.w * .5, P.h, PAL.kzp4, 24)
+						-- rządzi ta głowa, która akurat mówi; na koniec ryczą wszystkie
+						local et = P.t < .6 and 4 or P.t < 1.3 and 1 or P.t < 2 and 2 or P.t < 3 and 3 or 2
+						dajSk(pogromca(45, et, P.t > 3 and "ryczy" or "stoi", floor(P.t * 3) % 4), P.w * .5 + drga(P, 0, .7), P.h * .97, P.h * (P.tel and .76 or .88) / 150)
+						daj(grim(P, 160, 1.3, "stoi", 0), P.w * .15, P.h * .98)
+					end,
+					pod = { { "It took nine nights to sing CERBERUS to sleep. It took one bad day to wake him.", "gl", mw = 350 } }, dym = { { "WHO PUT A LEASH ON US?!", .18, .4, .37, .54, od = .6, r = "zly", mw = 150 }, { "Is it dinner?", .74, .2, .56, .3, od = 1.3, r = "zly", mw = 150 }, { "Hush. We have a door to open.", .85, .48, .64, .56, od = 2, r = "zly", mw = 150 } }, dz = { { "g_lew", 1.2, .5 }, { "wielkie", 1, .5, .2 } },
 				},
 				{ -- kopie dziurę
 					tlo = function(P) dyw(P, 0, P.h * .7, { PAL.pturkusj, PAL.krem, PAL.kzrano }) O.pkt(0, floor(P.h * .7), P.w, P.h, c(PAL.kzkam)) O.pkt(0, floor(P.h * .7), P.w, 3, INK) blask(P.w * .5, P.h * .76, 20, P.h * .45, c(PAL.kzp4), 7) O.wz(floor(P.w * .5 - P.h * .36), floor(P.h * .7), floor(P.h * .72), floor(P.h * .18), function(q, r) return (q / (P.h * .36) - 1) ^ 2 + (r / (P.h * .09) - 1) ^ 2 < 1 and INK or nil end) end,
@@ -327,18 +390,18 @@ return function(Kx, H)
 				},
 				{ -- drzwi
 					tlo = function(P) pieczara(P, P.h * .86) end,
-					rys = function(P) wrota(P.w * .5, P.h * .88, P.h * .56, .16 + abs(sin(P.t * 1.3)) * .1, P.t) for i, q in { { .1, 1.3 }, { .9, 1.3 } } do demon(P, P.w * q[1], P.h * .97, q[2], "rece", P.t * 6 + i * 4, i == 1 and 40 or -40) end end,
+					rys = function(P) wrota(P.w * .5, P.h * .88, P.h * .56, .16 + abs(sin(P.t * 1.3)) * .1, P.t) for i, q in { { .1, 1.3 }, { .9, 1.3 } } do demon(P, P.w * q[1], P.h * .97, q[2], "rece", P.t * 6 + i * 4, i == 1 and 40 or 5) end end,
 					pod = { { "Under the world there is a DOOR. Behind it wait the demon cats.", "gl", mw = 300 } }, dym = { { "Let us out! We only want to push things off tables!", .5, .38, .5, .56, od = .8, r = "zly", mw = 210 } }, dz = { { "g_drzewo", 1, .5, .2 }, { "g_smiechK", .7, .7, .8 } },
 				},
 			},
 			{
 				{ -- latarnia
-					tlo = function(P) dyw(P, 0, P.h, { PAL.pgrim, PAL.ppurpura, PAL.kzrano }) blask(P.w * .5, P.h * .6, 14, P.h * .5, c(PAL.kzlaw), 7) end,
+					tlo = function(P) dyw(P, 0, P.h, { PAL.pgrim, PAL.ppurpura, PAL.kzrano }) blask(P.w * .5, P.h * .7, 20, P.h * .6, c(PAL.kzlaw), 7) end,
 					rys = function(P)
-						daj(grim(P, 45, 2, "stoi", floor(P.t * 2)), P.w * .24, P.h * .96) daj(kot(P, "ja", -40, 2.2, "stoi", P.t * 3), P.w * .78, P.h * .98)
-						local x, y = floor(P.w * .5), floor(P.h * .66 + sin(P.t * 2) * 3) O.pkt(x - 13, y - 3, 26, 34, INK) O.pkt(x - 10, y, 20, 28, c(PAL.zloto)) O.pkt(x - 6, y + 4, 12, 20, c(PAL.kzlaw)) O.pkt(x - 3, y + 8 + floor(P.t * 6) % 2, 6, 12, PAP) O.pkt(x - 16, y + 28, 32, 6, INK) O.pkt(x - 8, y - 12, 16, 3, INK) O.pkt(x - 8, y - 12, 3, 10, INK) O.pkt(x + 5, y - 12, 3, 10, INK)
+						daj(grim(P, 62, 3, "mowi", floor(P.t * 2)), P.w * .34, P.h * .97) daj(kot(P, "ja", 0, 2.9, "stoi", P.t * 3), P.w * .68, P.h * .98)
+						local x, y, e = floor(P.w * .5), floor(P.h * .62 + sin(P.t * 2) * 3), P.tel and 1.2 or 1.7 local function pk(a, b, w, h, k) O.pkt(floor(x + (a - x) * e), floor(y + (b - y) * e), floor(w * e), floor(h * e), k) end pk(x - 13, y - 3, 26, 34, INK) pk(x - 10, y, 20, 28, c(PAL.zloto)) pk(x - 6, y + 4, 12, 20, c(PAL.kzlaw)) pk(x - 3, y + 8 + floor(P.t * 6) % 2, 6, 12, PAP) pk(x - 16, y + 28, 32, 6, INK) pk(x - 8, y - 12, 16, 3, INK) pk(x - 8, y - 12, 3, 10, INK) pk(x + 5, y - 12, 3, 10, INK)
 					end,
-					dym = { { "Take my lantern. It is dark down there.", .34, .17, .28, .5, r = "zly", mw = 190 }, { "And tell him... he was a good dog.", .62, .4, .34, .56, od = 1.4, r = "cicho", mw = 180 } }, dz = { { "g_dzwon", .4, 1.2, .6 } },
+					dym = { { "Take my lantern. It is dark down there.", .5, .15, .37, .42, r = "zly", mw = 190 }, { "And tell him... he was a good dog.", .16, .38, .3, .54, od = 1.4, r = "cicho", mw = 180 } }, dz = { { "g_dzwon", .4, 1.2, .6 } },
 				},
 				{ -- wanna
 					tlo = function(P) dyw(P, 0, P.h, { PAL.kzkamc, PAL.kzp3, PAL.kzp2, PAL.kzp1 }) kreski(P, P.w * .5, P.h * 1.1, P.h * .8, PAL.kzp4, 9) end,
@@ -375,7 +438,7 @@ return function(Kx, H)
 				{ tlo = function(P)
 					promienie(P, P.w * .5, P.h * .5, 26, PAL.blyskj, PAL.kzrano, .02) blask(P.w * .5, P.h * .45, P.h * .2, P.h * .8, PAP, 10) slonce(P.w * .5, P.h * .22, P.h * .12, 0)
 					O.pkt(0, floor(P.h * .75), P.w, P.h, c(PAL.kzlaka)) O.pkt(0, floor(P.h * .75), P.w, 3, INK) for i, q in { "zaklinacz", "hydraulik", "sklep", "quest", "brama", "archeo", "straznik", "rybak" } do daj(kot(P, q, 30 - i * 7, 1.6, i % 2 == 0 and "rece" or "macha", i), P.w * (.02 + i * .108), P.h * (.74 + i % 2 * .01)) end
-					daj(grim(P, -20, 2, "smieje", 1), P.w * .78, P.h * .84) daj(pies(P, 25, 1.8, "siedzi", 1), P.w * .64, P.h * .84) daj(kot(P, "dziad", 50, 2.2, "macha"), P.w * .22, P.h * .84) daj(kot(P, "ja", 20, 2.6, "rece", 2), P.w * .43, P.h * .84)
+					daj(grim(P, 12, 2.5, "stoi", 1), P.w * .83, P.h * .84) daj(pies(P, 0, 26, 3, "siedzi", 1), P.w * .6, P.h * .82) daj(kot(P, "dziad", 50, 2.2, "macha"), P.w * .22, P.h * .84) daj(kot(P, "ja", 20, 2.6, "rece", 2), P.w * .43, P.h * .84)
 					okladka(P, 7, "NINE LIVES LATER", "THE LAST ISSUE. WASH YOUR PAWS.")
 				end },
 			},
@@ -391,15 +454,15 @@ return function(Kx, H)
 				{ -- kołysanka
 					tlo = function(P) dyw(P, 0, P.h, { PAL.kzp1, PAL.fioletc, PAL.fiolet }) gwiazdy(P, 30, P.h * .5, 4) end,
 					rys = function(P)
-						cerber(P, P.w * .58, P.h * .42 + sin(P.t * 1.4) * 5, P.h * .21, INK, false, 1) for i = 0, 5 do local e = (P.t * .4 + i / 6) % 1 O.napisSr("Z", floor(P.w * (.38 + i % 3 * .2) + sin(e * 6) * 10), floor(P.h * (.36 - e * .3)), c(PAL.fioletj), 3 + i % 2) end
+						dajSk(pogromca(20, 1, "spi", floor(P.t * 1.5) % 2), P.w * .64, P.h * .9, P.h * .76 / 150) for i = 0, 5 do local e = (P.t * .4 + i / 6) % 1 O.napisSr("Z", floor(P.w * (.48 + i % 3 * .17) + sin(e * 6) * 10), floor(P.h * (.34 - e * .28)), c(PAL.fioletj), 3 + i % 2) end
 						daj(kot(P, "dziad", 60, 1.8, "siedzim", P.t * 2), P.w * .15, P.h * .97) daj(kot(P, "maly", 45, 1.1, "spi", P.t), P.w * .32, P.h * .98)
 					end,
-					dym = { { "Sleep, big doggy, sleep...", .22, .4, .16, .66, mw = 170 }, { "All three of you.", .4, .62, .24, .74, od = 1.2, r = "cicho", mw = 140 } }, dz = { { "g_dzwon", .4, 1.4 } },
+					dym = { { "Sleep, big doggy, sleep...", .24, .3, .16, .62, mw = 170 }, { "All three of you.", .36, .6, .31, .8, od = 1.2, r = "cicho", mw = 140 } }, dz = { { "g_dzwon", .4, 1.4 } },
 				},
 				{ -- dobry pies
 					tlo = function(P) promienie(P, P.w * .5, P.h * .6, 20, PAL.krem, PAL.kzrano) blask(P.w * .5, P.h * .6, 30, P.h * .6, PAP, 8) end,
-					rys = function(P) daj(pies(P, -20, 2, "siedzi", floor(P.t * 5)), P.w * .6, P.h * .95 - abs(sin(P.t * 6)) * 5) daj(grim(P, 40, 2, "stoi", floor(P.t * 2)), P.w * .28, P.h * .97) end,
-					dym = { { "Who is a good boy?", .28, .18, .3, .46, r = "zly", mw = 160 }, { "ARF!", .8, .3, .66, .56, od = 1, r = "krzyk", mw = 120 }, { "All of him.", .74, .74, .4, .66, od = 1.8, r = "zly", mw = 130 } }, dz = { { "g_wilk", .6, 1.9, 1 } },
+					rys = function(P) daj(pies(P, 0, -28, 3, "siedzi", floor(P.t * 9)), P.w * .66, P.h * .96 - abs(sin(P.t * 6)) * 5) daj(grim(P, 50, 2.7, "stoi", floor(P.t * 2)), P.w * .27, P.h * .97) end,
+					pod = { { "And when he woke up, he was PICKLE again. Very small. Very loud.", "gl", mw = 290 } }, dym = { { "Who is a good boy?", .47, .36, .33, .52, od = .3, r = "zly", mw = 150 }, { "ARF!", .87, .54, .74, .72, od = 1, r = "krzyk", mw = 120 } }, dz = { { "g_wilk", .6, 1.9, 1 } },
 				},
 			},
 			{ u = "3b",
@@ -413,13 +476,62 @@ return function(Kx, H)
 					rys = function(P) daj(pudlo(P, 3, 4), P.w * .5, P.h * .96) daj(kot(P, "krol", 20, 1.5, "siedzim", P.t * 3), P.w * .47, P.h * .87) iskry(P, P.w * .5, P.h * .78, P.w * .14, P.h * .3, PAL.papier, 10) end,
 					pod = { { "The king got the bathtub.", "gl" } }, dym = { { "Best. Throne. Ever.", .74, .3, .53, .56, od = .6, mw = 150 } }, dz = { { "g_babelki", 1, 1.1 } },
 				},
-				{ -- zaułek
-					sam = true, tlo = function(P) H.ulica(P, P.h * .8) H.ksiezyc(P.w * .86, P.h * .22, P.h * .1) O.pkt(0, floor(P.h * .8), P.w, P.h, c(PAL.guzik)) O.pkt(0, floor(P.h * .8), P.w, 3, INK) blask(P.w * .5, P.h * .86, 30, P.h * .7, mie(PAL.guzik, PAL.swiatlo, .5), 8) end,
+				{ -- światła wracają
+					sam = true, tlo = function(P) ulica(P, P.h * .76) H.ksiezyc(P.w * .69, P.h * .26, P.h * .09) chodnik(P, P.h * .76, CIEM, CIEMC) end,
 					rys = function(P)
-						for i, q in { "zaklinacz", "hydraulik", "sklep", "quest", "brama", "archeo", "straznik", "rybak", "maly" } do daj(kot(P, q, 25 - i * 5, 1.15, "rece", P.t * 8 + i * 3), P.w * (.02 + i * .098), P.h * .86 - abs(sin(P.t * 6 + i)) * 10) end
-						daj(klebek(3.4 * P.k, floor(P.t * 4) % 4), P.w * .5, P.h * .92) daj(kot(P, "dziad", 55, 2, "stoi", P.t * 2), P.w * .3, P.h * .99) daj(kot(P, "ja", -30, 2, "stoi", P.t * 3), P.w * .68, P.h * .99) daj(pies(P, -40, 1.2, "siedzi", floor(P.t * 4)), P.w * .84, P.h * .98) daj(grim(P, -40, 1.6, "stoi", floor(P.t * 2)), P.w * .94, P.h * .98)
+						-- lampy i okna zapalają się od lewej, aż świeci całe miasto
+						local xs, n = { .07, .23, .39, .61, .77, .93 }, min(6, floor(max(0, P.t - .2) / .32)) local x0 = n == 6 and P.w or n == 0 and 0 or floor(P.w * (xs[n] + .08))
+						if n < 6 then O.platW(raz(`zgasle {P.w} {P.h}`, function() return Kx.obraz(P.w, P.h, function() ulica(P, P.h * .76, true) chodnik(P, P.h * .76, c(PAL.mapac), c(PAL.tusz)) end) end), 0, 0, x0, 0, P.w, P.h) end
+						local y, r = P.h * .22, P.h * .24
+						luna(P, P.w * .5, P.h * .62, P.h * .5)
+						for i, q in xs do if i <= n then luna(P, P.w * q, P.h * .3, P.h * .26) end end
+						for i = 1, 5 do if i ~= 3 then smycz(P.w * xs[i], y, P.w * xs[i + 1], y, P.h * .1, P.t, 3) end end for q = 3, 4 do smycz(P.w * xs[q], y, P.w * (.5 + (q - 3.5) * .12), P.h * .5, P.h * .04, q == 3 and P.t or -P.t, 3) end
+						for i, q in xs do latarnia(P.w * q, P.h * .86, P.h * .68, i <= n, 1.1 * P.k) end
+						for i, q in { { "zaklinacz", .03, 1.5 }, { "hydraulik", .12, 1.6 }, { "sklep", .19, 1.5 }, { "straznik", .81, 1.5 }, { "archeo", .885, 1.6 }, { "brama", .965, 1.5 } } do daj(kot(P, q[1], i < 4 and 50 or 5, q[3], "rece", P.t * 8 + i * 3), P.w * q[2], P.h * .96 - abs(sin(P.t * 6 + i)) * 10) end
+						daj(wielka(r), P.w * .5, P.h * .66) iskry(P, P.w * .5, P.h * .9, P.w * .12, P.h * .8, PAL.zloto, 12)
+						daj(kot(P, "dziad", 55, 2.1, "stoi", P.t * 2), P.w * .33, P.h * .99) daj(kot(P, "maly", 45, 1.3, "rece", P.t * 8), P.w * .265, P.h * .985) daj(kot(P, "ja", 0, 2.1, "gotowy", P.t * 3), P.w * .68, P.h * .99)
 					end,
-					pod = { { "The Great Yarn is whole again. The lights are on. The toaster works.", "gl", mw = 330 } }, dym = { { "You did it, kitten. All nine lives of it.", .36, .5, .31, .66, od = .5, mw = 190 }, { "What are we pulling next?", .66, .42, .68, .64, od = 1.4, mw = 170 } }, zz = { { "THE END", .5, .26, 7, PAL.zloto, od = 2.2 } }, dz = { { "wiwat", .8, 1, .3 }, { "poziom", .7, 1, 2.2 } },
+					pod = { { "The Great Yarn is whole again. So is the city.", "gl", mw = 330 } }, dym = { { "You did it, kitten. All nine lives of it.", .27, .47, .33, .6, od = 1.9, mw = 190 }, { "AND THE TOASTER WORKS!", .8, .48, .81, .66, od = 2.5, r = "krzyk", mw = 190 } }, zz = { { "CLICK!", .31, .27, 4, PAL.papier, od = .5 }, { "CLICK!", .5, .2, 4, PAL.papier, od = 1.1 }, { "CLICK!", .855, .21, 4, PAL.papier, od = 1.8 } }, dz = { { "klik", 1.2, .8, .5 }, { "klik", 1.2, .9, .82 }, { "klik", 1.2, 1, 1.14 }, { "klik", 1.2, 1.1, 1.46 }, { "klik", 1.2, 1.2, 1.78 }, { "wiwat", .8, 1, 2.1 } },
+				},
+			},
+			{ u = "3b",
+				{ -- miejsce przy stole
+					tlo = function(P) ulica(P, P.h * .7) chodnik(P, P.h * .7, CIEM, CIEMC) blask(P.w * .52, P.h * .6, P.h * .2, P.h * .95, mie(PAL.fiolet, PAL.swiatlo, .6), 8) end,
+					rys = function(P)
+						local y = P.h * .84
+						for i, q in { { "rybak", .08, 60 }, { "hydraulik", .9, 5 }, { "maly", .2, 50 } } do daj(kot(P, q[1], q[3], i == 3 and 1.4 or 1.8, "stoi", P.t * 2 + i * 2), P.w * q[2], y - P.h * .02) end
+						daj(grim(P, 2, 2.9, "stoi", floor(P.t * 2)), P.w * .75, y) daj(kot(P, "dziad", 66, 2.5, "daje", P.t * 2), P.w * .38, y - P.h * .03)
+						-- stół i miski
+						O.pkt(0, floor(y - P.h * .04), P.w, P.h, INK) O.pkt(0, floor(y - P.h * .04) + 4, P.w, floor(P.h * .05), c(PAL.kzslom)) O.pkt(0, floor(y + P.h * .02) + 4, P.w, P.h, c(PAL.kzbel)) for i = 0, 7 do O.pkt(floor(i * P.w / 7), floor(y + P.h * .02) + 4, 3, P.h, INK) end
+						local r = P.h * .18 rybka(P.w * .58, y - r * .72, r * .4, PAL.niebj) miska(P.w * .58, y + P.h * .06, r)
+						miska(P.w * .16, y + P.h * .01, r * .5) miska(P.w * .88, y + P.h * .01, r * .5)
+						for i = 0, 2 do local a = (P.t * .5 + i / 3) % 1 O.pkt(floor(P.w * .58 + (i - 1) * 16 * P.k + sin(a * 7 + i) * 4), floor(y - r * 1.3 - a * P.h * .16), 3, 7, PAP) end
+					end,
+					dym = { { "Rule one: everybody eats.", .34, .1, .4, .34, od = .2, mw = 190 }, { "...Everybody?", .87, .29, .77, .42, od = 1.2, r = "cicho", mw = 150 } }, dz = { { "g_dzwon", .3, 1.5, .2 }, { "g_miech", .3, .8, 1.2 } },
+				},
+				{ -- nowa praca
+					tlo = function(P) wieczor(P, P.h * .66, 420) chodnik(P, P.h * .66, JASNY, JASNYC) end,
+					rys = function(P)
+						latarnia(P.w * .56, P.h * .74, P.h * .56, true, 1.1 * P.k)
+						for i = 0, 4 do O.pkt(floor(P.w * .02 + i % 2 * 20), floor(P.h * (.5 + i * .08)), floor(P.w * (.1 - i % 3 * .02)), 2, PAP) end
+						for i = 0, 3 do local e = (P.t * 1.5 + i / 4) % 1 chmura(P.w * .29 - e * 50 * P.k, P.h * .83 - e * 14, (3 + e * 7) * P.k, c(PAL.krem)) end
+						para(P, 2.7, 0, { P.w * .34, P.h * .84, 80, "idzie" }, { P.w * .77, P.h * .83 - abs(sin(P.t * 9)) * 9, 90, "idzie" }, P.t * 9, 2, PAL.czer)
+					end,
+					pod = { { "He got a job, too. He walks the dog.", "gl", mw = 210 }, { "Mostly the dog walks him.", "dp", od = 1 } }, dym = { { "Heel. Please?", .16, .3, .29, .4, od = 1.6, r = "zly", mw = 130 } }, dz = { { "g_wilk", .5, 1.9, .4 }, { "g_kroki", .6, 1.2, .2 } },
+				},
+				{ -- jak na początku
+					sam = true, tlo = function() end,
+					rys = function(P)
+						local v = P.t * 260 wieczor(P, P.h * .6, v) chodnik(P, P.h * .6, JASNY, JASNYC)
+						-- tym razem świecą wszystkie latarnie
+						local d = P.w / 4 for f = 1, 3 do for i = 0, 5 do local x = i * d - v * 1.2 % d if f == 1 then luna(P, x, P.h * .24, P.h * .2) elseif f == 2 then smycz(x, P.h * .18, x + d, P.h * .18, P.h * .08, 0, 3) else latarnia(x, P.h * .68, P.h * .54, true, P.k) end end end
+						for i = 0, 11 do O.pkt(floor((i * 211 - v * 3) % (P.w + 200) - 160), floor(P.h * (.06 + i * 23 % 88 / 100)), 60 + i * 17 % 90, 2, PAP) end
+						local L = { { "rybak", .49, .84, 1.75, 96 }, { "plotka1", .6, .82, 1.75, 100 }, { "hydraulik", .74, .83, 1.75, 96 }, { "brama", .95, .84, 1.75, 100 }, { "ja", .385, .96, 1.9, 92 }, { "sklep", .49, .99, 1.9, 96 }, { "maly", .575, .98, 1.35, 92 }, { "dziad", .67, .99, 1.95, 92 } }
+						for i, q in L do for n = 0, 1 do local e = (P.t * 1.9 + n / 2 + i * .3) % 1 chmura(P.w * q[2] - (16 + e * 34) * P.k, P.h * q[3] - 4 - e * 14, (3 + e * 6) * P.k, c(PAL.krem)) end end
+						for i, q in L do daj(kot(P, q[1], q[5], q[4], "panika", P.t * 13 + i * 3), P.w * q[2] + sin(P.t * 2.3 + i * 2) * 6, P.h * q[3] - abs(sin(P.t * 11 + i)) * 11 * P.k) if i == 4 then daj(grim(P, 92, 2, "ciagnie", floor(P.t * 13)), P.w * .84 + sin(P.t * 2) * 6, P.h * .95 - abs(sin(P.t * 11)) * 10) end end
+						local x, y = P.w * .17 + sin(P.t * 3) * 12, P.h * .93 H.cien(x, y, 24 * P.k) daj(pies(P, 0, 92, 2.5, "idzie", floor(P.t * 12)), x, y - abs(sin(P.t * 9)) * 16)
+					end,
+					pod = { { "Six o'clock in the evening.", "gl" } }, dym = { { "IT'S PICKLE! RUN!", .8, .3, .75, .52, od = .7, r = "krzyk", mw = 190 } }, zz = { { "ARF!", .17, .46, 6, PAL.papier, od = .2 }, { "THE END", .47, .27, 7, PAL.zloto, od = 1.8 } }, dz = { { "g_wilk", .8, 1.8, .15 }, { "g_piskK", .8, 1, .6 }, { "g_wilk", .8, 1.9, .9 }, { "poziom", .7, 1, 1.8 } },
 				},
 			},
 		},

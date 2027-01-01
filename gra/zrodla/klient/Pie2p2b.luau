@@ -245,7 +245,7 @@ function B.start(N, RU)
 
 	-- FULL BLAST: staje na środku i pompuje brzuch łokciami; podmuchy pchają kotka w rozżarzony brzeg sali
 	function S.i2miechy(w, dt, dx, dy, d, q, fa)
-		if not w.bum then if not dojdz(w, w.dx, w.dy, 14, dt) and w.t < 1.4 then return end w.bum = true q.t0, q.pom = w.t, 0 local n = fa + 2 q.np = n Be.stozek(w.dx, w.dy, 0, 180, 18.6, 1 + n * .85, sila(w, 30, 37), w, function() G.dzwiek("wybuch", 1, .7) G.wstrzas(8) for i = 0, 15 do local a = i * pi / 8 sypnij(w.dx + cos(a) * 14.6, w.dy + sin(a) * 14.6, 1.8, 7, ISK, 9) end end, { od = 11.4, kolor = cLA, ef = "ogien" }) G.dzwiek("g_p5wieko", .9, .8) end
+		if not w.bum then if not dojdz(w, w.dx, w.dy, 14, dt) and w.t < 1.4 then return end w.bum = true q.t0, q.pom = w.t, 0 local n = fa + 2 q.np = n Be.stozek(w.dx, w.dy, 0, 180, 32, 1 + n * .85, sila(w, 30, 37), w, function() G.dzwiek("wybuch", 1, .7) G.wstrzas(8) for i = 0, 15 do local a = i * pi / 8 sypnij(w.dx + cos(a) * 14.6, w.dy + sin(a) * 14.6, 1.8, 7, ISK, 9) end end, { od = 11.4, kolor = cLA, ef = "ogien" }) G.dzwiek("g_p5wieko", .9, .8) end
 		w.kx, w.ky = 0, 0 local u = w.t - q.t0 obrot(w, G.cel(w, dx, dy), 200 * dt)
 		if q.pom < q.np and u > .7 + q.pom * .85 then
 			q.pom += 1 q.pt = w.t G.dzwiek("g_miech", 1.1, .8 + q.pom * .08) G.dzwiek("ogien", .8, .8) G.wstrzas(3) Be.ciag(w.x, w.y, 22, -(8.5 + fa), .5, w) G.krag(w.x, w.y, 5, .3, cZR) G.krag(w.x, w.y, 9, .45, cZR)

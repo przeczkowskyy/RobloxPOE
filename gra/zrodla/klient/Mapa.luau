@@ -19,7 +19,7 @@ function Ma.start(h) H = h X = h.X PAN = h.PAN end
 Ma.KRAJ = {
 	zaulek = { n = "ALLEY" }, trening = { n = "TRAINING" },
 	kanal1 = { n = "THE SEWERS", znak = "kanaly", mini = "kanal3" },
-	zlom1 = { n = "THE JUNKYARD", znak = "zlom" },
+	zlom1 = { n = "THE JUNKYARD", znak = "zlom", mini = "zlom3" },
 	muzeum1 = { n = "THE MUSEUM", znak = "muzeum", mini = "muzeum3" },
 	oboz = { n = "CAMP" }, karawan = { n = "CARAVAN" },
 }
@@ -46,11 +46,12 @@ local function zamek(n) return Ma.zamek[n] and Ma.zamek[n]() or nil end
 -- czy boss krainy jest pokonany (Samouczek.luau podaje Ma.stan = Ka.st)
 local function zrobiona(n) local k, s = Ma.KRAJ[n], Ma.stan and Ma.stan() return k.mini ~= nil and s ~= nil and s.mini[k.mini] == true end
 -- ---------- poziomy krainy ----------
--- pod wyspą krainy, która ma trzy poziomy, są trzy guziki; wyb = który gracz wybrał, bez wyboru najgłębszy otwarty
+-- kliknięta kraina pokazuje okienko z trzema poziomami (Ma.wyb = która); WYB = który poziom gracz wybrał ostatnio, bez wyboru najgłębszy otwarty
 local WYB = {}
 local function zamekP(n) return Ma.zamekP and Ma.zamekP(n) or nil end
 local function pokonany(n) local s = Ma.stan and Ma.stan() return s ~= nil and s.mini[n] == true end
-local function poziomy(k) local l = Sf.poziomy(k) return #l > 1 and l or nil end
+local MIASTO = { kanal1 = { "kanal1", "kanal2", "kanal3" }, zlom1 = { "zlom1", "zlom2", "zlom3" }, muzeum1 = { "muzeum1", "muzeum2", "muzeum3" } }
+local function poziomy(k) local l = MIASTO[k] or Sf.poziomy(k) return #l > 1 and l or nil end
 local function poziom(k)
 	local l = poziomy(k)
 	if not l then return nil end
@@ -68,6 +69,10 @@ local function moja() return Sf.strefa(O.gdzie) end -- strefa, w której jest ko
 local function obca(n) return Ma.KRAJ[n].akt ~= moja() and n ~= Sf.L[Ma.KRAJ[n].akt].baza end
 -- cała strefa zamknięta: powód jest ten sam, co przy jej bazie
 local function zamekStrefy(i) return i ~= moja() and zamek(Sf.L[i].baza) or nil end
+Ma.zlec = nil -- zlec(mapa) = nazwy robót, które gracz ma tam do zrobienia (Zlecenia.luau)
+local function roboty(l) local w = {} if Ma.zlec then for _, m in l do for _, t in Ma.zlec(m) do table.insert(w, t) end end end return w end
+-- złota plakietka z wykrzyknikiem: tu czeka robota
+local function plakietka(x, y, ile) O.owal(x - 13, y - 13, 27, 27, 7, PAP) O.owal(x - 12, y - 12, 25, 25, 7, INK) O.owal(x - 10, y - 10, 21, 21, 5, c(PAL.zlotoc)) O.napisSr(ile > 1 and tostring(ile) or "!", x + 1, y, PAP, 2) end
 Ma.koty = {} -- inni gracze z serwera: { n = imię, m = plansza, kol } (podaje Razem.luau)
 local JAZDA = .8 -- ile sekund znacznik idzie jednym odcinkiem szlaku
 
@@ -220,17 +225,7 @@ function Ma.rozloz(p)
 		local dl = max(O.dlN(k.n or "?", tel and 2 or 3) + (k.gl and (tel and 44 or 50) or 26), 116)
 		q.lw, q.lx = dl, math.clamp(q.sx, AX + 5 + dl // 2, p.w - AX - 5 - (dl + 1) // 2)
 		p.kr[n] = q
-		local po = poziomy(n)
-		if po and not zamek(n) and not obca(n) then
-			-- trzy guziki poziomów, a za nimi przycisk podróży
-			q.bw = tel and 84 or 100
-			local sz = 3 * (bh + 3) + q.bw
-			q.px = math.clamp(q.sx - sz // 2, AX + 4, p.w - AX - 4 - sz)
-			for i = 1, 3 do table.insert(p.st, { typ = "poz", id = n, i = i, x = q.px + (i - 1) * (bh + 3), y = q.by, w = bh, h = bh }) end
-			q.bx = q.px + 3 * (bh + 3)
-			table.insert(p.st, { typ = "jedz", id = n, x = q.bx, y = q.by, w = q.bw, h = bh })
-			table.insert(p.st, { typ = "kraj", id = n, x = q.x + 6, y = q.y + 6, w = s.w - 12, h = q.by - q.y - 7 })
-		elseif n ~= tu() then
+		if n ~= tu() or poziomy(n) then
 			-- przycisk leży pod nazwą, a klikać można też w samą wyspę
 			local bw = tel and 108 or 124
 			q.bw, q.bx = bw, q.sx - bw // 2
@@ -242,6 +237,21 @@ function Ma.rozloz(p)
 		local k, b = Ma.KRAJ[n], p.kr[n]
 		if k.z then local a = p.kr[k.z] p.dr[n] = szlak(a.sx, a.sy + 14 * SK, b.sx, b.sy + 14 * SK)
 		else p.dr[n] = szlak(-AX - 26, b.sy + 60 * SK, b.sx, b.sy + 14 * SK) end -- do bazy szlak wchodzi spoza obrazu, z poprzedniej strefy
+	end
+	-- wybrana kraina: na środku okienko z trzema poziomami. Zasłania wyspy, więc klikać można tylko w nie, w zakładki albo obok (zamyka)
+	p.po = nil
+	local po = Ma.wyb and p.kr[Ma.wyb] and poziomy(Ma.wyb)
+	if po then
+		local w = min(p.aw - 16, 792)
+		local kw, kh = (w - 24 - 2 * 8) // 3, tel and 176 or 208
+		local h = kh + 52
+		local x, y = (p.w - w) // 2, max(y0 + 2, (y0 + y1 - h) // 2)
+		p.po = { n = Ma.wyb, l = po, x = x, y = y, w = w, h = h }
+		for j = #p.st, 1, -1 do if p.st[j].typ == "jedz" or p.st[j].typ == "kraj" then table.remove(p.st, j) end end
+		table.insert(p.st, { typ = "pozx", x = x + w - 31, y = y + 8, w = 23, h = 23 })
+		for j = 1, 3 do table.insert(p.st, { typ = "poz", id = Ma.wyb, i = j, x = x + 12 + (j - 1) * (kw + 8), y = y + 40, w = kw, h = kh }) end
+		table.insert(p.st, { typ = "okn", x = x, y = y, w = w, h = h })
+		table.insert(p.st, { typ = "pozx", x = AX, y = y0, w = p.aw, h = p.h - y0 - 6, tlo = true })
 	end
 	-- świetliki i gwiazdy krążą tylko tam, gdzie nie ma wysp ani napisów
 	p.sw = {}
@@ -260,26 +270,36 @@ function Ma.klucz()
 	if kolejka and gotowa ~= moja() then gotowa = moja() for _, n in KOL[gotowa] do table.insert(kolejka, function() rozmiar() obrazek(n) end) end end
 	-- przy każdym otwarciu mapa pokazuje strefę, w której jest kotek
 	local p = PAN and PAN.mapa
-	if p and p.a <= 0 and not p.otw then Ma.akt = moja() end
-	return `{tu()} {Ma.akt}`
+	if p and p.a <= 0 and not p.otw then Ma.akt, Ma.wyb = moja(), nil end
+	return `{tu()} {Ma.akt} {Ma.wyb}`
 end
 function Ma.kluczR()
 	local t = { Ma.wersja or 0 }
 	for i in Sf.L do table.insert(t, zamekStrefy(i) and 1 or 0) end
 	for _, n in KOL[Ma.akt] do
-		table.insert(t, (zamek(n) and 1 or 0) + (zrobiona(n) and 2 or 0))
+		table.insert(t, (zamek(n) and 1 or 0) + (zrobiona(n) and 2 or 0) + 4 * #roboty(MIASTO[n] or Sf.poziomy(n)))
 		local i, l = poziom(n)
 		if i then table.insert(t, i) for _, q in l do table.insert(t, (zamekP(q) and 1 or 0) + (pokonany(q) and 2 or 0)) end end
 	end
 	return table.concat(t)
 end
-local function jedz(n)
+-- lv = poziom wybrany w okienku; bez niego kraina z poziomami najpierw pokazuje okienko
+local function jedz(n, lv)
 	local p = PAN.mapa
-	if p.jazda or n == tu() and (not poziomy(n) or cel(n) == O.gdzie) then return end
+	if p.jazda or n == tu() and not poziomy(n) then return end
 	local z = zamek(n)
 	if z then H.nie(z, p) return end
 	-- z miasta nie wchodzi się prosto do leśnej krainy: miga przycisk bazy
 	if obca(n) then p.mig = 1.6 H.nie(`TRAVEL TO THE {Ma.KRAJ[Sf.L[Ma.KRAJ[n].akt].baza].n} FIRST`, p) return end
+	if poziomy(n) and not lv then Ma.wyb = n X.dzwiek("kartka", .8) H.ulozone() return end
+	if lv then
+		local m = poziomy(n)[lv]
+		if m == O.gdzie then return end
+		local zp = zamekP(m)
+		if zp then H.nie(zp, p) return end
+		WYB[n], Ma.wyb = lv, nil
+		H.ulozone()
+	end
 	X.dzwiek("wezel")
 	-- droga znacznika: do bazy z innej strefy wchodzi się z brzegu obrazu, a w swojej idzie się szlakiem przez kolejne wyspy
 	local od, do_, a, b = {}, {}, tu(), n
@@ -287,7 +307,7 @@ local function jedz(n)
 	elseif Ma.KRAJ[n].akt ~= moja() then do_ = { n }
 	else
 		local przod = {}
-		while a do przod[a] = #od + 1 table.insert(od, a) a = Ma.KRAJ[a].z end
+		while a and Ma.KRAJ[a] do przod[a] = #od + 1 table.insert(od, a) a = Ma.KRAJ[a].z end
 		while b and not przod[b] do table.insert(do_, 1, b) b = Ma.KRAJ[b].z end
 		while #od > 0 and od[#od] ~= b do table.remove(od) end table.remove(od)
 	end
@@ -300,15 +320,10 @@ local function jedz(n)
 end
 function Ma.wcisk(s, prawy)
 	if PAN.mapa.jazda then return true end
-	if s.typ == "akt" then if not prawy and Ma.akt ~= s.id then H.odznacz() Ma.akt = s.id X.dzwiek("kartka", .8) H.ulozone() end return true end
-	if s.typ == "poz" then
-		if not prawy then
-			H.odznacz()
-			local z = zamekP(poziomy(s.id)[s.i])
-			if z then H.nie(z, PAN.mapa) else WYB[s.id] = s.i Ma.wersja = (Ma.wersja or 0) + 1 X.dzwiek("wezel") H.ulozone() end
-		end
-		return true
-	end
+	if s.typ == "akt" then if not prawy and Ma.akt ~= s.id then H.odznacz() Ma.akt, Ma.wyb = s.id, nil X.dzwiek("kartka", .8) H.ulozone() end return true end
+	if s.typ == "poz" then if not prawy then H.odznacz() jedz(s.id, s.i) end return true end
+	if s.typ == "pozx" then if not prawy then H.odznacz() Ma.wyb = nil X.dzwiek("kartka", .8) H.ulozone() end return true end
+	if s.typ == "okn" then return true end
 	if s.typ == "jedz" or s.typ == "kraj" then if not prawy then H.odznacz() jedz(s.id) end return true end
 	return false
 end
@@ -394,33 +409,25 @@ function Ma.rys(p)
 		if zam then O.ikonaSk(O.znakS("mp_klod"), q.sx, q.sy - 4, p.tel and 2 or 3) end
 		wstazka(q, k.n or "?", k.gl, p.ly, kn)
 		if zrobiona(n) then medal(q.x + q.w - (p.tel and 16 or 24), q.y + (p.tel and 14 or 24)) end
+		do local ile = zam and 0 or #roboty(MIASTO[n] or Sf.poziomy(n)) if ile > 0 then plakietka(q.x + (p.tel and 14 or 22), q.y + (p.tel and 14 or 24), ile) end end
 		-- kto z innych graczy tam teraz jest
 		local ile = 0
 		for _, e in Ma.koty do if Ma.kraj(e.m) == n and ile < 3 then O.napisSr(e.n:upper():sub(1, 14), q.sx, q.ly - 12 - ile * 17, e.kol, 2) ile += 1 end end
 		-- pod nazwą: jesteś tu, przycisk, powód zamknięcia albo skąd się tam idzie
 		local po = poziomy(n)
-		if po and not zam and not obca(n) then
-			-- guziki poziomów: złoty = boss pokonany, jasny = wybrany, ciemny z kłódką = zamknięty
-			local wy = poziom(n)
-			for j, m in po do
-				local x, zp, w = q.px + (j - 1) * (p.bh + 3), zamekP(m), j == wy
-				local f = R.farba(zp and PAL.mapac or w and PAL.czer or pokonany(m) and PAL.zlotoc or PAL.mapaj)
-				O.owal(x, q.by, p.bh, p.bh, 5, w and PAP or INK) O.owal(x + 1, q.by + 1, p.bh - 2, p.bh - 2, 5, INK) O.owal(x + 3, q.by + 3, p.bh - 6, p.bh - 6, 3, function(_, r) return r < 2 and f[1] or r > p.bh - 11 and f[4] or f[2] end)
-				if zp then O.znak("mp_klod", x + p.bh // 2 - 5, q.by + p.bh // 2 - 7) else O.napisSr(tostring(j), x + p.bh // 2, q.by + p.bh // 2 - 1, PAP, 2) end
-				if m == O.gdzie then O.pkt(x + p.bh // 2 - 4, q.by + p.bh + 2, 8, 3, INK) O.pkt(x + p.bh // 2 - 3, q.by + p.bh + 2, 6, 2, cZOL) end
-			end
-			local jest = cel(n) == O.gdzie
-			local f = R.farba(jest and PAL.szary or PAL.ziel)
-			O.owal(q.bx, q.by, q.bw, p.bh, 5, INK) O.owal(q.bx + 2, q.by + 2, q.bw - 4, p.bh - 4, 3, function(_, r) return r < 2 and f[1] or r > p.bh - 9 and f[4] or f[2] end)
-			O.napisSr(jest and "HERE" or "TRAVEL", q.bx + q.bw // 2, q.by + p.bh // 2 - 1, PAP, 2)
-		elseif n == tu() then tabliczka(q.sx, q.by, "You are here", PAP, c(PAL.zielc), false, 200)
+		if n == tu() and not po then tabliczka(q.sx, q.by, "You are here", PAP, c(PAL.zielc), false, 200)
 		elseif zam then if not zs then tabliczka(q.lx, q.by, zam, cMAPC, cJAS, true, maks) end
 		elseif obca(n) then tabliczka(q.sx, q.by, `Start from the {Ma.KRAJ[s_.baza].n}`, cMAPC, cJAS, false, (n == s_.trening or k.nr == 1) and mtr or maks)
 		else
 			local bw = p.tel and 108 or 124
 			local f = R.farba(PAL.ziel)
 			O.owal(q.sx - bw // 2, q.by, bw, p.bh, 5, INK) O.owal(q.sx - bw // 2 + 2, q.by + 2, bw - 4, p.bh - 4, 3, function(_, r) return r < 2 and f[1] or r > p.bh - 9 and f[4] or f[2] end)
-			O.napisSr("TRAVEL", q.sx, q.by + p.bh // 2 - 1, PAP, 2)
+			O.napisSr(n == tu() and "LEVELS" or "TRAVEL", q.sx, q.by + p.bh // 2 - 1, PAP, 2)
+			-- trzy kropki: złota = boss pokonany, jasna = otwarty, ciemna = zamknięty
+			for j, m in po or {} do
+				local y = q.by + p.bh // 2 - 16 + (j - 1) * 11
+				O.owal(q.sx + bw // 2 + 3, y, 11, 11, 3, INK) O.owal(q.sx + bw // 2 + 5, y + 2, 7, 7, 3, pokonany(m) and cZOL or zamekP(m) and cMAP or PAP)
+			end
 		end
 	end
 	-- zakładki stref: numer, nazwa i łapki za pokonanych bossów
@@ -456,8 +463,79 @@ function Ma.rys(p)
 		O.napisSr(t, x + 62, y + (p.tel and 18 or 23), PAP, kn, true) O.napisSr(zs, x + 62, y + (p.tel and 39 or 50), cZOL, 2, true) if gd then O.tekst(gd, x + 63, y + h - 21, cJAS) end
 	end
 end
+-- napis łamany na najwyżej dwa wiersze: duży (napisSr) albo drobny (tekst)
+local function dwa(t, x, y, maks, kol, duzy, maly)
+	t = J.t(t)
+	local function szer(q) return duzy and O.dlN(q, 2) or O.szer(q) end
+	local l = { t }
+	if szer(t) > maks then
+		local sr, lep = #t / 2, nil
+		for i = 1, #t do if t:sub(i, i) == " " and (not lep or abs(i - sr) <= abs(lep - sr)) then lep = i end end
+		if lep then l = { J.got(t:sub(1, lep - 1)), J.got(t:sub(lep + 1)) } end
+	end
+	local wy = duzy and 20 or 14
+	if duzy then y += (#l - 1) * wy // 2 end -- nazwa rośnie w dół, bo nad nią jest numer
+	-- ciemna tabliczka pod napisem, żeby był czytelny na obrazku
+	local sz = 0 for _, e in l do sz = max(sz, min(szer(e), maks)) end
+	local hh = #l * wy + (duzy and 8 or 7)
+	local y1 = y - (#l - 1) * wy // 2 - (wy + (duzy and 8 or 7)) // 2 + (duzy and 0 or 1)
+	O.owal(x - sz // 2 - 8, y1, sz + 16, hh, 5, INK)
+	for i, e in l do
+		local Y = y + (i - 1) * wy - (#l - 1) * wy // 2
+		if duzy then O.napisSr(e, x, Y, kol, szer(e) > maks and 1 or 2) else O.tekst(e, x, Y - 6, kol, 1) end
+	end
+	return (#l - 1) * wy
+end
+-- obrazki kart otwartej krainy; przy następnej krainie stare znikają z pamięci
+local KARTY, kluczK = {}, nil
+local function tloKarty(q, m, w, h, zam)
+	local kl = `{q.n}{w}x{h}`
+	if kluczK ~= kl then kluczK = kl table.clear(KARTY) end
+	local k = zam and m .. "z" or m
+	if KARTY[k] == nil then local s = O.karta(m, w, h) KARTY[k] = s and zam and O.przygas(s) or s or false end
+	return KARTY[k]
+end
+-- okienko z trzema poziomami wybranej krainy
+local function okPoziomow(p, px, py)
+	local q = p.po
+	local x0, y0 = px + q.x, py + q.y
+	O.owal(x0, y0, q.w, q.h, 7, PAP) O.owal(x0 + 1, y0 + 1, q.w - 2, q.h - 2, 7, INK) O.owal(x0 + 4, y0 + 4, q.w - 8, q.h - 8, 5, cMAPC)
+	O.napisSr(Ma.KRAJ[q.n].n or "?", x0 + 16, y0 + 21, cZOL, p.tel and 2 or 3, true)
+	for _, s in p.st do
+		if s.typ == "pozx" and not s.tlo then
+			O.owal(px + s.x, py + s.y, s.w, s.h, 5, INK) O.owal(px + s.x + 2, py + s.y + 2, s.w - 4, s.h - 4, 3, c(PAL.czer)) O.napisSr("X", px + s.x + s.w // 2, py + s.y + s.h // 2 - 1, PAP, 2)
+		elseif s.typ == "poz" then
+			local m = q.l[s.i]
+			local zp, jest, po = zamekP(m), m == O.gdzie, pokonany(m)
+			local nazwa, boss = Ma.nazwaP(m)
+			local x, y, sx = px + s.x, py + s.y, px + s.x + s.w // 2
+			O.owal(x, y, s.w, s.h, 5, INK) O.owal(x + 2, y + 2, s.w - 4, s.h - 4, 3, zp and cMAP or c(PAL.mapaj))
+			local tl = tloKarty(q, m, s.w - 4, s.h - 4, zp ~= nil)
+			if tl then O.plat(tl, x + 2 + (s.w - 4 - tl.w) // 2, y + 2 + (s.h - 4 - tl.h) // 2) end
+			-- numer na krążku, medal za pokonanego bossa
+			O.owal(sx - 17, y + 10, 34, 34, 7, INK) O.owal(sx - 15, y + 12, 30, 30, 7, zp and cMAPC or po and c(PAL.zlotoc) or c(PAL.guzik))
+			if zp then O.znak("mp_klod", sx - 5, y + 20) else O.napisSr(tostring(s.i), sx, y + 26, PAP, 3) end
+			if po and not zp then medal(x + s.w - 24, y + 24) end
+			local nizej = dwa(nazwa, sx, y + 62, s.w - 22, zp and c(PAL.szaryj) or PAP, true)
+			if zp then dwa(zp, sx, y + s.h - 26, s.w - 24, c(PAL.krem))
+			else
+				if boss then dwa(`Boss: {boss}`, sx, y + 62 + 33 + nizej, s.w - 24, c(PAL.krem)) end
+				-- robota od kota z obozu: plakietka przy numerze i jej nazwa
+				local ro = roboty({ m })
+				if #ro > 0 then plakietka(x + 20, y + 24, #ro) if s.h > 190 then dwa(ro[1], sx, y + 127, s.w - 20, cZOL, true) end end
+				local t, k = require(script.Parent.Odnowa).napis(m)
+				if t and #ro == 0 and s.h > 190 then O.napisSr(t, sx, y + 131, k, 2) end
+				local bw, bh = min(132, s.w - 20), 32
+				local bx, by = sx - bw // 2, y + s.h - bh - 9
+				local f = R.farba(jest and PAL.szary or PAL.ziel)
+				O.owal(bx, by, bw, bh, 5, INK) O.owal(bx + 2, by + 2, bw - 4, bh - 4, 3, function(_, r) return r < 2 and f[1] or r > bh - 9 and f[4] or f[2] end)
+				O.napisSr(jest and "HERE" or "TRAVEL", sx, by + bh // 2 - 1, PAP, 2)
+			end
+		end
+	end
+end
 -- znacznik z głową kotka podskakuje nad miejscem, w którym kotek jest, a po wyborze idzie szlakiem; nad tłem migają świetliki
-function Ma.zywe(p, px, py, czas, dt)
+local function zywe(p, px, py, czas, dt)
 	local i = Ma.akt
 	local las = Ma.TLO[i] == "las"
 	local bn = p.ban
@@ -509,24 +587,21 @@ function Ma.zywe(p, px, py, czas, dt)
 		x, y = max(e[1], AX + 24), e[2] - 14
 		skok = abs(sin(p.jazda * 16)) * 9
 		local h = floor(p.jazda * 16 / pi) if p.hop ~= h then p.hop = h X.dzwiek("krok", 2, 1, .05) end
-		if p.jazda > p.ileJ + .12 then local n = p.cel p.jazda, p.cel, p.trasa = nil, nil, nil X.podroz(cel(n)) end
+		if p.jazda > p.ileJ + .12 then local n = p.cel p.jazda, p.cel, p.trasa = nil, nil, nil local m = cel(n) if poziomy(n) and Ma.ruszam then Ma.ruszam(m) end if not (Ma.komiks and Ma.komiks(m)) then X.podroz(m) end end
 	else x, y = a.sx, a.sy - 8 end
 	x, y = floor(px + x), floor(py + y - skok)
 	O.owal(x - 21, y - 50, 42, 42, 7, PAP) O.owal(x - 20, y - 49, 40, 40, 7, INK) O.owal(x - 17, y - 46, 34, 34, 7, c(PAL.guzik))
 	for q = 0, 9 do O.pkt(x - 9 + q, y - 12 + q, 19 - 2 * q, 1, INK) end
 	O.ikonaSr(H.glowa(.72), x, y - 30)
 end
+function Ma.zywe(p, px, py, czas, dt) zywe(p, px, py, czas, dt) if p.po and not p.jazda then okPoziomow(p, px, py) end end
 function Ma.karta(s, p)
 	if p.jazda then return end
 	if s.typ == "akt" then if s.id ~= Ma.akt then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, cZOL) end
 	elseif s.typ == "poz" then
-		O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, cZOL)
-		-- nazwa poziomu pod kursorem
-		local n = poziomy(s.id)[s.i]
-		local t = zamekP(n) or Ma.nazwaP and Ma.nazwaP(n) or ""
-		local w = O.szer(J.t(t)) + 18
-		local x, y = math.clamp(p.x + s.x + s.w // 2 - w // 2, p.x + AX, p.x + p.w - AX - w), p.y + s.y - 27
-		O.owal(x, y, w, 23, 5, INK) O.owal(x + 2, y + 2, w - 4, 19, 3, cMAPC) O.tekst(t, x + 9, y + 6, PAP, 1)
+		local m = poziomy(s.id)[s.i]
+		if not zamekP(m) and m ~= O.gdzie then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, cZOL) end
+	elseif s.typ == "pozx" and not s.tlo then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, PAP)
 	elseif s.typ == "jedz" or s.typ == "kraj" then
 		local q = p.kr[s.id]
 		O.zPamieci("mapob", `{s.id}{SK}`, q.w + 4, q.ly - q.y, p.x + q.x - 2, p.y + q.y - 2, function() O.plat(obrazek(s.id).ob, 0, 0) end)

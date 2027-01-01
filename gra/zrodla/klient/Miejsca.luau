@@ -6,6 +6,7 @@ local PAL = require(script.Parent.Paleta)
 local R, O, K = require(script.Parent.Rysik), require(script.Parent.Obraz), require(script.Parent.Kotek)
 local J = O.J -- tłumaczenie napisów
 local Rz, Ms, Tl = require(script.Parent.Rzeczy), require(script.Parent.Miasto), require(script.Parent.Tlo)
+local Pj = require(script.Parent.Przejazd) -- ekran podróży między poziomami
 local Pa, Lu, Ta, Qu = require(script.Parent.Panele), require(script.Parent.Lupy), require(script.Parent.Targ), require(script.Parent.Questy)
 local Po, Sf, Ob = require(script.Parent.Postac), require(script.Parent.Strefy), require(script.Parent.Oboz)
 local Kw = Sf.pustynia and require(script.Parent.Karawan) or nil -- baza na pustyni: ma te same pola co Oboz
@@ -110,7 +111,7 @@ local function karton(e) if not KAR[e] then KAR[e] = Ms.karton(e / 6) end return
 local kolejka = nil -- ta sama lista, z której główna pętla liczy obrazki w wolnych chwilach
 function Mi.zadania(l)
 	kolejka = l
-	for i = 1, KL do for _, o in OB.zaulek do if o.kot and not o.biega then table.insert(l, function() nastepna(o) end) end end end
+	for i = 1, KL do for _, o in OB.zaulek do if o.kot and not o.biega and not o.ukr then table.insert(l, function() nastepna(o) end) end end end
 	for f = 0, 7 do table.insert(l, function() ogien(f) end) end
 	Tl.zadania(l)
 	for e = 0, 6 do table.insert(l, function() karton(e) end) end
@@ -132,9 +133,13 @@ function Mi.start(x)
 end
 -- obóz i karawana liczą swoje koty i krajobrazy dopiero przy pierwszym wejściu: kto gra w mieście, nie czeka na nie
 local function zbierzBaze(n)
-	for i = 1, KL do for _, o in OB[n] do if o.kot and not o.biega then table.insert(kolejka, function() nastepna(o) end) end end end
+	for i = 1, KL do for _, o in OB[n] do if o.kot and not o.biega and not o.ukr then table.insert(kolejka, function() nastepna(o) end) end end end
 	BAZY[n].zadania(kolejka) Tl.zadaniaLasu(kolejka, n)
 	for e = 0, 6 do table.insert(kolejka, function() karton(e) end) end
+end
+local function zajmij(o)
+	local i, j = floor((o.x + 85) * 2), floor((o.y + 85) * 2)
+	for a = -1, 1 do for b = -1, 1 do if abs(a) + abs(b) < 2 then local k = (j + b) * 340 + i + a if buffer.readu8(O.kolizje, k) == 0 then buffer.writeu8(O.kolizje, k, 1) end end end end
 end
 -- wołane po każdym wejściu na planszę
 function Mi.wszedl()
@@ -147,12 +152,11 @@ function Mi.wszedl()
 	zajete[O.gdzie] = true
 	if BAZY[O.gdzie] and kolejka then zbierzBaze(O.gdzie) end
 	for _, o in OB[O.gdzie] do
-		if o.kot and not o.biega or o.drogowskaz or o.blok then
-			local i, j = floor((o.x + 85) * 2), floor((o.y + 85) * 2)
-			for a = -1, 1 do for b = -1, 1 do if abs(a) + abs(b) < 2 then local k = (j + b) * 340 + i + a if buffer.readu8(O.kolizje, k) == 0 then buffer.writeu8(O.kolizje, k, 1) end end end end
-		end
+		if (o.kot and not o.biega or o.drogowskaz or o.blok) and not o.zl then zajmij(o) end
 	end
 end
+-- kot, który właśnie dołączył do bazy (Zlecenia.luau): zajmuje swoje miejsce i liczy klatki w wolnych chwilach
+function Mi.postaw(o) zajmij(o) if kolejka then for i = 1, KL do table.insert(kolejka, function() nastepna(o) end) end end end
 local KRAW, PRZYST = { 17, 19.4 }, 17 -- skąd kotek skacze do taksówki i gdzie ona staje
 local function taxi(n)
 	sc = { rodz = "taxi", t = 0, n = n, x0 = kot.x, y0 = kot.y }
@@ -272,12 +276,13 @@ end
 -- kliknięcie skraca scenkę
 function Mi.pomin()
 	if prz and prz.faza == "jedzie" and prz.t > .3 then prz.t = 99 return end
+	if prz and prz.ek and prz.faza == "ciemno" and prz.ek.t > .3 then prz.ek.dl = 0 return end
 	if not sc or sc.t < .3 then return end
 	kot.scena.ukr = true
 	local r = sc.rodz
 	if Kw then Kw.otw = r == "woz" and 0 or Kw.otw end
 	if sc.gl then sc.gl(0, true) end
-	prz = prz or { t = 0, n = sc.n, faza = "zamyka", wpada = r ~= "drabina" and r ~= "szlak" and r ~= "wspina", tu = sc.tu, gora = sc.gora, przed = sc.przed, ulica = r == "taxi" or r == "kurs", szlak = r == "szlak" or r == "woz", woz = r == "woz", wbiega = r == "szlak" or r == "woz" and Sf.strefa(sc.n) == 3 }
+	prz = prz or { t = 0, n = sc.n, faza = "zamyka", wpada = r ~= "drabina" and r ~= "szlak" and r ~= "wspina", tu = sc.tu, gora = sc.gora, przed = sc.przed, wspina = r == "wspina" or r == "drabina", ulica = r == "taxi" or r == "kurs", szlak = r == "szlak" or r == "woz", woz = r == "woz", wbiega = r == "szlak" or r == "woz" and Sf.strefa(sc.n) == 3 }
 	sc = nil
 end
 local function skok(x0, y0, x1, y1, e, h) kot.x, kot.y, kot.zz = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, sin(e * pi) * h end
@@ -355,7 +360,7 @@ local function scenka(dt)
 		if e < 1 then return end
 		kot.cel, q.v = G.kat(0, 1), .55
 		kot.zz = min(6.6, (t - sc.dl) * 7) szczebel()
-		if kot.zz > 3.4 and not prz then prz = { t = 0, n = sc.n, faza = "zamyka", tu = sc.tu, gora = sc.gora, przed = sc.przed } end
+		if kot.zz > 3.4 and not prz then prz = { t = 0, n = sc.n, faza = "zamyka", tu = sc.tu, gora = sc.gora, przed = sc.przed, wspina = true } end
 		return
 	end
 	if sc.rodz == "drabina" then
@@ -367,7 +372,7 @@ local function scenka(dt)
 		end
 		kot.x, kot.y, kot.cel, q.v = DRAB[1], DRAB[2], G.kat(0, 1), .55
 		kot.zz = min(6.6, (t - sc.dl) * 6) szczebel()
-		if kot.zz > 4 and not prz then prz = { t = 0, n = sc.n, faza = "zamyka" } end
+		if kot.zz > 4 and not prz then prz = { t = 0, n = sc.n, faza = "zamyka", wspina = true } end
 		return
 	end
 	if sc.rodz == "szlak" then
@@ -463,8 +468,10 @@ local function dojscie(o) if o.st then return o.st[1], o.st[2] end return o.x, o
 local function otworz(o)
 	mowa = nil
 	if o.sklep then Ta.kto = o.sklep if Pa.otworz("targ") then o.uzyty = true end
-	elseif o.okno then Pa.otworz(o.okno) end
+	elseif o.klik then local t = o.klik(o) if t then mowa = { o = o, t = 0, txt = t } o.nr = (o.nr or 0) + 1 end
+	elseif o.okno then if o.okno == "quest" then Qu.naTablice() end Pa.otworz(o.okno) end
 end
+function Qu.przy() for _, o in OB[O.gdzie] or {} do if o.okno == "quest" and odl(o.x, o.y) < 9 then return true end end return false end
 local function uzyj(o)
 	kot.cel = G.kat(o.x - kot.x, o.y - kot.y)
 	if o.gdy then o.gdy(o)
@@ -472,6 +479,7 @@ local function uzyj(o)
 	elseif o.mowi then
 		o.nr = (o.nr or 0) % (type(o.mowi) == "table" and #o.mowi or 99) + 1
 		mowa = { o = o, t = 0, txt = type(o.mowi) == "table" and o.mowi[o.nr] or o.mowi(), buy = o.sklep and "BUY" or o.okno and "QUESTS" or nil }
+		if o.guz then mowa.buy = o.guz() end
 		G.dzwiek("klik", .8, 1.1)
 	elseif o.okno then otworz(o) end
 end
@@ -488,7 +496,7 @@ local function pod(x, y, zap)
 	if not OB[O.gdzie] then return nil end
 	local naj, w = nil, -1e9
 	for _, o in OB[O.gdzie] do
-		if o.ukr or o.nie or o.rup or o.krata or o.pras or o.zuz then continue end
+		if o.ukr or o.nie or o.ozd or o.rup or o.krata or o.pras or o.zuz and o.sk ~= "oltarz" then continue end
 		local t = false
 		if o.szyld then
 			-- deska szyldu: punkt ekranu zamieniony na miejsce na desce
@@ -560,6 +568,11 @@ function Mi.krok(dt, czas)
 	napis += dt zator = max(0, zator - dt)
 	if prz then
 		prz.t += dt
+		if prz.ek then prz.ek.t += dt end
+		if prz.faza == "ciemno" then
+			kot.niet = max(kot.niet, .5) -- na starej planszy świat dalej żyje, a gracz go nie widzi
+			if prz.ulica or prz.szlak then prz.z = (prz.z or 0) + dt end -- taksówka jedzie, dopóki kraina się wczytuje
+		end
 		if prz.faza == "zamyka" and prz.t >= ZAM then prz.faza = "ciemno" prz.t = 0
 		elseif prz.faza == "ciemno" and prz.gotowe and prz.taxi then
 			-- daleko od ulicy albo od ścieżki: w ciemności kotek staje przy bramie i dopiero wtedy zaczyna się podróż
@@ -585,6 +598,7 @@ function Mi.krok(dt, czas)
 				zator = 4 G.dzwiek("nie")
 			end
 		elseif prz.faza == "ciemno" and prz.gotowe and not Mi.mozna(prz.n) then -- mapa jeszcze się układa
+		elseif prz.faza == "ciemno" and prz.gotowe and prz.ek and (prz.ek.t < prz.ek.dl or prz.ek.czeka) then -- ekran podróży: tyle, żeby dało się go obejrzeć; kliknięcie skraca
 		elseif prz.faza == "ciemno" and prz.gotowe then
 			-- pełna czerń jest już na ekranie, więc wczytywanie planszy nie będzie widoczne
 			for _, a in auta do if a.gl then a.gl(0, true) end end
@@ -670,9 +684,10 @@ function Mi.krok(dt, czas)
 		end
 	end
 	-- odejście zamyka okno
+	if not Pa.otwarte("quest") then Qu.zdal = true end
 	for _, o in l do
 		local n = o.sklep and Ta.kto == o.sklep and "targ" or o.okno
-		if n and Pa.otwarte(n) and odl(o.x, o.y) > 8.5 then Pa.zamknij(n) end
+		if n and Pa.otwarte(n) and odl(o.x, o.y) > 8.5 and not (n == "quest" and Qu.zdal) then Pa.zamknij(n) end
 	end
 end
 
@@ -791,7 +806,7 @@ function Mi.napisy(ekran, czas, mx, my, zaj, gora)
 		if (o.okno == "quest" or o.stan) and not okno and not (mowa and mowa.o == o) then
 			-- wykrzyknik: jest co wziąć; znak zapytania: złoty czeka z nagrodą, szary przypomina o zadaniu w toku
 			local st = (o.stan or Qu.stan)()
-			if st then O.napisSr(st == "nowe" and "!" or "?", X, Y - floor(o.wz * R.KZ) - 48 - (st == "ma" and 0 or floor(abs(sin(czas * 3.4)) * 7)), st == "ma" and c(PAL.szaryj) or cZOL, 5) end
+			if st and not o.bezZn then O.napisSr(st == "nowe" and "!" or "?", X, Y - floor(o.wz * R.KZ) - 48 - (st == "ma" and 0 or floor(abs(sin(czas * 3.4)) * 7)), st == "ma" and c(PAL.szaryj) or cZOL, 5) end
 		end
 		if o.szyld then
 			local q = o.szyld
@@ -835,6 +850,25 @@ function Mi.napisy(ekran, czas, mx, my, zaj, gora)
 		O.napisSr(t, O.FW // 2, floor(O.FH * (O.FH > 500 and .27 or .63) + (1 - e) * 24), PAP, k)
 	end
 end
+local function kotekW(rot) return K.rysuj(kot.st, rot, Po.wyglad) end
+-- ekran podróży (Przejazd.luau) należy się każdej zmianie planszy poza tymi, które mają własny obraz: komiksem, skokiem na tej samej planszy i dojściem do pojazdu w ciemności
+local function ekran_()
+	if prz.ek == nil then
+		local od, n = O.gdzie, prz.n
+		prz.ek = prz.faza ~= "otwiera" and not prz.tlo and not prz.tu and not (prz.taxi and prz.szlak) and { n = n, od = od, nazwa = NAZWA[n], rada = Pj.rada(), t = 0, dl = 0 } or false
+		local e = prz.ek
+		if e and not (prz.ulica or prz.szlak or prz.taxi) then
+			local nora = Sf.wNorze(n) or Sf.wNorze(od)
+			e.szyb = prz.wpada and "dol" or (prz.gora or prz.wspina) and "gora" or nil
+			e.dl = (nora or n == "trening" or od == "trening") and .9 or e.szyb and 1.8 or prz.portal and 1.8 or 2.4
+			if not e.szyb then e.got = Tl.gotowyBieg(n) end
+			e.czeka = not e.szyb and not e.got
+		elseif e then e.jazda = true e.t = -9 end
+	end
+	return prz.ek
+end
+-- czy ekran podróży zasłania teraz wszystko (wtedy świata pod nim nie trzeba rysować)
+function Mi.pelna() return prz ~= nil and prz.gotowe == true and (prz.faza == "ciemno" or prz.faza == "jedzie") end
 -- kółko przejścia, na samym wierzchu
 function Mi.zaslona()
 	if not prz then return end
@@ -848,15 +882,29 @@ function Mi.zaslona()
 	if prz.tlo and buffer.len(prz.tlo) >= O.FW * O.FH * 4 then O.kolo(x, y, m * u, prz.tlo) return end -- ostatnia strona komiksu
 	if prz.tu then O.kolo(x, y, m * u) return end -- między piętrami sama ciemność
 	if prz.szlak and prz.taxi then O.kolo(x, y, m * u, Tl.zaKolem(O.gdzie)) return end -- kotek dopiero przenosi się pod łuk
+	local e, z = ekran_(), prz.z or 0
+	if e and not e.jazda then
+		-- dopóki krajobraz się liczy, za kołem jest ciemność; gotowy wyłania się z niej, gdy koło się zamknie
+		local b = nil
+		if e.czeka then
+			if not e.got then e.got = Tl.gotowyBieg(e.n) end
+			if e.got and prz.faza ~= "zamyka" then e.czeka, e.kolo, e.t = nil, true, 0 end
+		end
+		if not e.czeka then b = Pj.obraz(e, kotekW) end
+		O.kolo(x, y, m * u, b)
+		return
+	end
+	-- przy taksówce, wozie i ścieżce tablica zjeżdża, gdy ekran jest już cały
+	if e and not prz.taxi and prz.faza ~= "zamyka" and e.t < 0 then e.t = 0 end
+	local function tab(b) return e and e.t >= 0 and not prz.taxi and Pj.napisy(b, e) or b end
 	if prz.woz then
-		O.kolo(x, y, m * u, Tl.las(prz.faza == "jedzie" and min(prz.t, Tl.CZASW) or prz.byl and Tl.CZASW + 1 or 0, prz.n, function(rot) return K.rysuj(kot.st, rot, Po.wyglad) end, NAZWA[prz.n], Kw.jazda))
+		O.kolo(x, y, m * u, tab(Tl.las(prz.faza == "jedzie" and min(prz.t, Tl.CZASW) or prz.byl and Tl.CZASW + 1 or 0, prz.n, kotekW, nil, Kw.jazda, z)))
 		return
 	end
 	if prz.szlak then
-		O.kolo(x, y, m * u, Tl.las(prz.faza == "jedzie" and min(prz.t, Tl.CZASL) or prz.byl and Tl.CZASL + 1 or 0, prz.n, function(rot) return K.rysuj(kot.st, rot, Po.wyglad) end, NAZWA[prz.n]))
+		O.kolo(x, y, m * u, tab(Tl.las(prz.faza == "jedzie" and min(prz.t, Tl.CZASL) or prz.byl and Tl.CZASL + 1 or 0, prz.n, kotekW, nil, nil, z)))
 		return
 	end
-	O.kolo(x, y, m * u, (ul or prz.taxi or not (Tl.jest(O.gdzie) and Tl.jest(prz.n))) and Tl.miasto(not ul and 0 or prz.faza == "jedzie" and min(prz.t, Tl.CZAS) or prz.byl and Tl.CZAS + 1 or 0, ul and prz.n or nil, function(rot) return K.rysuj(kot.st, rot, Po.wyglad) end) or Tl.zaKolem(prz.n))
-	if prz.faza == "ciemno" and prz.t > .4 and not prz.taxi then O.napisSr("ON THE WAY" .. ("."):rep(floor(prz.t * 3) % 4), O.FW // 2, O.FH // 2, PAP, 3) end
+	O.kolo(x, y, m * u, tab(Tl.miasto(not ul and 0 or prz.faza == "jedzie" and min(prz.t, Tl.CZAS) or prz.byl and Tl.CZAS + 1 or 0, ul and prz.n or nil, kotekW, z)))
 end
 return Mi

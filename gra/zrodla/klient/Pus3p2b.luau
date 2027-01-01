@@ -172,7 +172,7 @@ function Bo.start(N)
 	function ZACZNIJ.p3jodl(w, fa) stan(w, "p3jodl") w.ileS = 0 G.dzwiek("g_wdech", 1, 1.2) local m = mozg(w) if not m.byl then m.byl = true napis("YODEL-AY-EE-HOO!", cZL, "...and here it comes back") end end
 	function ATAK.p3jodl(w, dt, dx, dy, d, fa)
 		local l = WOLA[fa] w.kx, w.ky = 0, 0 obrot(w, G.cel(w, dx, dy), 160 * dt)
-		if l[w.ileS + 1] and w.t > l[w.ileS + 1] then w.ileS += 1 wolaj(w, 24) odda(w, 22, RA / VO + .35) end
+		if l[w.ileS + 1] and w.t > l[w.ileS + 1] then w.ileS += 1 wolaj(w, 24) odda(w, 22, RA / VO + .35 + Be.CZEK) end
 		if w.t > l[#l] + .55 then w.ileS = nil stan(w, "p3slucha") end
 	end
 	-- przykłada łapę do ucha i słucha, jak wraca: chwila na cios
@@ -257,7 +257,7 @@ function Bo.start(N)
 	function ATAK.p3kanon(w, dt, dx, dy, d, fa)
 		local m = mozg(w) w.kx, w.ky = 0, 0 obrot(w, G.cel(w, dx, dy), 160 * dt)
 		local l = KANON
-		if l[w.ileS + 1] and w.t > l[w.ileS + 1] then w.ileS += 1 wolaj(w, 22) for _, q in m.gr do table.insert(q, w.t + sqrt((q.x - w.x) ^ 2 + (q.y - w.y) ^ 2) / VO + .12) end end
+		if l[w.ileS + 1] and w.t > l[w.ileS + 1] then w.ileS += 1 wolaj(w, 22) for _, q in m.gr do table.insert(q, w.t + sqrt((q.x - w.x) ^ 2 + (q.y - w.y) ^ 2) / VO + .12 + Be.CZEK) end end
 		for _, q in m.gr do if q[1] and w.t > q[1] then table.remove(q, 1) q.p.gra = q.p.t G.dzwiek("g_wycie", .6, 2.3) G.dzwiek("g_skrzypce", .5, 1.5) Be.fala(q.x, q.y, .8, fa == 3 and 9 or 8, 9, sila(w, 18, 22), w) sypnij(q.x, q.y, .8, 6, { ZL, PAP }, 6) end end
 		if w.t > 7 then w.ileS = nil for _, q in m.gr do sypnij(q.x, q.y, 1, 12, { PAL.p3drew, ZL }, 7) end dalej(w, .6) end
 	end

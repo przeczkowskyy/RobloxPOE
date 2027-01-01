@@ -159,10 +159,6 @@ end
 M.POC = { s5strzT = M.strzala, s5kzupa = M.zupa, s5cegla = M.cegla, s5gruz = M.gruz, s5bakL = M.bak, s5swiat = K.pusto }
 M.ILE = { s5strzT = 2, s5kzupa = 2, s5cegla = 4, s5gruz = 1, s5bakL = 4, s5swiat = 1 }
 for k = 1, 3 do M.POC["s5wir" .. k] = function(f) return M.wir(f, k) end M.ILE["s5wir" .. k] = 8 end
--- Grimalkin i jego pies w scenkach: s5g<poza><kierunek>, s5p<poza><kierunek>
-local Pu = require(script.Parent.Pustynia)
-for _, an in { "stoi", "idzie", "mowi", "smieje", "czaruje", "ciagnie", "patrzy" } do for r = 0, 7 do M.POC[`s5g{an}{r}`] = function(f) return Pu.grimalkin(r * 45, an, f) end M.ILE[`s5g{an}{r}`] = 0 end end
-for _, an in { "stoi", "idzie", "zapiera", "siedzi" } do for r = 0, 7 do M.POC[`s5p{an}{r}`] = function(f) return Pu.pies(r * 45, an, f) end M.ILE[`s5p{an}{r}`] = 0 end end
 for i = 1, 8 do M.POC["s5meb" .. i] = function(f) return M.mebel(i, f) end M.ILE["s5meb" .. i] = 4 end
 for i = 1, 3 do M.POC["s5mebW" .. i] = function(f) return M.mebel(({ 1, 6, 8 })[i], f, 3) end M.ILE["s5mebW" .. i] = 4 end
 local stw = { s5lucz = { "stoi", 4, tempo = 8 } }

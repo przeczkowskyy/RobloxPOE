@@ -232,14 +232,23 @@ local function praca(n, ziarno, wyn, oddech)
 	for _, s in sale do
 		if s.jez then
 			local k = B.jezioro[g:NextInteger(1, max(1, #B.jezioro))]
-			if k then daj(k, s.x, s.y) zajmij(s.x, s.y, 5) end
+			-- na najszerszej wodzie tej polany, byle nie przy grobli
+			local naj, jak = nil, promien(k or "") + .6
+			for q = H, N - H - 1 do
+				if k and woda[q] and pol[q] == s.l then
+					local d = 0
+					for r = 1, 7 do if woda[q + r] and woda[q - r] and woda[q + r * H] and woda[q - r * H] then d = r else break end end
+					if d > jak then naj, jak = q, d end
+				end
+			end
+			if naj then local x, y = naj // H - MG - SX + .5, naj % H - MG - SY + .5 daj(k, x, y) zajmij(x, y, promien(k) + 1) end
 		end
 	end
 	local tron = nil
 	if boss and B.arena.tron then tron = daj("tron", boss.x - 13.5, boss.y + 13.5, 1) zajmij(boss.x - 13.5, boss.y + 13.5, 6) end
 	for l, s in sale do
 		if s.t then
-			for _, k in s.t.krag or {} do for i = 0, k[3] - 1 do local a = (i + (k[3] < 20 and .5 or 0)) * 2 * math.pi / k[3] local x, y = s.x + cos(a) * k[2], s.y + sin(a) * k[2] local q = blok(x, y) if q >= 0 and podl[q] and not woda[q] then daj(k[1], x, y, i + 1) if k[2] < 16 then zajmij(x, y, .5) end end end end
+			for _, k in s.t.krag or {} do for i = 0, k[3] - 1 do local a = (i + (k[3] < 20 and .5 or 0)) * 2 * math.pi / k[3] local x, y = s.x + cos(a) * k[2], s.y + sin(a) * k[2] local q = blok(x, y) if q >= 0 and podl[q] and not woda[q] and (promien(k[1]) == 0 or SZL[q] > promien(k[1]) + 1.8) then daj(k[1], x, y, i + 1) if k[2] < 16 then zajmij(x, y, .5) end end end end
 			for _, k in s.t.tyl or {} do zaPolana(k, s) end
 			if not s.jez then for _, k in s.t.mur or {} do przyScianie(k[1], klocki[l], k[2], 0) end end
 		end

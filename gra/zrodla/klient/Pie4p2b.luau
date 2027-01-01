@@ -265,8 +265,8 @@ function B.start(N, RU)
 		local n = fa == 3 and 5 or 4
 		if q.ile < n and w.t > .3 + q.ile * .82 then
 			local par = q.ile % 2 q.ile += 1 local ka = q.a + (par == 1 and 180 or 0) local c, s = G.kier(ka) local px, py = G.kier(q.a + 90) local dl = q.ile == 1 and 1.05 or .85 local k8 = floor(ka / 45 + .5) % 8
-			for i = -6, 6 do if (i + 20) % 2 == par then local o_ = i * 2.7 local pl = sqrt(max(0, 17.4 ^ 2 - o_ * o_)) if pl > 4 then local x, y = w.dx + px * o_ - c * pl, w.dy + py * o_ - s * pl local op = (i * 7 % 5) * .02
-				Be.pas(x, y, G.kat(c, s), pl * 2, 1.12, dl, sila(w, 24, 30), w, nil, { kolor = par == 0 and cZA or cFI })
+			for i = -7, 7 do if (i + 20) % 2 == par then local o_ = i * 2.7 local pl = sqrt(max(0, 20.5 ^ 2 - o_ * o_)) if pl > 4 then local x, y = w.dx + px * o_ - c * pl, w.dy + py * o_ - s * pl local op = (i * 7 % 5) * .02
+				Be.pas(x - c * 5, y - s * 5, G.kat(c, s), pl * 2 + 10, 1.12, dl, sila(w, 24, 30), w, nil, { kolor = par == 0 and cZA or cFI })
 				Na.obraz(N, w, "i4czkot", x, y, -9, dl + .3, function(p) local e = (p.t - (dl - .26) - op) / .5 if e < 0 then p.z = -9 return k8 * 4 end local r = pl * 2 * min(1, e) p.x, p.y, p.z = x + c * r, y + s * r, 0 return k8 * 4 + floor(p.t * 18) % 4 end) end end end
 			U.zaraz(w, dl - .2, function() G.dzwiek("g_kroki", 1, 1.6 + par * .2) G.dzwiek("g_piskK", .5, 1.5 + par * .2) end) U.zaraz(w, dl, function() G.wstrzas(3) end)
 		end

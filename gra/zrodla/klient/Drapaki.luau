@@ -9,6 +9,7 @@ local floor, max, min, abs, sin, cos, pi = math.floor, math.max, math.min, math.
 local Dr = { wersja = 0 }
 local NAJ = 5 -- najwięcej drapaków na jednej mapie (bez startu)
 local NA = 170 -- jeden drapak na tyle kratek mapy
+local ODSTEP, DROGA = 15, 18 -- najmniejszy odstęp między drapakami w kratkach: w prostej linii i drogą (także od startu)
 local GEST = .8 -- ile sekund kotek zbiera się do skoku; cios to przerywa
 local G, kot = nil, nil -- to samo, co dostaje Portal
 local Ka_ = nil
@@ -22,9 +23,11 @@ local mowil = false
 
 -- ---------- wygląd ----------
 -- słupek owinięty sznurkiem, domek z dziurą, legowisko z uszami i dzwonek; zgaszony jest szary, zapalony ma złoty dzwonek i zielone legowisko
-local function drapak(a, f)
+-- przy bossie jest czerwony, także zgaszony (ciemniejszy)
+local function drapak(a, f, b)
 	local o = R.model(30, 1.25)
 	local l1, l2 = a and PAL.ziel or PAL.szary, a and PAL.zielj or PAL.szaryj
+	if b then l1, l2 = a and PAL.czer or PAL.czerc, a and PAL.czerj or PAL.szaryj end
 	o:m(0, 0, 0, 21, 19, 2.2, PAL.wieko) o:m(0, 0, 2.2, 19, 17, .8, PAL.skrzynia)
 	-- domek
 	o:m(-3.4, 1, 3, 11, 12, 9, l1) o:m(-3.4, 1, 12, 12.4, 13.4, 1.6, l2)
@@ -49,18 +52,20 @@ local function drapak(a, f)
 end
 Dr.model = drapak
 local PAM = {}
-local function obraz(a, f) local k = a and f + 1 or 0 if not PAM[k] then PAM[k] = drapak(a, f) end return PAM[k] end
+local function obraz(a, f, b) local k = (a and f + 1 or 0) + (b and 20 or 0) if not PAM[k] then PAM[k] = drapak(a, f, b) end return PAM[k] end
 
 -- ---------- gdzie stoją ----------
 -- t = { srodek, znak, pok, boss = numer sali bossa } z Kampanii
-local function odl(n, t, S)
-	local d, kol, a = { [S] = 0 }, { S }, 1
+-- odległości w kratkach od kratek z listy; bez = polana, przez którą nie wolno przejść
+local function odl(n, t, skad, bez, nr)
+	local d, kol, a = {}, {}, 1
+	for _, q in skad do d[q] = 0 table.insert(kol, q) end
 	while kol[a] do
 		local p = kol[a] a += 1
 		local e = d[p] + 1
 		for _, r in { 1, -1, 1000, -1000 } do
 			local b = p + r
-			if not d[b] then local z = t.znak(n, b % 1000, b // 1000) if z ~= " " and z ~= "" and z ~= "~" and z ~= "L" then d[b] = e table.insert(kol, b) end end
+			if not d[b] and not (bez and nr[b] == bez) then local z = t.znak(n, b % 1000, b // 1000) if z ~= " " and z ~= "" and z ~= "~" and z ~= "L" then d[b] = e table.insert(kol, b) end end
 		end
 	end
 	return d, kol
@@ -73,52 +78,78 @@ function Dr.buduj(n, l, t)
 	for j = 0, O.mgla[n].wier - 1 do for i = 0, O.mgla[n].kol - 1 do if t.znak(n, i, j) == "S" then S = j * 1000 + i end end end
 	if not S or not st then return end
 	local nr = t.pok.nr
-	local dS, kol = odl(n, t, S)
-	-- z każdej polany jedno najlepsze miejsce: wolne dookoła, z dala od potworów i skarbów
+	local dS, kol = odl(n, t, { S })
+	local sala = t.boss and t.pok.kr[t.boss]
+	-- wolne miejsce: luz -> wystarczy, że sam drapak się zmieści i da się go obejść z jednej strony
+	local function wolneM(q, luz)
+		local i, j = q % 1000, q // 1000
+		for a = -1, 1 do for b = -1, 1 do
+			if nr[q + b * 1000 + a] == t.boss and t.boss then return nil end
+			if (not luz or a == 0 and b == 0) and t.znak(n, i + a, j + b) ~= "." then return nil end
+		end end
+		local x, y = t.srodek(n, i, j)
+		for _, p in { { 0, 0 }, { 1.2, 0 }, { -1.2, 0 }, { 0, 1.2 }, { 0, -1.2 }, { .3, -2 }, { 2.1, -.2 }, { 2.6, -.2 }, { 2.1, -.7 } } do if G.zajete(x + p[1], y + p[2]) then return nil end end
+		for _, o in l do if o.sk and (o.x - x) ^ 2 + (o.y - y) ^ 2 < (luz and 20 or 60) then return nil end end
+		return x, y
+	end
+	local function tlok(x, y) local oc = 0 for _, w in G.wrogowie do if w.bt then oc += max(0, 1 - ((w.x - x) ^ 2 + (w.y - y) ^ 2) / 144) end end return oc end
+	-- na środku ścieżki zawadza
+	local function droga(q) return t.szlak and t.szlak(q % 1000, q // 1000, 1.3) and 6 or 0 end
+	local wyb, dr = {}, {}
+	for _, q in kol do dr[q] = dS[q] end
+	local function bierz(e) table.insert(wyb, e) for _, q in kol do dr[q] = min(dr[q], e.d[q] or 999) end end
+	-- przy bossie stoi zawsze: jak najbliżej wejścia na arenę, po tej stronie, z której przychodzi kotek
+	if sala then
+		local dA = odl(n, t, sala)
+		local przed = odl(n, t, { S }, t.boss, nr)
+		local m, w = nil, 1e9
+		for _, luz in { false, true } do -- ciaśniejsze miejsce bierze tylko wtedy, gdy jest wyraźnie bliżej areny
+			for _, q in kol do
+				if not przed[q] or not dA[q] or dA[q] >= w or dS[q] < 3 then continue end
+				local x, y = wolneM(q, luz)
+				if not x then continue end
+				local oc = dA[q] + 1.5 * tlok(x, y) + droga(q) + (luz and 3 or 0)
+				if oc < w then m, w = { q = q, x = x, y = y, boss = true }, oc end
+			end
+		end
+		if m then m.d = odl(n, t, { m.q }) bierz(m) end
+	end
+	-- z każdej polany jedno najlepsze miejsce: wolne dookoła, z dala od potworów, skarbów i drapaka przy bossie
+	local function daleko(q)
+		if dr[q] < DROGA then return false end
+		for _, e in wyb do if (e.q % 1000 - q % 1000) ^ 2 + (e.q // 1000 - q // 1000) ^ 2 < ODSTEP * ODSTEP then return false end end
+		return true
+	end
 	local naj = {}
 	for _, q in kol do
-		local k, i, j = nr[q], q % 1000, q // 1000
-		if not k or k == t.boss or k == nr[S] or dS[q] < 7 or #t.pok.kr[k] < 20 then continue end -- w małych kątach łatwo go minąć
-		local ok = true
-		for a = -1, 1 do for b = -1, 1 do if t.znak(n, i + a, j + b) ~= "." or nr[q + b * 1000 + a] == t.boss then ok = false end end end
-		if not ok then continue end
-		local x, y = t.srodek(n, i, j)
-		for _, p in { { 0, 0 }, { 1.2, 0 }, { -1.2, 0 }, { 0, 1.2 }, { 0, -1.2 }, { .3, -2 }, { 2.1, -.2 }, { 2.6, -.2 }, { 2.1, -.7 } } do if G.zajete(x + p[1], y + p[2]) then ok = false end end
-		for _, o in l do if o.sk and (o.x - x) ^ 2 + (o.y - y) ^ 2 < 60 then ok = false end end
-		if not ok then continue end
-		local oc = 0
-		for _, w in G.wrogowie do if w.bt then oc += max(0, 1 - ((w.x - x) ^ 2 + (w.y - y) ^ 2) / 144) end end
-		oc += dS[q] * .001 -- przy remisie bliżej wejścia
-		if not naj[k] or oc < naj[k].oc then naj[k] = { q = q, x = x, y = y, oc = oc, k = k } end
+		local k = nr[q]
+		if not k or k == t.boss or k == nr[S] or #t.pok.kr[k] < 20 or not daleko(q) then continue end -- w małych kątach łatwo go minąć
+		local x, y = wolneM(q)
+		if not x then continue end
+		local oc = tlok(x, y) + droga(q) + dS[q] * .001 -- przy remisie bliżej wejścia
+		if not naj[k] or oc < naj[k].oc then naj[k] = { q = q, x = x, y = y, oc = oc } end
 	end
 	local kand = {}
 	for _, e in naj do table.insert(kand, e) end
 	table.sort(kand, function(a, b) return a.q < b.q end)
-	for _, e in kand do e.d = odl(n, t, e.q) end
-	-- pierwszy stoi najbliżej areny, następne tam, gdzie najbardziej skracają drogę na całej mapie
-	local wyb, dr = {}, {}
-	for _, q in kol do dr[q] = dS[q] end
-	local function bierz(e) table.insert(wyb, e) table.remove(kand, table.find(kand, e)) for _, q in kol do dr[q] = min(dr[q], e.d[q] or 999) end end
-	if t.boss then
-		local m, w = nil, 1e9
-		for _, e in kand do for _, q in kol do if nr[q] == t.boss and e.d[q] and e.d[q] < w then m, w = e, e.d[q] end end end
-		if m then bierz(m) end
-	end
+	for _, e in kand do e.d = odl(n, t, { e.q }) end
+	-- następne tam, gdzie najbardziej skracają drogę na całej mapie, ale nigdy obok siebie: lepiej mniej niż dwa na jednym ekranie
 	local ile = math.clamp(floor(#kol / NA + .5), 1, NAJ)
-	while #wyb < ile and #kand > 0 do
+	while #wyb < ile do
 		local m, w = nil, 1e9
 		for _, e in kand do
+			if not daleko(e.q) then continue end
 			local s = 0
 			for _, q in kol do s += min(dr[q], e.d[q] or 999) end
-			if dr[e.q] >= 7 and s < w then m, w = e, s end
+			if s < w then m, w = e, s end
 		end
 		if not m then break end
 		bierz(m)
 	end
 	table.sort(wyb, function(a, b) return dS[a.q] < dS[b.q] end)
 	for i, e in wyb do
-		local o = { id = `{n}drap{i}`, drap = true, nr = i, x = e.x, y = e.y, z = 0, q = e.q, st = { e.x + 2.1, e.y - .2 }, tab = "CHECKPOINT", ik = "mp_drap0", kol = PAL.szary, wz = 4.6, blok = true }
-		o.rys = function(cz) return obraz(o.akt, o.akt and floor(cz * 7) % 8 or 0) end
+		local o = { id = `{n}drap{i}`, drap = true, nr = i, x = e.x, y = e.y, z = 0, q = e.q, st = { e.x + 2.1, e.y - .2 }, przyB = e.boss, tab = e.boss and "BOSS CHECKPOINT" or "CHECKPOINT", ik = "mp_drap0", kol = e.boss and PAL.czerc or PAL.szary, wz = 4.6, blok = true }
+		o.rys = function(cz) return obraz(o.akt, o.akt and floor(cz * 7) % 8 or 0, o.przyB) end
 		o.gdy = function() if o.akt then G.okno() end end
 		table.insert(PUN[n], o) table.insert(l, o)
 	end
@@ -126,14 +157,15 @@ end
 
 -- ---------- zapalanie i odradzanie ----------
 local function zapal(o)
-	o.akt, o.ik, o.kol = true, "mp_drap", PAL.zielc
-	o.tab = `CHECKPOINT {o.nr}`
+	o.akt, o.ik, o.kol = true, o.przyB and "mp_drapb" or "mp_drap", o.przyB and PAL.czerc or PAL.zielc
+	o.tab = o.przyB and "BOSS CHECKPOINT" or `CHECKPOINT {o.nr}`
+	local kj = o.przyB and PAL.czerj or PAL.zielj
 	Dr.wersja += 1 Ka().wersja += 1
 	G.dzwiek("poziom", .45, 1.25) G.dzwiek("osc", 1, 1.2)
-	G.krag(o.x, o.y, 2.8, .45, c(PAL.zielj)) G.krag(o.x, o.y, 1.7, .3, c(PAL.zloto))
-	for _ = 1, 18 do local a = g:NextNumber(0, 6.28) G.kostka(o.x + cos(a), o.y + sin(a), g:NextNumber(.5, 3), ({ PAL.zielj, PAL.zloto, PAL.papier })[g:NextInteger(1, 3)], 5, .24) end
-	if mowil then G.napis("CHECKPOINT!", c(PAL.zielj))
-	else mowil = true Ka().baner("CHECKPOINT!", G.dotyk and "tap the map to come back here" or "press M to come back here", c(PAL.zielj)) end
+	G.krag(o.x, o.y, 2.8, .45, c(kj)) G.krag(o.x, o.y, 1.7, .3, c(PAL.zloto))
+	for _ = 1, 18 do local a = g:NextNumber(0, 6.28) G.kostka(o.x + cos(a), o.y + sin(a), g:NextNumber(.5, 3), ({ kj, PAL.zloto, PAL.papier })[g:NextInteger(1, 3)], 5, .24) end
+	if mowil then G.napis("CHECKPOINT!", c(kj))
+	else mowil = true Ka().baner("CHECKPOINT!", G.dotyk and "tap the map to come back here" or "press M to come back here", c(kj)) end
 end
 -- gdzie kotek wstaje po porażce (nil = na początku krainy)
 function Dr.odrodz() local o = ost[O.gdzie] if o then return { o.st[1], o.st[2] } end return nil end

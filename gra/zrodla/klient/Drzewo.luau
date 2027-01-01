@@ -69,7 +69,7 @@ D.KLASY = {
 		R = { n = "PRECISION", c = PAL.zlotoc, m = { { "krytm", 9 }, { "kryt", 3 }, { "atk", 8 }, { "kryt", 4 } },
 			d = { n = "SHARP EYE", ik = "kryt", st = { { "kryt", 10 }, { "krytm", 36 } }, spec = "przebicie", op = "Basic shots pierce enemies" } },
 		OL = { n = "FORTUNE", c = PAL.zloto, m = { { "zl", 9 }, { "luck", 8 }, { "unik", 3 }, { "luck", 11 } },
-			d = { n = "TREASURE HUNTER", ik = "skarb", st = { { "luck", 32 }, { "zl", 36 } }, spec = "skarb", op = "Enemies often drop a second item" } },
+			d = { n = "TREASURE HUNTER", ik = "skarb", st = { { "luck", 32 }, { "zl", 36 } }, spec = "skarb", op = "Enemies sometimes drop a second item" } },
 		OR = { n = "HUNT", m = { { "umd", 4 }, { "atk", 7 }, { "krytm", 13 }, { "atk", 10 } },
 			d = { n = "AMBUSH", ik = "oko", st = { { "atk", 15 }, { "krytm", 27 } }, spec = "lowca", op = "First hit on an enemy always crits" } },
 		T = { n = "SHADOWS", m = { { "unik", 3 }, { "szyb", 4 }, { "unik", 3 }, { "kryt", 4 }, { "unik", 4 } },

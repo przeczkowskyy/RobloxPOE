@@ -171,6 +171,7 @@ end
 -- ---------- sznury i zegar ----------
 local function sznur(dodaj, duszek, x0, y0, z0, x1, y1, z1, zw, co) local dx, dy, dz = x1 - x0, y1 - y0, z1 - z0 local n = max(2, floor(sqrt(dx * dx + dy * dy + dz * dz) / (co or .42))) for i = 0, n do local e = i / n local f = i % 2 dodaj(duszek("s2szn" .. f, M.sznur, f), { x = x0 + dx * e, y = y0 + dy * e }, max(.05, z0 + dz * e - sin(e * pi) * (zw or 0))) end end
 function B.duszki(dodaj, duszek, czas)
+	if B.pad and not (B.padW and B.padW.kona) then B.pad = nil end -- po scenie śmierci ucieka z areny, więc nie może na niej zostać
 	if B.pad then local p = B.pad dodaj(duszek("be" .. p[1] .. p[2], M.POC[p[1]], p[2]), { x = p[3], y = p[4] }, p[5]) end
 	if B.zl then local z = B.zl local f = z.b > 0 and (z.k > 0 and 1 or 3) or 0 dodaj(duszek("bes2dzk" .. f, M.pulapka, f), { x = z.x + .5, y = z.y - .5 }, 0) end
 	local w = H.szukaj(G, "s2dzw") if not w or w.hp <= 0 then return end
@@ -201,7 +202,7 @@ end }
 -- Ciągnie ostatni raz, patrzy w górę... i największy dzwon spada na niego. Dzwon wstaje i na dwóch łapach odchodzi do domu.
 B.SMIERC = { s2dzw = { dl = 4.9, tempo = .35, cicho = true, f = function(w, t, N)
 	local G_ = N.G w.x, w.y, w.z, w.pod, w.stan, w.rot = w.sx, w.sy, 0, nil, "scena", 45 B.zl = nil
-	B.pad = nil -- dzwon rysuje B.duszki, bo pociski w scenie śmierci lecą wolniej
+	B.pad, B.padW = nil, w -- dzwon rysuje B.duszki, bo pociski w scenie śmierci lecą wolniej
 	if t < .8 then w.an, w.fr = "oglusz", floor(t * 12) % 4
 	elseif t < 1.78 then
 		w.an, w.fr = "wola", t < 1.05 and 0 or t < 1.3 and 1 or 2 if N.raz("c") then G_.dzwiek("g_drzewo", 1, 1) end

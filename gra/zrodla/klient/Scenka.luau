@@ -4,6 +4,7 @@
 -- Koniec walki: czas zwalnia, boss miga i pęka, a dopiero potem spada nagroda. Pierwszego wejścia nie da się przeklikać (w walce klika się bez przerwy), każde następne trwa połowę krócej.
 local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
+local Ps = require(script.Parent.Piesek) -- Grimalkin, jego pies i złota smycz
 local Sc = {}
 local sin, cos, pi, floor, max, min = math.sin, math.cos, math.pi, math.floor, math.max, math.min
 local g = Random.new()
@@ -12,7 +13,8 @@ local G, kot = nil, nil
 local s = nil -- wejście bossa: { w, t, v = jak szybko, d = opis, pod = drugi wiersz, kon = co potem, by = co już się stało }
 local k = nil -- koniec walki: { w, t, kon, n = miejsce }
 local wid = {} -- kogo gracz już widział
-function Sc.start(x) G = x kot = x.kot end
+local OBR = {} -- obrazki aktorów sceny po kluczu
+function Sc.start(x) G = x kot = x.kot require(script.Parent.Bestie).aktor = function(k_) local q = OBR[k_] return q[1](table.unpack(q, 2, q.n)) end end
 -- dla scenek z krain leśnych: f(w, t, N), gdzie N = { G, pyl, raz, ryk, ZIEM, KOSC, ISK, PIA }
 local N
 function Sc.jest() return s ~= nil end
@@ -25,7 +27,40 @@ local function ryk(w, id, wys)
 	if raz(id) then G.dzwiek("wielkie", 1, wys or .8) G.wstrzas(9) G.krag(w.x, w.y, 6, .6) G.krag(w.x, w.y, 4, .45) end
 end
 N = { G = setmetatable({}, { __index = function(_, k_) return G[k_] end }), pyl = pyl, raz = raz, ryk = ryk, ZIEM = ZIEM, KOSC = KOSC, ISK = ISK, PIA = PIA }
--- dl = ile trwa, im = kiedy pokazuje się imię, f(w, t) ustawia bossa na chwilę t
+-- aktorzy, których nie ma wśród potworów: N.akt(id, klucz, x, y, z, f, ...) pokazuje obrazek f(...) w tej klatce; kto w następnej nie dostanie obrazka, znika
+local AKT, nrk = {}, 0
+function N.akt(id, kl, x, y, z, f, ...)
+	if not OBR[kl] then OBR[kl] = table.pack(f, ...) end
+	local p = AKT[id]
+	if not p or not table.find(G.poc(), p) then p = { wy = true, typ = "aktor", stoi = true, dl = 1, fr = function(q) return q.kl end } AKT[id] = p table.insert(G.poc(), p) end
+	p.kl, p.x, p.y, p.z, p.t, p.nrk = kl, x, y, z, 0, nrk
+end
+local function schodza() for id, p in AKT do if p.nrk ~= nrk then AKT[id] = nil local i = table.find(G.poc(), p) if i then table.remove(G.poc(), i) end end end nrk += 1 end
+-- Grimalkin i pies na smyczy (opis pól: Ps.para)
+function N.para(m, p, luz, t) Ps.para(N.akt, m, p, luz, t) end
+-- na co patrzy kamera zamiast na bossa
+function N.kam(x, y) if s then s.kx, s.ky = x, y end end
+-- dymek nad głową; zly = fioletowy, dla Grimalkina. Poza ekranem przysuwa się do brzegu
+local function dymek(t, zly)
+	local l = O.J.gora(O.J.t(t)):split("\n")
+	local sw = 0 for _, q in l do sw = max(sw, O.szer(O.J.got(q))) end
+	local w_, h = sw + 30, #l * 18 + 20
+	local ink, pap, lit = c(zly and PAL.pgrimj or PAL.tusz), c(zly and PAL.mapac or PAL.papier), c(zly and PAL.pgrimb or PAL.tusz)
+	local o = { w = w_, h = h + 12, col = buffer.create(w_ * (h + 12) * 4), z = buffer.create(w_ * (h + 12)), ox = -(w_ // 2), oy = -(h + 12) }
+	buffer.fill(o.z, 0, 250)
+	O.naBuforze(o.col, w_, h + 12, function()
+		O.owal(0, 0, w_, h, 7, R.PAP) O.owal(1, 1, w_ - 2, h - 2, 7, ink) O.owal(3, 3, w_ - 6, h - 6, 5, pap)
+		local dx = w_ // 2 for i = 0, 9 do O.pkt(dx - 9 + i, h - 3 + i, 19 - 2 * i, 1, ink) end for i = 0, 7 do O.pkt(dx - 7 + i, h - 4 + i, 15 - 2 * i, 1, pap) end
+		for i, q in l do O.tekst(q, w_ // 2, 11 + (i - 1) * 18, lit, 1) end
+	end)
+	return o
+end
+function N.dymek(t, x, y, z, zly)
+	local a, b = s.kx or s.w.dx, s.ky or s.w.dy local u, v = x + y - a - b, x - y - a + b local mu, mv = O.FW / 30 - 7, O.FH / 18 * .76
+	u, v = math.clamp(u, -mu, mu), math.clamp(v, -mv + z * 1.9 + 7, mv) x, y = a + (u + v) / 2, b + (u - v) / 2
+	N.akt("dymek", `dymek{O.J.pl}{t}`, x, y, z, dymek, t, zly)
+end
+-- dl = ile trwa, im = kiedy pokazuje się imię, f(w, t) ustawia bossa na chwilę t; pelna = { gdy(), dl, im, f }: dłuższa scena, dopóki gdy() i gdy gracz jeszcze tego bossa nie widział
 local WEJ = {
 	-- Gnaw krąży pod posadzką i wyskakuje na środku
 	kopacz = { dl = 3.1, im = 1.45, f = function(w, t)
@@ -137,6 +172,52 @@ local WEJ = {
 	end },
 }
 for k, f in require(script.Parent.Las).SCENKI do WEJ[k] = f end
+-- Bonezilla za pierwszym razem: koty prawie mają Grimalkina. Wbiega z psem (stopień 1), dobiega do ściany, żartuje, a potem laską budzi kości i wymyka się bokiem w kłębie dymu. Kości składają się tak samo jak zawsze (od TK), na końcu T-Rex podskakuje w stronę kotka.
+local TK, CZAR = 4.5, { PAL.pgrimj, PAL.fiolet, PAL.fioletj, PAL.papier }
+WEJ.trex.pelna = { gdy = function() local st = require(script.Parent.Kampania).st return (st.trex or 0) < 1 end, dl = TK + 4.7, im = TK + 2.45, f = function(w, t)
+	local X, Y, T = w.dx, w.dy, t - TK
+	local ax, ay, sx, sy = X - 15, Y - 1, X + 5, Y + 18.6 -- skąd biegnie i gdzie jest ściana
+	local function sc(e) return ax + (sx - ax) * e, ay + (sy - ay) * e end
+	w.rot, w.stan = 0, "stoi"
+	local g = O.FH < 500 and t > 2.5 and t < 4.5 and 2 or 0 if T < 2.2 then N.kam(X + 3.5 - g, Y + 8.5 + g) else N.kam() end -- g: na telefonie kamera unosi się, żeby dymek nie zasłaniał maga
+	-- mag i pies
+	local bieg = G.kat(sx - ax, sy - ay)
+	local m = { x = sx, y = sy, rot = 45, an = "stoi", f = t * 4 }
+	local p = { x = sx - 3.3, y = sy - 1.3, rot = G.kat(kot.x - sx, kot.y - sy), an = "siedzi", f = t * 7, st = 1 }
+	local luz = .5
+	if t < 1.3 then
+		local e = t / 1.3 m.x, m.y = sc(e) m.rot, m.an, m.f = bieg, "idzie", t * 13
+		p.x, p.y = sc(e - .12) p.rot, p.an, p.f = bieg, "idzie", t * 15 luz = .2
+		if raz("kr" .. floor(t / .14)) then G.dzwiek("g_nozki", .8, 1.2) pyl(p.x, p.y, .4, 2, ZIEM, 3) end
+	elseif t < 1.75 then
+		m.rot, m.an = bieg, "stoi" local e = min(1, (t - 1.3) / .3) local a, b = sc(.88) p.x, p.y, p.rot, p.an = a + (p.x - a) * e, b + (p.y - b) * e, bieg, "idzie"
+		if raz("sciana") then G.dzwiek("uderzenie", .9, .8) G.dzwiek("g_piskK", .7, .9) G.wstrzas(5) pyl(sx, sy + .8, 1, 16, ZIEM, 6, 1.6) end
+	elseif t < 2.85 then m.an = t < 2.1 and "patrzy" or "stoi" p.an = "stoi" if raz("arf") then G.dzwiek("g_wilk", .5, 2.1) end
+	elseif t < 4.25 then m.an, m.f = "mowi", t * 6 if raz("zart") then G.dzwiek("g_smiechM", .7, 1.35) end
+	elseif T < .75 then
+		m.rot, m.an, m.f = G.kat(X - sx, Y - sy), "czaruje", t * 10 p.rot = m.rot
+		if raz("czar") then G.dzwiek("chaos", .8, 1.4) G.dzwiek("g_portal", .8, .8) G.krag(sx, sy, 2.4, .4, c(PAL.pgrimj)) end
+		-- iskry lecą z laski na stertę
+		local u = ((t - 4.25) * 1.9) % 1 for i = 0, 2 do local e = min(1, u + i * .05) pyl(sx + (X - sx) * e, sy + (Y - sy) * e, .35, 2, CZAR, 2.4, 4.6 * (1 - e) + sin(e * pi) * 2.6 + .3) end
+		if t > 4.7 and raz("is" .. floor(t * 7)) then pyl(X, Y, 1.4, 7, CZAR, 5, .6) G.krag(X, Y, 2.6, .35, c(PAL.fiolet)) end
+	elseif T < 1.2 then m.an, m.f = "smieje", t * 9 if raz("ha") then G.dzwiek("g_smiechM", 1, 1.1) end
+	elseif T < 2.1 then
+		-- bokiem pod ścianą
+		local e = (T - 1.2) / .9 m.x, m.rot, m.an, m.f = sx + 7.5 * e, 90, "idzie", t * 12 p.x, p.y, p.rot, p.an, p.f = sx - 3.3 + 7.5 * e, sy - 1.3 + 1 * e, 90, "idzie", t * 14 luz = .25
+		if raz("uc" .. floor(t / .15)) then G.dzwiek("g_nozki", .6, 1.3) end
+	else
+		if raz("puf") then G.dzwiek("g_pop", 1, .7) G.dzwiek("szmata", .9, .8) pyl(sx + 7, sy - .3, 1.5, 40, { PAL.fiolet, PAL.fioletj, PAL.pgrimj, PAL.popielb }, 6, 1.6) pyl(sx + 5, sy - .5, 1, 16, { PAL.popielb, PAL.fioletj }, 4, .6) G.krag(sx + 6.5, sy - .3, 3, .5, c(PAL.pgrimj)) end
+		m, p = nil, nil
+	end
+	N.para(m, p, luz, t)
+	if t > 1.6 and t < 2.85 then N.dymek("Nowhere to run,\nGrimalkin!", kot.x, kot.y, 2.9) elseif t >= 2.85 and t < 4.35 then N.dymek("A dead end? Lovely.\nI have a bone to pick.", sx, sy, 5.6, true) end
+	if T < 3.1 then WEJ.trex.f(w, max(0, T))
+	else
+		local e = min(1, (T - 3.1) / .55) w.pod, w.skl = nil, nil w.rot = G.kat(kot.x - X, kot.y - Y)
+		if e < 1 then w.stan, w.z = "skok", sin(e * pi) * 2.4 if raz("hop") then G.dzwiek("zryw", 1, .6) end
+		else w.z = 0 ryk(w, "ryk2", .55) if raz("lad") then G.dzwiek("uderzenie", 1, .5) G.dzwiek("rozpad", .8, .7) G.wstrzas(13) pyl(X, Y, 2.6, 36, KOSC, 8) end end
+	end
+end }
 -- śmierć bossa: { dl = ile trwa, f(w, t, N) ustawia bossa na chwilę t, tempo = jak szybko płynie wtedy gra (.3), cicho = bez wspólnego wybuchu na końcu }. Kto tu nie ma wpisu, miga i pęka jak dawniej.
 local SMIERC = {}
 for k, f in require(script.Parent.Kanaly).SMIERC do SMIERC[k] = f end -- bossowie kanałów
@@ -153,6 +234,7 @@ function Sc.kto() return s and s.w end -- kto właśnie wchodzi na scenę
 function Sc.wejscie(w, pod, kon)
 	local d = WEJ[w.typ]
 	if not d then kon() return end
+	if d.pelna and not wid[w.typ] and d.pelna.gdy() then d = d.pelna end
 	kot.scena = { v = 0 }
 	kot.anim, kot.t, kot.blok, kot.zz, kot.vx, kot.vy = "stoi", 0, false, 0, 0, 0
 	kot.cel = G.kat(w.dx - kot.x, w.dy - kot.y)
@@ -210,6 +292,7 @@ function Sc.krok(dt)
 			local f = s.kon s = nil f()
 		end
 	end
+	if not k and (s or next(AKT)) then schodza() end
 	if k then
 		local w = k.w
 		k.t += dt
@@ -217,7 +300,7 @@ function Sc.krok(dt)
 		kot.niet = max(kot.niet, .5) -- to, co jeszcze leci, już nie rani
 		if k.d and k.t < k.d.dl and tu then
 			w.bl = 0
-			k.d.f(w, k.t, N)
+			k.d.f(w, k.t, N) schodza()
 			return k.d.tempo or .3
 		end
 		if not k.d and k.t < 1.15 and tu then
@@ -241,7 +324,7 @@ function Sc.krok(dt)
 end
 -- gdzie ma patrzeć kamera (nil = na kotka); px, py = gdzie patrzyłaby bez scenki
 function Sc.kamera(ekran, px, py)
-	if s then local X, Y = ekran(s.faza and s.w.sx or s.w.dx, s.faza and s.w.sy or s.w.dy) return X, Y - 34 end
+	if s then local X, Y = ekran(s.kx or s.faza and s.w.sx or s.w.dx, s.ky or s.faza and s.w.sy or s.w.dy) return X, Y - 34 end
 	if k and O.gdzie == k.n then local X, Y = ekran(k.w.sx, k.w.sy) local e = k.d and .85 or .6 return px + (X - px) * e, py + (Y - 30 - py) * e end
 	return px, py
 end

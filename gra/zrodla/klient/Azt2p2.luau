@@ -33,7 +33,7 @@ end
 function L.POC.a2elek(f) local o = R.model(45, 1.6) o:m(0, 0, 0, 2.4, 2.4, .8, PAL.stal) o:m(0, 0, .6, 1, 1, 6, PAL.a2des) for i = 0, 2 do kr(o, 0, 0, 3 + i * 1.4, 2.6, .7, PAL.a2gar) end kr(o, 0, 0, 7, 2.6, 2.4, f % 2 == 0 and PAL.blyskj or PAP) o:m((f % 3 - 1) * 2, 0, 8 + f % 2 * 2, .8, .8, 1.6, PAP) return R.duszek(o, { prog = .5 }) end
 L.T.a2wegorz = { n = "EEL-ECTRICIAN", hp = 185, exp = 108, zl = { 39, 63 }, r = .9, wys = 2.9, pas = 4, prog = 10, hoj = 1, od = 25, go = 42, re = .3, glos = { "g_syk", .5, 1.3 }, odr = .4, zyw = 40, kol = { PAL.a2weg, PAL.a2wegj, ZL, PAL.blyskj } }
 for _, s in { "a2rzuct", "a2razi", "a2padw" } do table.insert(L.STANY, s) end
-L.KTO = { r = "a2rybka a2rybka a2rybka", p = "a2krab a2krab", s = "a2krab a2rybka a2rybka", b = "a2rozdym a2rozdym a2rybka", c = "a2kapi a2rybka a2rybka", e = "a2wegorz a2rybka a2rybka", d = "a2wegorz a2wegorz", f = "a2wegorz a2krab a2rozdym", N = "a2wanna" }
+L.KTO = { r = "a2rybka a2rybka a2rybka", p = "a2krab a2krab", s = "a2krab a2rybka a2rybka", b = "a2rozdym a2rozdym a2rybka", c = "a2kapi a2rybka a2rybka", e = "a2wegorz a2rybka a2rybka", y = "a2wegorz a2wegorz", f = "a2wegorz a2krab a2rozdym", N = "a2wanna" }
 
 function L.start(N)
 	Bo.start(N, L.RU)
@@ -77,7 +77,7 @@ function L.zginal(w) Bo.zginal(w) end
 
 -- ---------- mapa: granatowy wieczór, wszystko na deskach ----------
 L.ODC = { PAL.a2weg, .34, .84 }
-L.LOSUJ = { gr = { r = 4, p = 3, s = 3, b = 4, c = 3, e = 5, d = 2, f = 3 }, ile = 36, N = 2, boss = "M", duze = "EAE", staw = 7, jez = 2, bagno = 10 }
+L.LOSUJ = { gr = { r = 4, p = 3, s = 3, b = 4, c = 3, e = 5, y = 2, f = 3 }, ile = 36, N = 2, boss = "M", duze = "EAE", staw = 7, jez = 2, bagno = 10 }
 L.KRAJ = {
 	zie = function(x, y, q)
 		if q.r then

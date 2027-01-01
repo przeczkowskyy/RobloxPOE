@@ -28,7 +28,7 @@ L.T = {
 }
 for k, v in Bo.T do L.T[k] = v end
 L.KTO = {
-	r = "s2knot s2knot s2knot", t = "s2knot s2knot s2knot s2knot", o = "s2kret s2kret", s = "s2ksieg s2ksieg", e = "s2gar", f = "s2kret s2ksieg", g = "s2gar s2knot s2knot", p = "s2szyba s2szyba", b = "s2szyba s2knot s2knot", u = "s2szyba s2kret", c = "s2ksieg s2knot s2knot", N = "s2kalam",
+	r = "s2knot s2knot s2knot", t = "s2knot s2knot s2knot s2knot", o = "s2kret s2kret", s = "s2ksieg s2ksieg", e = "s2gar", f = "s2kret s2ksieg", g = "s2gar s2knot s2knot", p = "s2szyba s2szyba", b = "s2szyba s2knot s2knot", y = "s2szyba s2kret", c = "s2ksieg s2knot s2knot", N = "s2kalam",
 }
 for k, f in M.POC do L.POC[k] = f end
 L.STANY = { "s2dmuch", "s2zgasl", "s2kreci", "s2rzuca", "s2nurk", "s2kartk", "s2zam", "s2leje", "s2spada", "s2chlap", "s2zbiera", "s2blysk" }
@@ -178,7 +178,7 @@ L.plyty = plyty
 -- ciemny trawnik z plamami
 local function trawnik(x, y) return sin(x * .45 + 1.4 * sin(y * .21)) + sin(y * .38 + 1.2 * sin(x * .17)) > .2 and "s2trawa" or "s2trawac" end
 L.trawnik = trawnik
-L.LOSUJ = { gr = { r = 4, t = 3, o = 3, s = 3, e = 3, f = 4, g = 3, p = 3, b = 4, u = 4, c = 3 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
+L.LOSUJ = { gr = { r = 4, t = 3, o = 3, s = 3, e = 3, f = 4, g = 3, p = 3, b = 4, y = 4, c = 3 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
 L.KRAJ = {
 	rozstaw = 5, prog = 6.6,
 	zie = function(x, y, q)

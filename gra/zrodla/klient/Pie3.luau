@@ -17,7 +17,7 @@ local GR, GRJ, RO, CH, CHC, CHJ, ME, MEJ, KO = PAL.i3gra, PAL.i3graj, PAL.i3roz,
 L.N, L.MO, L.MAPA, L.WAGA = "THE FROZEN PIT", 8.8, "i3glec", { 9.5, 4.8 }
 
 -- ---------- krajobraz ----------
-L.LOSUJ = { gr = { r = 5, p = 4, b = 3, o = 3, s = 3, e = 2, f = 3, g = 3, d = 4 }, ile = 35, N = 3, boss = "M", duze = "EAE", staw = 3, jez = 1 }
+L.LOSUJ = { gr = { r = 5, p = 4, b = 3, o = 3, s = 3, e = 2, f = 3, g = 3, y = 4 }, ile = 35, N = 3, boss = "M", duze = "EAE", staw = 3, jez = 1 }
 L.ODC = { PAL.i3zof, .07, 1.02 }
 -- zmarznięta ziemia: fioletowa skała, na niej płachty śniegu, gdzieniegdzie goły lód
 function L.zmarz(q) if q.s > .32 then return q.k == 1 and "i3sni" or "i3snic", 0 elseif q.s < -.52 then return q.k == 1 and "i3glej" or "i3gle", 0 end return q.k == 1 and "i3zie" or "i3ziec", 0 end
@@ -228,7 +228,7 @@ L.T = {
 	i3pakow = { n = "WRAP STAR", hp = 215, exp = 114, zl = { 50, 76 }, r = .85, wys = 2.9, pas = 4.1, prog = 10, hoj = 1, od = 23, go = 40, re = .35, glos = { "g_smiechK", .6, 1.5 }, odr = .5, kol = { CZ, ZL, CH, ZFJ } },
 }
 L.KTO = {
-	r = "i3rozek i3rozek i3rozek", p = "i3balw i3balw", b = "i3mors i3rozek i3rozek", o = "i3nart i3rozek", s = "i3nart i3balw", e = "i3mors i3balw", f = "i3rozek i3balw i3rozek", g = "i3mors i3nart", d = "i3pakow i3rozek i3rozek", N = "i3zamr",
+	r = "i3rozek i3rozek i3rozek", p = "i3balw i3balw", b = "i3mors i3rozek i3rozek", o = "i3nart i3rozek", s = "i3nart i3balw", e = "i3mors i3balw", f = "i3rozek i3balw i3rozek", g = "i3mors i3nart", y = "i3pakow i3rozek i3rozek", N = "i3zamr",
 }
 L.STANY = { "i3rzuca", "i3pusty", "i3zdej", "i3szuka", "i3unosi", "i3tkwi", "i3bramki", "i3slalom", "i3lezy", "i3slizg", "i3rozwija", "i3skok", "i3klei" }
 

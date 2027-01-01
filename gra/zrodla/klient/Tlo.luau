@@ -5,6 +5,7 @@
 local PAL = require(script.Parent.Paleta)
 local R, O = require(script.Parent.Rysik), require(script.Parent.Obraz)
 local Ms, Sf, Kr = require(script.Parent.Miasto), require(script.Parent.Strefy), require(script.Parent.Krance)
+local MIA = require(script.Parent.TloMiasta) -- krajobrazy krain miasta
 local floor, max, min, abs, sin, cos, pi = math.floor, math.max, math.min, math.abs, math.sin, math.cos, math.pi
 local ru32, wu32, ru8, copy = buffer.readu32, buffer.writeu32, buffer.readu8, buffer.copy
 local T = {}
@@ -117,7 +118,7 @@ function T.jest(n) return rodzaj(n) ~= nil end
 local SUR = {}
 local function surowe(k, i)
 	SUR[k] = SUR[k] or {}
-	if not SUR[k][i] then SUR[k][i] = RZE[k][i]() end
+	if not SUR[k][i] then SUR[k][i] = (RZE[k] or MIA[k].rz)[i]() end
 	return SUR[k][i]
 end
 -- wypełnia obraz w * h terenem, który leży za ścianami krainy (Krance.luau); dol = podziemie albo sekretne miejsce, wokół którego jest lita skała
@@ -326,13 +327,22 @@ local function droga(t) if t < JAZDA then return V * t end local e = min(1, (t -
 -- to samo miasto i te same drzewa bierze komiks (Opowiesci.luau): paski dalekich i bliskich domów oraz pojedyncza rzecz z krainy k
 function T.domy() przygotuj() return dal, bli end
 function T.sztuka(k, i) return surowe(k, i) end
+-- kotek w biegu w miejscu (x, y): cień, kurz spod łap i on sam, lekko podskakuje
+local function biegnie(x, y, t, kotek, cien)
+	y -= floor(abs(sin(t * 9)) * 3)
+	for r = -5, 5 do local s = floor(17 * math.sqrt(1 - (r / 6) ^ 2)) O.pkt(x - s, y + r + 2, 2 * s, 1, cien) end
+	local q = kotek and kotek(135)
+	if q then O.plat(q, x + q.ox, y + q.oy) end
+	for i = 0, 3 do local u = (t * 2.6 + i / 4) % 1 local r = floor(2 + u * 6) O.wz(x - 16 - floor(u * 54) - r, y - 2 - floor(u * 12) - r, 2 * r, 2 * r, function(a, v) return (a - r + .5) ^ 2 + (v - r + .5) ^ 2 < r * r and (a + v) % 2 == 0 and (u < .6 or a % 2 == 0) and PAP or nil end) end
+end
 -- obraz ulicy w chwili t; bez celu (n = nil) samo miasto, bez taksówki. kotek(rot) daje obrazek kotka
-function T.miasto(t, n, kotek)
+-- z = ile sekund jazdy dołożyć, zanim zacznie się liczyć t (czekanie na wczytanie krainy); pieszo = kotek biegnie chodnikiem, a taksówki nie ma
+function T.miasto(t, n, kotek, z, pieszo)
 	przygotuj()
 	copy(obr, 0, niebo, 0, W0 * H0 * 4)
 	O.naBuforze(obr, W0, H0, function()
 		local w, h = W0, H0
-		local d = n and droga(t) or 0
+		local d = pieszo and 400 * t or n and droga(t) + V * (z or 0) or 0
 		local chod, jez = floor(h * .58), floor(h * .66) -- gdzie zaczyna się chodnik i jezdnia
 		wkolo(dal, d * .2 + 300, chod - dal.h) wkolo(bli, d, chod - bli.h)
 		O.pkt(0, chod, w, jez - chod, mie(PAL.chodnik, PAL.mrok, .45)) O.pkt(0, chod, w, 2, INK) O.pkt(0, jez - 8, w, 8, mie(PAL.gzyms, PAL.mrok, .3)) O.pkt(0, jez - 9, w, 1, INK) O.pkt(0, jez, w, 2, INK)
@@ -350,11 +360,12 @@ function T.miasto(t, n, kotek)
 			for r = 0, 13 do local s = floor(46 * math.sqrt(1 - ((r - 7) / 7.5) ^ 2)) for q = -s + r % 2, s, 2 do O.pkt(x + 236 + q, jez - 26 + r, 1, 1, cSW) end end
 			O.plat(L, x + 200, jez - 12 - L.h)
 		end
+		if pieszo then biegnie(floor(w * .42), jez + floor((dj - jez) * .45), t, kotek, mie(PAL.asfaltc, PAL.mrokc, .75)) return end
 		if not n then return end
 		local cx, ty = floor(w * .4), jez + floor((dj - jez) * .36)
 		local k = n == "zaulek" and n or rodzaj(n) or "kanal"
-		local s = k ~= "" and (RZE[k] or k == "zaulek") and n ~= "proba" and wejscie(k) or nil
-		local konc = droga(JAZDA + HAM)
+		local s = k ~= "" and (RZE[k] or MIA[k] or k == "zaulek") and n ~= "proba" and wejscie(k) or nil
+		local konc = droga(JAZDA + HAM) + V * (z or 0)
 		local wx, wy = cx + 240 + floor(konc - d), jez - 22
 		local function znak()
 			if DRZ[k] then
@@ -400,6 +411,9 @@ local SCEN = {
 	las4 = { niebo = { PAL.mapac, PAL.mapaj, PAL.l4las, PAL.l4kap }, sl = PAL.l4blask, dal = mie(PAL.l4las, PAL.l4kap, .5), sr = PAL.l4las, tr = PAL.l4zie, trc = PAL.l4ziec, sc = PAL.l4sci, scc = PAL.l4las, py = { PAL.l4blask, PAL.l4blaskf } },
 	las5 = { niebo = { PAL.fioletc, PAL.l5lis, PAL.l5lisj, PAL.l5kwiat }, sl = PAL.blyskj, dal = mie(PAL.l5lisj, PAL.l5sciolc, .6), sr = PAL.l5kwiat, tr = PAL.l5sciol, trc = PAL.l5sciolc, sc = PAL.l5sciez, scc = PAL.l5ziemc, py = { PAL.l5lisj, PAL.l5zlo } },
 }
+-- droga do domu: obóz nie ma bramy na ścieżce, więc jego las widać tylko na ekranie podróży (T.bieg)
+local DOM = { oboz = { niebo = { PAL.srnie1, PAL.srnie2, PAL.srnie3, PAL.srnie4 }, sl = PAL.blyskj, dal = mie(PAL.srnie2, PAL.drzewo7, .5), sr = PAL.drzewo7, tr = PAL.obtrawac, trc = PAL.drzewo5, sc = PAL.obglina, scc = PAL.obglinac, py = { PAL.swiatlo, PAL.blyskj } } }
+for k, q in MIA do DOM[k] = q end
 -- brama krainy: dwa słupy w jej stylu, ciemne wnętrze i belka, pod którą wisi tabliczka z nazwą
 function bramaLasu(k)
 	local o = R.model(45, 1)
@@ -447,16 +461,18 @@ local cSKA, cSKC = c(PAL.skalaj), c(PAL.skala)
 local function szes(k) return ("%02x%02x%02x"):format(bit32.band(k, 255), bit32.extract(k, 8, 8), bit32.extract(k, 16, 8)) end
 local lasy = {} -- pasy krajobrazu tylko dla ostatniej krainy
 -- lista kawałków pracy: brakujące rzeczy, a potem niebo i cztery pasy; robi się je po jednym na klatkę, zanim kotek dobiegnie do lasu
-function T.przygotujLas(n)
+-- kr = krajobraz wprost (T.bieg), zamiast dobierania go do celu podróży
+function T.przygotujLas(n, kr)
 	przygotuj()
 	n = Sf.kraj(n)
-	local k = SCEN[n] and n or Sf.pustynia and "karawan" or "las1"
+	local k = kr or SCEN[n] and n or Sf.pustynia and "karawan" or "las1"
 	if lasy.k == k and lasy.w == W0 and lasy.h == H0 then return {} end
 	lasy = { k = k, w = W0, h = H0, g = {} }
-	local S, w, h, l, me = SCEN[k], W0, H0, {}, lasy
+	local S, w, h, l, me = SCEN[k] or DOM[k], W0, H0, {}, lasy
+	local RZk, DRk, NIk = RZE[k] or S.rz, DRZ[k] or S.drz, NIS[k] or S.nis
 	local chod = floor(h * .58)
-	for i = 1, #RZE[k] do if not (SUR[k] and SUR[k][i]) then table.insert(l, function() surowe(k, i) end) end end
-	table.insert(l, function() wejscie(k) end)
+	for i = 1, #RZk do if not (SUR[k] and SUR[k][i]) then table.insert(l, function() surowe(k, i) end) end end
+	if not kr then table.insert(l, function() wejscie(k) end) end
 	-- rząd drzew albo krzaków na całej długości pasa
 	local function rzad(g, wys, od, ile, k0, k1, gleb, f)
 		local x, ost = 0, 0
@@ -471,6 +487,7 @@ function T.przygotujLas(n)
 	table.insert(l, function()
 		me.niebo = buffer.create(w * h * 4)
 		O.naBuforze(me.niebo, w, h, function()
+			if S.tyl then S.tyl(w, h, chod) return end
 			local q = {} for i, p in S.niebo do q[i] = c(p) end
 			for y = 0, h - 1 do
 				local e = min(2.999, y / chod * 3)
@@ -485,7 +502,7 @@ function T.przygotujLas(n)
 			if k == "las1" then
 				-- chmury
 				for i = 0, 6 do local x, y = g:NextInteger(0, w), g:NextInteger(floor(h * .06), floor(h * .3)) for j, q in { { 4, 30 }, { -6, 58 }, { 3, 92 }, { -4, 70 } } do O.pkt(x + q[1] - q[2] // 2, y + j * 7 - 7, q[2], 7, PAP) end end
-			elseif k ~= "las5" and not BRAMY[k] or k == "karawan" then for _ = 1, w * h // 9000 do O.pkt(g:NextInteger(0, w), g:NextInteger(0, floor(chod * .7)), 2, 2, c(S.py[g:NextInteger(1, 2)])) end end
+			elseif k ~= "las5" and k ~= "zlom" and not BRAMY[k] or k == "karawan" then for _ = 1, w * h // 9000 do O.pkt(g:NextInteger(0, w), g:NextInteger(0, floor(chod * .7)), 2, 2, c(S.py[g:NextInteger(1, 2)])) end end
 		end)
 	end)
 	table.insert(l, function()
@@ -507,7 +524,7 @@ function T.przygotujLas(n)
 				end
 				return
 			end
-			rzad(Random.new(3), hh - 40, 1, DRZ[k], 34, 62, 26, function(i) got[i] = got[i] or zabarw(SUR[k][i], kol, 1) return got[i] end)
+			rzad(Random.new(3), hh - 40, 1, DRk, 34, 62, 26, function(i) got[i] = got[i] or zabarw(SUR[k][i], kol, 1) return got[i] end)
 			O.pkt(0, hh - 46, SZ, 46, S.dal)
 		end)
 	end)
@@ -516,12 +533,12 @@ function T.przygotujLas(n)
 		me.sr = pasek(SZ, hh, function()
 			local got = {}
 			local pu = k == "karawan" or Sf.strefa(k) == 3 -- na pustyni skały stoją rzadziej, widać wydmy
-			rzad(Random.new(9), hh - 6, 1, DRZ[k], pu and 150 or 66, pu and 330 or 112, 8, function(i) got[i] = got[i] or zabarw(SUR[k][i], S.sr, .42) return got[i] end)
-			O.pkt(0, hh - 8, SZ, 8, mie(S.trc, S.sr, .42))
+			rzad(Random.new(9), hh - 6, 1, DRk, pu and 150 or 66, pu and 330 or 112, 8, function(i) got[i] = got[i] or zabarw(SUR[k][i], S.sr, .42) return got[i] end)
+			if not S.grunt then O.pkt(0, hh - 8, SZ, 8, mie(S.trc, S.sr, .42)) end
 		end)
 	end)
-	table.insert(l, function() me.bli = pasek(SZ, 236, function() rzad(Random.new(14), 222, 1, #RZE[k], 118, 190, 10, function(i) return SUR[k][i] end) end) end)
-	table.insert(l, function() me.prz = pasek(SZ, 120, function() local got = {} rzad(Random.new(6), 104, #RZE[k] - NIS[k] + 1, NIS[k], 170, 340, 6, function(i) got[i] = got[i] or zabarw(SUR[k][i], szes(mie(S.trc, PAL.mrokc, .5)), .72) return got[i] end) end) end)
+	table.insert(l, function() me.bli = pasek(SZ, 236, function() rzad(Random.new(14), 222, 1, #RZk, 118, 190, 10, function(i) return SUR[k][i] end) end) end)
+	table.insert(l, function() me.prz = pasek(SZ, 120, function() local got = {} rzad(Random.new(6), 104, #RZk - NIk + 1, NIk, 170, 340, 6, function(i) got[i] = got[i] or zabarw(SUR[k][i], szes(mie(S.trc, PAL.mrokc, .5)), .72) return got[i] end) end) end)
 	me.l = l
 	return l
 end
@@ -541,19 +558,22 @@ local function tabliczka(t, x, y)
 	O.napisSr(t, x + w // 2, y + h // 2, PAP, k)
 end
 -- obraz ścieżki w chwili t (0 = zanim kotek wbiegnie, po T.CZASL już go nie ma); kotek(rot) daje obrazek kotka, nazwa = tabliczka na bramie; woz(t, d, x, y, jedzie, drzwi) = kotek jedzie karawaną (wtedy do T.CZASW)
-function T.las(t, n, kotek, nazwa, woz)
-	for _, f in T.przygotujLas(n) do f() end
+-- z = ile sekund drogi dołożyć, zanim zacznie się liczyć t (czekanie na wczytanie krainy); petla = krajobraz, przez który kotek biegnie bez końca i bez bramy
+function T.las(t, n, kotek, nazwa, woz, z, petla)
+	for _, f in T.przygotujLas(n, petla) do f() end
 	if lasy.l and lasy.l[1] and not lasy.prz then for _, f in lasy.l do f() end end
 	local me = lasy
 	local k = me.k
-	local S = SCEN[k]
+	local S = SCEN[k] or DOM[k]
 	copy(obr, 0, me.niebo, 0, W0 * H0 * 4)
 	O.naBuforze(obr, W0, H0, function()
 		local w, h = W0, H0
-		local d = drogaL(max(0, t), woz)
+		local dod = VL * (z or 0)
+		local d = petla and VL * t or drogaL(max(0, t), woz) + dod
 		local chod, od = floor(h * .58), floor(h * .665)
 		local dj = min(h, od + floor(h * .17))
 		wkolo(me.dal, d * .14 + 200, chod + 8 - me.dal.h) wkolo(me.sr, d * .42 + 700, chod + 6 - me.sr.h)
+		if S.grunt then S.grunt(w, h, chod, od, dj, d, t) else
 		-- trawa i ścieżka
 		O.pkt(0, chod + 4, w, h - chod - 4, c(S.tr)) O.pkt(0, chod + 4, w, 3, c(S.trc))
 		O.pkt(0, od, w, dj - od, c(S.sc)) O.pkt(0, od - 2, w, 2, INK) O.pkt(0, od, w, 5, c(S.scc)) O.pkt(0, dj, w, 2, INK)
@@ -575,9 +595,12 @@ function T.las(t, n, kotek, nazwa, woz)
 			O.pkt(z - 2, od - 1, sz + 4, 4, INK) O.pkt(z, od - 4, sz, 5, c(S.tr))
 			O.pkt(sz * 9 + z, dj - 3, sz + 4, 4, INK) O.pkt(sz * 9 + z + 2, dj - 1, sz, 5, c(S.tr))
 		end
+		end
 		wkolo(me.bli, d, od - 4 - me.bli.h + 14)
+		if petla then biegnie(floor(w * .42), od + floor((dj - od) * .62), t, kotek, S.grunt and mie(S.sc, PAL.mrokc, .6) or c(S.scc))
+		else
 		local cx, ty = floor(w * (woz and .27 or .4)), od + floor((dj - od) * .62)
-		local konc = drogaL(woz and BIEGW + ZWOLW or BIEG + ZWOL, woz)
+		local konc = drogaL(woz and BIEGW + ZWOLW or BIEG + ZWOL, woz) + dod
 		local wx, wy = cx + (woz and 390 or 210) + floor(konc - d), od + 2
 		local b = wejscie(woz and not SCEN[Sf.kraj(n)] and (n == "zaulek" and n or rodzaj(n)) or k) -- karawana wozi też z powrotem do lasu i do miasta
 		if wx + b.ox < w then
@@ -586,7 +609,7 @@ function T.las(t, n, kotek, nazwa, woz)
 			for r = -5, 9 do O.pkt(wx - 46 + abs(r), wy + r, 92 - 2 * abs(r), 1, c(r < -2 and S.scc or S.sc)) end
 			if nazwa then tabliczka(nazwa, wx, wy - 118) end
 		end
-		if woz then woz(t, d, cx, ty, t > 0 and t < BIEGW + ZWOLW, math.clamp((t - BIEGW - ZWOLW) / DRZW, 0, 1)) end
+		if woz then woz(t, d, cx, ty, (t > 0 or dod > 0) and t < BIEGW + ZWOLW, math.clamp((t - BIEGW - ZWOLW) / DRZW, 0, 1)) end
 		-- kotek: wbiega z lewej, biegnie, na końcu skręca w bramę i znika w ciemności; z wozu wyskakuje dopiero po otwarciu drzwi
 		if t > (woz and BIEGW + ZWOLW + DRZW * .7 or 0) and kotek then
 			local e = woz and math.clamp((t - BIEGW - ZWOLW - DRZW * .7) / SKRETW, 0, 1) or math.clamp((t - BIEG - ZWOL * .55) / (SKRET + ZWOL * .25), 0, 1)
@@ -601,6 +624,7 @@ function T.las(t, n, kotek, nazwa, woz)
 				if e < .5 then for i = 0, 3 do local u = (t * 2.6 + i / 4) % 1 local r = floor(2 + u * 6) O.wz(floor(x) - 16 - floor(u * 54) - r, floor(y) - 2 - floor(u * 12) - r, 2 * r, 2 * r, function(a, v) return (a - r + .5) ^ 2 + (v - r + .5) ^ 2 < r * r and (a + v) % 2 == 0 and (u < .6 or a % 2 == 0) and PAP or nil end) end end
 			end
 		end
+		end
 		-- pyłki, świetliki, zarodniki albo liście
 		for i = 0, 33 do
 			local v = .6 + i % 4 * .25
@@ -613,13 +637,104 @@ function T.las(t, n, kotek, nazwa, woz)
 	end)
 	return obr
 end
+-- ---------- ekran podróży między poziomami (Przejazd.luau) ----------
+-- przez co kotek biegnie do planszy n: krajobraz krainy albo bazy; nil = nocne miasto
+local function widok(n)
+	n = Sf.kraj(Sf.rodzic(n))
+	if SCEN[n] or DOM[n] then return n end
+	local k = rodzaj(n)
+	return k and DOM[k] and k or nil
+end
+-- jeden kawałek przygotowań na wywołanie; true = ekran podróży jest gotowy
+function T.gotowyBieg(n)
+	local k = widok(n)
+	if not k then przygotuj() return true end
+	local l = T.przygotujLas(n, k)
+	if l[1] then return false end
+	l = lasy.l
+	if l and l[1] then table.remove(l, 1)() end
+	return not (l and l[1])
+end
+function T.bieg(t, n, kotek)
+	local k = widok(n)
+	return k and T.las(t, n, kotek, nil, nil, 0, k) or T.miasto(t, n, kotek, 0, true)
+end
+-- szyb, którym kotek spada na niższy poziom (gora = wspina się po drabinie): w mieście cegły i rury, gdzie indziej ziemia z korzeniami i kamieniami
+local sz = {}
+function T.szyb(t, n, kotek, gora)
+	przygotuj()
+	local w, h = W0, H0
+	local cegla = Sf.strefa(n) == 1
+	local K = 480 -- co tyle pikseli ściana się powtarza
+	if sz.w ~= w or sz.c ~= cegla then
+		sz = { w = w, c = cegla, b = buffer.create(w * K * 4) }
+		O.naBuforze(sz.b, w, K, function()
+			local a, b_, j, ciem = cegla and PAL.kmur or PAL.skora, cegla and PAL.kmurc or PAL.pien, cegla and PAL.kmurj or PAL.skoraj, mie(PAL.mrokc, PAL.tusz, .55)
+			local g = Random.new(4)
+			local sr, pol = w // 2, floor(min(w * .3, 250))
+			-- tylna ściana w cieniu, boczne jaśniejsze
+			O.pkt(0, 0, w, K, mie(b_, PAL.mrok, .72))
+			for y = 0, K - 1, 16 do for x = (y // 16 % 2) * 20 - 20, w, 40 do
+				local bok = math.abs(x + 20 - sr) > pol
+				local e = bok and .25 or .66
+				local r = g:NextNumber()
+				if cegla then if r < .8 then O.pkt(x + 1, y + 1, 37, 13, mie(r < .2 and j or r < .55 and a or b_, PAL.mrok, e)) end
+				elseif bok or r < .3 then O.pkt(x + g:NextInteger(0, 12), y + g:NextInteger(0, 8), g:NextInteger(10, 36), g:NextInteger(3, 9), mie(r < .15 and j or r < .6 and a or b_, PAL.mrok, e)) end
+			end end
+			for _, q in { -1, 1 } do
+				local x = sr + q * pol
+				O.pkt(x - 3, 0, 6, K, INK)
+				-- cień przy krawędzi szybu
+				for i = 0, 50, 2 do for y = i // 2 % 2, K - 1, 2 + i // 16 * 2 do O.pkt(x - q * (i + 4), y, 2, 1, ciem) end end
+				if cegla then
+					local r = x + q * 46
+					O.pkt(r - 11, 0, 22, K, INK) O.pkt(r - 9, 0, 18, K, mie(PAL.rdza, PAL.mrok, .25)) O.pkt(r - 6, 0, 3, K, mie(PAL.rdzaj, PAL.papier, .15))
+					for y = 40, K - 1, 160 do O.pkt(r - 15, y, 30, 18, INK) O.pkt(r - 13, y + 2, 26, 14, mie(PAL.rdzaj, PAL.mrok, .15)) end
+				end
+			end
+			if not cegla then
+				-- korzenie i kamienie w ziemi
+				for i = 0, 9 do local q = i % 2 * 2 - 1 local x, y = sr + q * (pol - 4), 24 + i * 46 for s = 0, 11 do O.pkt(x - q * s * 5 - 4, y + s * 2 + floor(sin(s * .8 + i) * 4) - 1, 8, 9 - s // 2, INK) O.pkt(x - q * s * 5 - 3, y + s * 2 + floor(sin(s * .8 + i) * 4), 6, 7 - s // 2, mie(PAL.wieko, PAL.mrok, .2)) end end
+				for i = 0, 13 do local q = i % 2 * 2 - 1 local x, y, r = sr + q * (pol + 40 + i * 53 % 190), 20 + i * 34, 9 + i * 7 % 12 for v = -r, r do local s = floor(math.sqrt(r * r - v * v) * 1.3) O.pkt(x - s - 1, y + v, 2 * s + 2, 1, INK) O.pkt(x - s + 1, y + v, 2 * s - 2, 1, v < -r // 3 and cSKA or cSKC) end end
+			end
+		end)
+	end
+	-- spadając, kotek mija ściany w górę; wspinając się, w dół
+	local d = floor(t * (gora and -190 or 900)) % K
+	for y = 0, h - 1 do copy(obr, y * w * 4, sz.b, (y + d) % K * w * 4, w * 4) end
+	O.naBuforze(obr, w, h, function()
+		local x, y = w // 2, floor(h * .66)
+		if gora then
+			for _, q in { -26, 20 } do O.pkt(x + q - 2, 0, 10, h, INK) O.pkt(x + q, 0, 6, h, c(PAL.pien)) O.pkt(x + q, 0, 2, h, c(PAL.wieko)) end
+			for r = (-d) % 32 - 32, h, 32 do O.pkt(x - 20, r - 2, 42, 10, INK) O.pkt(x - 20, r, 42, 6, c(PAL.wieko)) O.pkt(x - 20, r, 42, 2, c(PAL.skoraj)) end
+			local q = kotek(225)
+			if q then O.plat(q, x + q.ox, y + q.oy - floor(abs(sin(t * 7)) * 5)) end
+			return
+		end
+		-- smugi pędu, a w nich ryba, kość i kłębek, które lecą razem z kotkiem
+		for i = 0, 25 do local X, L = (i * 211 + 37) % w, 40 + i * 31 % 90 local Y = (i * 167 - floor(t * (1100 + i % 4 * 240))) % (h + 200) - 100 O.pkt(X, Y, 2, L, i % 3 == 0 and PAP or mie(PAL.papier, PAL.mrok, .5)) end
+		for i, q in { { -.13, -.24, PAL.zielj }, { .12, -.1, PAL.czerj }, { -.09, .13, PAL.niebj } } do
+			local X, Y, r = x + floor(w * q[1] + sin(t * 2 + i) * 12), y + floor(h * q[2] + cos(t * 2.6 + i * 2) * 14), 8
+			for v = -r - 2, r + 2 do local s = floor(math.sqrt((r + 2) ^ 2 - v * v)) O.pkt(X - s, Y + v, 2 * s, 1, INK) end
+			for v = -r, r do local s = floor(math.sqrt(r * r - v * v)) O.pkt(X - s, Y + v, 2 * s, 1, c(q[3])) end
+			for v = -5, 5, 4 do for s = -5, 5 do O.pkt(X + s, Y + v + floor(s * sin(t * 6 + i) * .6), 1, 1, PAP) end end
+			for s = 1, 12 do O.pkt(X + floor(sin(t * 9 + s * .7) * 4), Y - r - s * 3, 2, 3, c(q[3])) end
+		end
+		local q = kotek(floor(t * 420) % 360)
+		if q then O.plat(q, x + q.ox + floor(sin(t * 3) * 10), y + q.oy + floor(cos(t * 4) * 8)) end
+	end)
+	return obr
+end
 -- otoczenie krainy jako tło przejścia między jej poziomami
 local kr = {}
 function T.zaKolem(n)
 	przygotuj()
 	local k = rodzaj(n)
 	if not k then return T.miasto(0) end
-	if kr.k ~= k or kr.w ~= W0 or kr.h ~= H0 then kr = { k = k, w = W0, h = H0, b = buffer.create(W0 * H0 * 4) } Kr.rysuj(k, kr.b, W0, H0) end
+	if kr.k ~= k or kr.w ~= W0 or kr.h ~= H0 then 
+		kr = { k = k, w = W0, h = H0, b = kr.w == W0 and kr.h == H0 and kr.b or buffer.create(W0 * H0 * 4) }
+		if not Kr.rysuj(k, kr.b, W0, H0) then kr.k = nil end
+	end
 	return kr.b
 end
 return T

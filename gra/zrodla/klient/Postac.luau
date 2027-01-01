@@ -238,12 +238,12 @@ function Po.licz()
 	for k, q in fl do zr[k].od, zr[k].do_ = q[1], q[2] end
 	Po.zr = zr
 	Po.S = {
-		mhp = math.max(20, math.floor((90 + 10 * l + ce.str + s.hp) * (spec.olbrzym and 1.25 or 1) * (spec.umysl and .7 or 1) * (spec.duch and .6 or 1) * (spec.kamien and 1.3 or 1))), mos = s.os * (spec.duch and 2 or 1), mmp = math.max(20, 50 + 4 * l + ce.int + s.mp), amin = lo * ma, amax = hi * ma, cmin = cl * mc, cmax = ch * mc,
+		mhp = math.max(20, math.floor((90 + 10 * l + ce.str + s.hp) * (spec.olbrzym and 1.25 or 1) * (spec.umysl and .7 or 1) * (spec.duch and .6 or 1) * (spec.kamien and 1.3 or 1))), mos = s.os * (spec.duch and 2 or 1), mmp = math.max(20, 47 + 7 * l + ce.int + s.mp), amin = lo * ma, amax = hi * ma, cmin = cl * mc, cmax = ch * mc,
 		-- cel = celność w procentach (zwykłe ciosy mieczem i strzały mogą chybić); co ponad 100, zamienia się w krytyki
 		str = ce.str, dex = ce.dex, int = ce.int, cel = math.min(100, cel), nadcel = math.max(0, (cel - 100) // 4), pudlo = not czary and cel < 100, bezk = spec.pewna,
 		kryt = spec.pewna and 0 or 10 + s.kryt + (czary and s.kryc or 0) + math.max(0, (cel - 100) // 4), krytm = 200 + s.krytm, tempo = math.max(.4, as * math.max(.4, 1 + s.tempo / 100)), szyb = math.max(.4, 1 + s.szyb / 100),
 		armor = math.max(-30, s.armor), red = math.max(-30, s.armor) / (math.max(-30, s.armor) + 70), tarcza = tarcza, blok = tarcza and math.min(90, s.blok) or 0,
-		hpr = s.hpr, mpr = 4 + s.mpr, zas = b1 and b1.d.zas or 0, dlugi = b1 ~= nil and b1.d.dwu == true and b1.d.typ == "miecz", typ = b1 and b1.d.typ or "miecz", cios = b1 and b1.d.cios, wz = wz, wd = wd,
+		hpr = s.hpr, mpr = 5 + s.mpr, zas = b1 and b1.d.zas or 0, dlugi = b1 ~= nil and b1.d.dwu == true and b1.d.typ == "miecz", typ = b1 and b1.d.typ or "miecz", cios = b1 and b1.d.cios, wz = wz, wd = wd,
 		-- zywk = żywioł, którym strzela kostur; strz = co leci zamiast strzały; trz = jak kotek trzyma broń; krwaw, slam i wybt: krwawienie, wstrząs młota i wybuch kuli z armatki
 		zywk = b1 and b1.d.zywk, strz = b1 and b1.d.strz, trz = b1 and b1.d.trz or b2 and b2.d.para == "rozdzka" and "fokus" or nil, krwaw = s.krwaw, kryc = s.kryc, slam = s.slam, wybt = s.wybt,
 		unik = spec.kamien and 0 or math.clamp(5 + s.unik, 0, 60), luck = s.luck, sloty = Po.slot5 and 5 or 4, spec = spec, moc = moc,
@@ -256,6 +256,9 @@ function Po.licz()
 	local dom, ile = nil, 0
 	for _, k in { "ogien", "zimno", "blysk" } do local v = s[k] + wz[k] if v > ile then dom, ile = k, v end end
 	Po.S.dom = dom
+	-- cięcie: barwa broni; mocny żywioł z drzewka i biżuterii przebija się tylko przez broń, która nie ma własnego
+	local wb = b1 and Rz.wyglad(b1)
+	Po.S.smuga = wb and not wb.zyw and ile >= 40 and dom or Rz.smuga(wb)
 	Po.S.ch = {} for _, k in { "krwaw", "kryc", "slam", "wybt", "chaos", "wyb", "cud" } do if s[k] ~= 0 then table.insert(Po.S.ch, k) end end
 	-- wygląd kotka
 	local e = Po.eq

@@ -5,7 +5,7 @@
 local PAL = require(script.Parent.Paleta)
 local O = require(script.Parent.Obraz)
 local Na, M, Rz = require(script.Parent.Pie4n), require(script.Parent.Pie5bm), require(script.Parent.Pie5bp)
-local Pu = require(script.Parent.Pustynia)
+local Ps = require(script.Parent.Piesek)
 local E1, E2, E3 = require(script.Parent.Pie5b1), require(script.Parent.Pie5b2), require(script.Parent.Pie5b3)
 local B = { T = {}, POC = Rz.POC, SCENKI = {}, SMIERC = {}, PRZEM = {}, port = 1 }
 local sin, cos, pi, max, min, floor, rad = math.sin, math.cos, math.pi, math.max, math.min, math.floor, math.rad
@@ -58,8 +58,9 @@ local function klucz(et, an, r, f) return `i5ce{et}{an}{r}/{f}` end
 local function spis(et, ma, dodaj) for r = 0, 15 do for an, n in LICZ[et] do if (DUZO[an] == ma) and (ma or r % 2 == 0) and (not PRZOD[an] or r == 2) then for f = 0, n - 1 do dodaj(an, r, f) end end end end end
 local nast = {} -- obrazki następnego etapu: liczą się po trochu w czasie sceny przemiany
 local function doliczaj(duszek, et) if nast.et ~= et then nast = { et = et } spis(et, true, function(an, r, f) table.insert(nast, 1, { an, r, f }) end) spis(et, nil, function(an, r, f) table.insert(nast, { an, r, f }) end) end for _ = 1, 3 do local c = table.remove(nast) if c then duszek(klucz(et, c[1], c[2], c[3]), M.pies, c[2] * 22.5, et, c[1], c[3]) end end end
-local SZC = { 1.5, 2, 2.7, 3.5 } -- mały pies i jak rośnie
-local function szczeniak(duszek, r, an, f, k) return duszek(`i5szcz{an}{r}{f}{k}`, Pu.pies, r * 22.5, an, f, true, SZC[k]) end
+-- pies przed walką i po niej: { stopień z Piesek.luau, mnożnik }. 1-4 rośnie na olbrzyma, 8-5 maleje i z powrotem przechodzi przez swoje stopnie, aż znów jest wesołym kundelkiem
+local SZC = { { 5, 1 }, { 5, 1.14 }, { 5, 1.3 }, { 5, 1.48 }, { 0, 1.15 }, { 2, 1.15 }, { 4, 1.05 }, { 5, 1.2 } }
+local function szczeniak(duszek, r, an, f, k) return duszek(`i5szcz{an}{r}{f}{k}`, Ps.rys, r * 22.5, an, f, SZC[k][1], true, SZC[k][2]) end
 function B.rysuj(w, duszek, czas, r)
 	if w.typ == "i5klod" then local f = w.bl > 0 and 3 + floor(czas * 16) % 2 or floor(czas * 4) % 2 return duszek(`i5klodz{f}`, Rz.klodka, f) end
 	if w.typ == "i5banka" then local f = floor(czas * 4 + w.faza) % 2 return duszek("i5banka" .. f, Rz.banka, f) end
@@ -92,7 +93,7 @@ function B.duszki(dodaj, duszek, czas)
 	local X, Y = s.x + PO[1] - .4, s.y + PO[2] + .4
 	if B.kon and por < .15 then if not zamT then zamT = czas end dodaj(duszek("i5zamek" .. (czas % 3 < .2 and 1 or 0), Rz.POC.i5zamek, czas % 3 < .2 and 1 or 0), { x = X, y = Y }, 1.1 + max(0, 1 - (czas - zamT) * 4) * 4)
 	else zamT = nil local f = floor(min(3, max(0, por + .3))) * 4 + floor(czas * 7) % 4 dodaj(duszek("i5wir" .. f, Rz.POC.i5wir, f), { x = X, y = Y }, 1.1 + sin(czas * 2) * .08) end
-	if B.kon then local r = czas % 6 local an, f = B.kon[3] or r < 4 and "siedzi" or r < 5.2 and "stoi" or "wyje", floor(czas * (B.kon[3] and 12 or 6)) % 4 dodaj(szczeniak(duszek, B.kon[3] and 14 or 2, an, f, 1), { x = B.kon[1], y = B.kon[2] }, 0) end
+	if B.kon then local r = czas % 6 local an, f = B.kon[3] or r < 4 and "siedzi" or r < 5.2 and "stoi" or "wyje", floor(czas * (B.kon[3] and 12 or 6)) % 4 dodaj(szczeniak(duszek, B.kon[3] and 14 or 2, an, f, 5), { x = B.kon[1], y = B.kon[2] }, 0) end
 	if not w or w.hp <= 0 and not w.kona then return end
 	-- zatrzaśnięte kłódki
 	if B.zam and w.typ == "i5cer3" then for _, z in B.zam do dodaj(duszek("i5klodz2", Rz.klodka, 2), { x = z[1], y = z[2] }, max(0, .3 - (czas - z[3])) * 4) end end
@@ -110,7 +111,7 @@ function B.podloga(ekran) if G_ then E1.podloga(ekran, B, G_) E3.podloga(ekran, 
 function B.czysc() B.jez, B.smig, B.lont, B.zam, B.kon, B.port = nil, nil, nil, nil, nil, 1 por = 1 end
 
 -- ---------- sceny ----------
--- Mały pies z trzema obrożami truchta od portalu, siada i szczeka. Portal błyska, pies rośnie, rośnie i rośnie. Trzy głowy patrzą na siebie: żadna się tego nie spodziewała.
+-- Pies, którego zna się z poprzednich światów, truchta od portalu, siada i szczeka; dwie boczne głowy jeszcze śpią. Portal błyska, pies rośnie, rośnie i rośnie. Trzy głowy patrzą na siebie: żadna się tego nie spodziewała.
 B.SCENKI.i5cer = { dl = 7, im = 5.2, f = function(w, t, N)
 	local G = N.G w.fazaB, w.wol, w.pod, w.z, w.stan, w.maly, w.rot, w.et_ = 1, nil, nil, 0, "scena", 1, 45, nil w.x, w.y = w.dx, w.dy
 	if t < 1.5 then local e = t / 1.5 w.x, w.y = lin(w.dx - 10, w.dx, e), lin(w.dy + 10, w.dy, e) w.an, w.fr = "idzie", floor(t * 12) % 4 B.port = 1 if N.raz("nu" .. floor(t * 5)) then G.dzwiek("g_nozki", .5, 1.3) end
@@ -157,7 +158,7 @@ B.SMIERC.i5cer3 = { dl = 10.4, tempo = .35, cicho = true, f = function(w, t, N)
 	elseif t < 4.6 then w.et_, w.an, w.fr = 3, "idzie", floor(t * 12) % 8 w.rot = 45 + (t - 3.1) / 1.5 * 1080 if N.raz("ob" .. floor(t * 6)) then G.dzwiek("g_kroki", .7, .8) N.pyl(w.x, w.y, 2.4, 4, { PAL.i5murj, PAL.i5mur }, 4) end
 	elseif t < 6 then w.et_, w.an, w.fr = 4, "spi", floor(t * 2) % 2 if N.raz("bec") then G.dzwiek("cialo", 1.2, .5) G.wstrzas(6) N.pyl(w.x, w.y, 3, 26, { PAL.i5murj, PAL.i5mur }, 6) end if N.raz("ch" .. floor(t * 1.2)) then G.dzwiek("g_borsuk", .7, .45) end
 	else
-		local k = t < 6.3 and 4 or t < 6.55 and 3 or t < 6.8 and 2 or 1 w.maly = k
+		local k = t < 6.3 and 4 or t < 6.55 and 3 or t < 6.8 and 2 or 1 w.maly = 4 + k
 		if N.raz("ma" .. k) then G.dzwiek("g_pop", 1, .7 + (4 - k) * .2) N.pyl(w.x, w.y, k * .7, 8 + k * 7, GWI, 7, 1) if k == 4 then N.pyl(w.x, w.y, 4, 50, FUT, 10, 2) G.dzwiek("wielkie", .8, 1.3) end end
 		w.an, w.fr = t > 8.3 and t < 8.6 and "wyje" or "siedzi", floor(t * 7) % 4
 		if t > 7.2 then local e = min(1, max(0, t - 9.3) / .9) B.kon = { w.sx - 3 * e, w.sy - 3 * e, e > 0 and e < 1 and "idzie" or nil } w.stan = "i5niema" w.maly = nil if N.raz("br") then G.dzwiek("g_p5brama", 1.2, .5) end if t > 7.9 and N.raz("lo") then G.dzwiek("g_p5lancuch", 1.2, .8) G.dzwiek("wielkie", .8, 1) G.wstrzas(7) N.pyl(w.dx + PO[1], w.dy + PO[2], 2, 26, GWI, 8, 3) end end

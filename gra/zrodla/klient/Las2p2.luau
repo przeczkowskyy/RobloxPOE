@@ -10,7 +10,7 @@ local sin, cos, abs, floor = math.sin, math.cos, math.abs, math.floor
 local INK, PAP, kr = PAL.tusz, PAL.papier, W.kr
 
 L.KTO = {
-	c = "l2pkrab l2pkrab l2pkrab", d = "l2pkrab l2pkrab l2kijanka l2kijanka", s = "l2komar l2komar l2komar", r = "l2kijanka l2kijanka l2kijanka l2kijanka", g = "l2kloda l2pkrab", b = "l2mul l2pkrab",
+	c = "l2pkrab l2pkrab l2pkrab", y = "l2pkrab l2pkrab l2kijanka l2kijanka", s = "l2komar l2komar l2komar", r = "l2kijanka l2kijanka l2kijanka l2kijanka", g = "l2kloda l2pkrab", b = "l2mul l2pkrab",
 	p = "l2waz l2waz", o = "l2zaba l2zaba", e = "l2zaba l2komar l2komar", f = "l2kloda l2kloda", N = "l2skrzek",
 }
 L.N = "LANTERN MIRE"
@@ -33,7 +33,7 @@ end
 
 -- ---------- mapa ----------
 L.ODC = { PAL.niebc, .16 }
-L.LOSUJ = { gr = { c = 5, d = 4, s = 4, r = 2, g = 3, b = 3, p = 2, o = 2, e = 2, f = 1 }, ile = 35, N = 2, staw = 4, jez = 1, bagno = 11 }
+L.LOSUJ = { gr = { c = 5, y = 4, s = 4, r = 2, g = 3, b = 3, p = 2, o = 2, e = 2, f = 1 }, ile = 35, N = 2, staw = 4, jez = 1, bagno = 11 }
 L.KRAJ = {
 	-- odpływ: pasy mułu i kałuże; na arenie róża wiatrów ze starych kamieni
 	zie = function(x, y, q)

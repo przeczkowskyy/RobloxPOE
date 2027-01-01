@@ -6,7 +6,7 @@ local Bo, Re, Rz = require(script.Parent.Pie4p2b), require(script.Parent.Pie4p2r
 local L = {}
 local floor, atan2, pi, abs, sin = math.floor, math.atan2, math.pi, math.abs, math.sin
 L.N, L.MO = "BAD LUCK LANE", 8.6
-L.LOSUJ = { gr = { r = 4, p = 3, b = 3, o = 3, s = 3, e = 2, f = 4, g = 2, c = 5, d = 3 }, ile = 35, N = 3, staw = 0 }
+L.LOSUJ = { gr = { r = 4, p = 3, b = 3, o = 3, s = 3, e = 2, f = 4, g = 2, c = 5, y = 3 }, ile = 35, N = 3, staw = 0 }
 L.ODC = { PAL.i4fioj, .16, .98 }
 -- podłoga areny to wielkie lustro pęknięte na 8 kawałków (od środka do RU1 klocków); z tych samych liczb korzysta MADAME JINX
 L.POLA, L.RU1 = 8, 15.8
@@ -56,7 +56,7 @@ L.KRAJ = {
 	},
 }
 L.KTO = {
-	r = "i4klaun i4klaun i4klaun", p = "i4balon i4balon", b = "i4popc i4klaun i4klaun", o = "i4noga i4klaun i4klaun", s = "i4noga i4balon", e = "i4popc i4noga", f = "i4klaun i4balon i4noga", g = "i4popc i4balon", c = "i4rekin i4klaun", d = "i4rekin i4rekin", N = "i4lapa",
+	r = "i4klaun i4klaun i4klaun", p = "i4balon i4balon", b = "i4popc i4klaun i4klaun", o = "i4noga i4klaun i4klaun", s = "i4noga i4balon", e = "i4popc i4noga", f = "i4klaun i4balon i4noga", g = "i4popc i4balon", c = "i4rekin i4klaun", y = "i4rekin i4rekin", N = "i4lapa",
 }
 
 -- ---------- pani pecha ----------

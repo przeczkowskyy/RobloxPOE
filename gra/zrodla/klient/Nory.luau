@@ -205,7 +205,7 @@ function No.wejscie(n, l, t)
 	for runda = 1, 3 do
 		for _, q in kol do
 			local i, j = q % 1000, q // 1000
-			if zn(n, i, j) ~= "." or not nr[q] or zle[nr[q]] then continue end
+			if zn(n, i, j) ~= "." or not nr[q] or zle[nr[q]] or runda < 3 and t.szlak(i, j, .9) then continue end
 			local los = gs:NextNumber()
 			local x, y = t.srodek(n, i, j)
 			local ok = true

@@ -403,8 +403,8 @@ PRZEM.s5krol = { dl = 10.4, zm = 6.3, im = 8.6, pod = "a king's home is his cast
 		end
 		-- Grimalkin z psem
 		if t > 2 then
-			local r = H.k8(G.kat(w.x - gx, w.y - gy)) local an = t < 2.6 and "idzie" or t < 3 and "patrzy" or t < 5.2 and "czaruje" or "smieje" local e = min(1, (t - 2) / .6)
-			klatka(`s5g{an}{an == "smieje" and 1 or r}`, gx + (1 - e) * 4, gy + (1 - e) * 4, 0, f) klatka(`s5p{e < 1 and "idzie" or "siedzi"}{e < 1 and r or 1}`, gx + 2 + (1 - e) * 4, gy + .9 + (1 - e) * 4, 0, f)
+			local r = G.kat(w.x - gx, w.y - gy) local an = t < 2.6 and "idzie" or t < 3 and "patrzy" or t < 5.2 and "czaruje" or "smieje" local e = min(1, (t - 2) / .6)
+			N.para({ x = gx + (1 - e) * 4, y = gy + (1 - e) * 4, rot = an == "smieje" and 45 or r, an = an, f = f }, { x = gx + 4.4 + (1 - e) * 4, y = gy + .6 + (1 - e) * 4, rot = e < 1 and r or an == "smieje" and 45 or 67.5, an = e < 1 and "idzie" or an == "smieje" and t > 5.6 and "wyje" or "siedzi", f = f, st = 4 }, .8, t)
 			if t > 3 and t < 4 and N.raz("is" .. floor(t * 12)) then local u = t % .5 * 2 N.pyl(gx + (w.x + 2.6 - gx) * u, gy + (w.y - 1.6 - gy) * u, .4, 4, CZA, 3, 3) end
 			if t > 3 and N.raz("cza") then G.dzwiek("g_portal", 1, .7) end if t > 5.2 and N.raz("sm") then G.dzwiek("g_smiechM", 1.2, .7) end
 			if t > 6.1 and N.raz("puf") then N.pyl(gx, gy, 1.6, 30, CZA, 7, 2) end
@@ -441,10 +441,13 @@ SMIERC.s5zamcz = { dl = 13.2, tempo = .4, cicho = true, f = function(w, t, N)
 			if N.raz("wr") then G.dzwiek("g_portal", 1.3, .7) G.dzwiek("g_gong", .9, 1.2) G.krag(PX, PY, 6, .6, cZL) end if N.raz("s" .. floor(t * 1.6)) then N.pyl(PX, PY, 2, 2, { ZL, PAL.s5ogj, PAP }, 4, 3) end
 		end
 		if t > 4.9 and t < 10.4 then
-			-- idą zza gruzów pod wrota; Grimalkin odwraca się, śmieje i ciągnie łańcuch
-			local u = min(1, (t - 4.9) / 1.5) local x, y = X - .6 + (PX - 1 - X + .6) * u, Y + 6 + (PY - 2.4 - Y - 6) * u local r = H.k8(G.kat(PX - 1 - X + .6, PY - 2.4 - Y - 6)) local wej = max(0, min(1, (t - 9) / .5)) x += 1 * wej y += 2.4 * wej
-			if t < 9.5 then local an, rr = "idzie", r if t > 6.4 then an, rr = t < 7.6 and "mowi" or t < 8.5 and "smieje" or "ciagnie", t < 8.5 and 0 or H.k8(G.kat(1, 2.4)) end klatka(`s5g{an}{rr}`, x, y, wej * .6, f) end
-			local px, py = x - 1.5, y - 2 if t > 8.5 then local v = min(1, (t - 8.5) / 1.8) v = v * v px, py = PX - 2.5 + 2.5 * v, PY - 4.4 + 4.4 * v end klatka(t < 6.4 and "s5pidzie" .. r or t < 8.5 and "s5psiedzi0" or "s5pzapiera" .. H.k8(G.kat(-1.5, -2)), px, py, 0, f)
+			-- idą zza gruzów pod wrota; Grimalkin odwraca się, śmieje i ciągnie smycz
+			local u = min(1, (t - 4.9) / 1.5) local x, y = X - .6 + (PX - 1 - X + .6) * u, Y + 6 + (PY - 2.4 - Y - 6) * u local r = G.kat(PX - 1 - X + .6, PY - 2.4 - Y - 6) local wej = max(0, min(1, (t - 9) / .5)) x += 1 * wej y += 2.4 * wej
+			-- pies biegnie za nim, omija gruzy i siada z przodu
+			local v = max(0, min(1, (t - 5) / 1.5)) local m, p = nil, { x = X - 4.6 + 11.8 * v, y = Y + 6.8 - 6 * v, rot = G.kat(11.8, -6), an = "idzie", f = f, st = 4 }
+			if t < 9.5 then m = { x = x, y = y, z = wej * .6, rot = r, an = "idzie", f = f } if t > 6.4 then m.an, m.rot = t < 7.6 and "mowi" or t < 8.5 and "smieje" or "ciagnie", t < 8.5 and 22.5 or G.kat(1, 2.4) end end
+			if t > 8.5 then local v = min(1, (t - 8.5) / 1.8) v = v * v p.x, p.y = X + 7.2 + (PX - X - 7.2) * v, Y + .8 + (PY - Y - .8) * v p.an, p.rot = "zapiera", G.kat(.8, -6.4) elseif t > 6.5 then p.an, p.rot = "siedzi", 22.5 end
+			N.para(m, p, t > 8.5 and .1 or .8, t)
 			if t > 6.4 and N.raz("mow") then G.dzwiek("g_smiechM", .9, 1.1) H.baner("DO YOU CATS NEVER SLEEP?!", "sixteen hours a day, actually", PAL.s5fioj) end
 			if t > 8.5 and N.raz("cia" .. floor(t * 3)) then G.dzwiek("g_grzechot", .7, 1.2) G.dzwiek("g_nozki", .4, 1.3) end if t > 7.6 and N.raz("sm") then G.dzwiek("g_smiechM", 1.2, .7) end if t > 9.4 and N.raz("w1") then G.dzwiek("g_portal", .9, 1.4) N.pyl(PX, PY, 1, 10, { ZL, PAP, PAL.s5fioj }, 6, 3) end
 		end

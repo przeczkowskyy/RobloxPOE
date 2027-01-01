@@ -206,8 +206,8 @@ function B.start(N, RU)
 		local u, n, tem = w.t - q.t0, fa + 2, ({ 1.3, 1.12, .95 })[fa]
 		if q.ile < n and u > .3 + q.ile * tem then
 			local par, rot = (q.par + q.ile) % 2, G.kat(-1, 1) q.ile += 1 q.pt = w.t G.dzwiek("g_kamien", .8, .8) G.dzwiek("ogien", .5, .7) G.wstrzas(3)
-			for i = 0, 13 do if i % 2 == par then
-				local uc = -19.5 + i * 3 local c = sqrt(max(0, 18.2 * 18.2 - uc * uc))
+			for i = -1, 14 do if i % 2 == par then
+				local uc = -19.5 + i * 3 local c = sqrt(max(0, 23 * 23 - uc * uc))
 				if c > 3 then
 					local X, Y = w.dx + (uc + c) * .7071, w.dy + (uc - c) * .7071
 					Be.pas(X, Y, rot, c * 2, 1.36, tem, sila(w, 25, 31), w, function() if i // 2 % 3 == 0 then G.dzwiek("ogien", .7, 1.1) G.wstrzas(3) end for e = 1, floor(c / 1.7) do sypnij(X - .7071 * e * 3.4, Y + .7071 * e * 3.4, .8, 3, ISK, 8) end end, { kolor = cLA, ef = "ogien" })

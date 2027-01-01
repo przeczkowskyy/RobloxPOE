@@ -115,7 +115,7 @@ function B.start(N)
 		local LI = fa == 1 and { 1, 2, 3, 4 } or fa == 2 and { 1, 2, 3, 4, 3, 2, 1 } or { 4, 3, 2, 1, 2, 3, 4, 3, 1 } local co = fa == 3 and .56 or .6
 		for i, k in LI do if Bo.raz(w, "r" .. i, .35 + (i - 1) * co) then
 			local p = PIER[k] G.dzwiek("rzut", .8, .7) sypnij(w.x, w.y, 1.4, 5, DRZ, 5)
-			Be.stozek(w.x, w.y, 0, 180, p[2], .85, Bo.sila(w, 24, 30), w, function(X, Y) G.wstrzas(4) G.dzwiek("g_kamien", .9, .9 + k * .08) for j = 0, 9 + k * 2 do local a = j / (10 + k * 2) * 2 * pi local r = (p[1] + p[2]) / 2 + los(-1, 1) sypnij(X + cos(a) * r, Y + sin(a) * r, .5, 2, KAM, 6) end end, { od = p[1] })
+			Be.stozek(w.x, w.y, 0, 180, k == 4 and 44 or p[2], .85, Bo.sila(w, 24, 30), w, function(X, Y) G.wstrzas(4) G.dzwiek("g_kamien", .9, .9 + k * .08) for j = 0, 9 + k * 2 do local a = j / (10 + k * 2) * 2 * pi local r = (p[1] + p[2]) / 2 + los(-1, 1) sypnij(X + cos(a) * r, Y + sin(a) * r, .5, 2, KAM, 6) end end, { od = p[1] })
 			for j = 0, 5 + k * 2 do local a = j / (6 + k * 2) * 2 * pi + k local r = (p[1] + p[2]) / 2 + (j % 2 - .5) * 1.6 lec(w, "s4gruz", w.x + cos(a) * r, w.y + sin(a) * r, .85, nil, function(z_) return (j % 4 + floor(z_.t * 9) % 2 * 4) % 8 end) end
 		end end
 		if w.t > .35 + #LI * co + .7 then Bo.wolny(w, .5) end

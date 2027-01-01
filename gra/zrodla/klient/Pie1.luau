@@ -16,7 +16,7 @@ local ZA, SP, SZ, SZC, DR = PAL.i1zar, PAL.i1spal, PAL.i1szn, PAL.i1sznc, PAL.i1
 L.N, L.MO, L.MAPA, L.WAGA = "ASHEN GATES", 8.2, "i1spal", { 8.4, 5.6 }
 
 -- ---------- krajobraz ----------
-L.LOSUJ = { gr = { r = 5, p = 3, b = 3, o = 3, s = 2, e = 3, f = 3, g = 3, d = 4 }, ile = 35, N = 3, boss = "M", duze = "EAE", staw = 1 }
+L.LOSUJ = { gr = { r = 5, p = 3, b = 3, o = 3, s = 2, e = 3, f = 3, g = 3, y = 4 }, ile = 35, N = 3, boss = "M", duze = "EAE", staw = 1 }
 L.ODC = { PAL.i1bord, .08, 1 }
 -- popiół w spokojnych łatach, gdzieniegdzie spalony do skały
 function L.popiol(q) if q.s > .46 then return q.k == 1 and "i1popj" or "i1pop", 0 elseif q.s < -.58 then return q.k == 1 and "i1zar" or "i1popc", 0 end return q.k == 1 and "i1pop" or "i1popc", 0 end
@@ -233,7 +233,7 @@ L.T = {
 	i1bilet = { n = "PAPERCUT", hp = 38, exp = 13, zl = { 5, 11 }, r = .55, wys = 1.5, pas = 2.2, prog = 5, hoj = 0, od = 24, go = 42, re = .1, glos = { "papier", .4, 1.6 }, kol = { PAP, WO, CZ } },
 }
 L.KTO = {
-	r = "i1diab i1diab i1diab", p = "i1waliz i1waliz", b = "i1cerb i1diab i1diab", o = "i1swiec i1diab i1diab", s = "i1swiec i1waliz", e = "i1cerb i1swiec", f = "i1diab i1waliz i1swiec", g = "i1cerb i1waliz", d = "i1adw i1diab i1diab", N = "i1auto",
+	r = "i1diab i1diab i1diab", p = "i1waliz i1waliz", b = "i1cerb i1diab i1diab", o = "i1swiec i1diab i1diab", s = "i1swiec i1waliz", e = "i1cerb i1swiec", f = "i1diab i1waliz i1swiec", g = "i1cerb i1waliz", y = "i1adw i1diab i1diab", N = "i1auto",
 }
 L.STANY = { "i1tupie", "i1znika", "i1kluje", "i1zamach", "i1bez", "i1szczek", "i1kloca", "i1klania", "i1ciemny", "i1zapala", "i1sklad", "i1tnie", "i1papier", "i1czyta", "i1sprzeciw", "i1tasma" }
 

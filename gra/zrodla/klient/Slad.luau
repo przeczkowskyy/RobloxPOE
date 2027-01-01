@@ -39,11 +39,13 @@ local function szlak() for _, n in Las.N do if not Ka.st.mini[n] and not Ka.zame
 -- pokonany główny boss strefy: dziadek ma do opowiedzenia, co dalej (komiks)
 local function mog(x, y) local q = Sl.komiks and Sl.komiks() return q and { id = "komiks" .. q.id, t = "TELL GRANDPA THE NEWS", d = q.d, x = x, y = y, z = 4 } or nil end
 local function wZaulku()
-	local s = Ka.st
+	local s, Zl = Ka.st, Sl.zl
 	if s.lek ~= 2 then return { id = "mog", t = "TALK TO GRANDPA MOG", d = "The old cat with the green hat. He knows how to fight.", x = 24.6, y = -16.6, z = 4 } end
-	local k = mog(24.6, -16.6)
+	local k = Zl and Zl.celB() or mog(24.6, -16.6) or Sl.dalej and Sl.dalej(BRAMA[1], BRAMA[2])
 	if k then return k end
 	if s.krol > 0 and not s.podz then return { id = "mog2", t = "TELL GRANDPA THE NEWS", d = "The Rat King is beaten! Old Mog will want to hear it.", x = 24.6, y = -16.6, z = 4 } end
+	k = Zl and Zl.celB(true)
+	if k then return k end
 	local ile = 0
 	for _ in Po.plecak do ile += 1 end
 	if s.wszedl and not s.sprz and ile > 3 then local o = kupiec() if o then return { id = "sklep", t = "SELL WHAT YOU DON'T NEED", d = "The SHOPKEEPER buys everything. Open his SELL tab.", x = o.st[1], y = o.st[2], z = 4 } end end
@@ -59,7 +61,8 @@ end
 local function wObozie()
 	local kar = O.gdzie == "karawan"
 	local dz = Mi.BAZY[O.gdzie] and Mi.BAZY[O.gdzie].DZIAD
-	local k = mog(dz and dz.st[1] or kar and -7.4 or -7.2, dz and dz.st[2] or kar and -7.6 or -7.4)
+	local br = nil for _, o in Mi.OB[O.gdzie] or {} do if o.okno == "mapa" then br = o end end
+	local k = Sl.zl and Sl.zl.celB() or mog(dz and dz.st[1] or kar and -7.4 or -7.2, dz and dz.st[2] or kar and -7.6 or -7.4) or br and Sl.dalej and Sl.dalej(br.x, br.y - .3) or Sl.zl and Sl.zl.celB(true)
 	if k then return k end
 	local n = szlak()
 	if not n then return nil end
@@ -97,6 +100,8 @@ local function wKrainie(n)
 			if w then return cel("gn" .. m.ile(), `SMASH THE NESTS  {m.ile()}/{m.trzeba}`, "A nest spits out rats until you smash it. It hides an item!", w.x, w.y, 3) end
 		end
 	end
+	local zl = Sl.zl and Sl.zl.cel(n) -- robota dla kota z obozu
+	if zl then return zl end
 	if not s.mini[n] then
 		local x, y = Ka.punkt(n, "B")
 		if not x then x, y = Ka.punkt(n, "M") end

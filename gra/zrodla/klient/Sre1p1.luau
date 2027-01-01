@@ -37,7 +37,7 @@ L.KRAJ = {
 	brzeg = { "sitowie", .5, "kwiat", .3 }, naWodzie = { { "lilia", .1 }, { "kaczka", .035 } },
 	sciany = { { "bela", 14, 6 }, { "krzak", 16, 5 }, { "cel", 10, 9 }, { "lukw", 8, 10 }, { "donica", 8, 10 }, { "beczka", 5, 14 }, { "lampa", 9, 15 } },
 	luz = { { "kepa", 130, 1.3 }, { "kwiat", 150, 1.1 }, { "strzala", 46, 2.4 }, { "slomka", 40, 2 } },
-	jezioro = { "wozek" },
+	jezioro = {},
 	arena = { tyl = { "trybuna", "trybuna" }, mur = { { "bela", 7 }, { "cel", 5 }, { "lawa", 2 }, { "lukw", 2 } }, luz = { { "strzala", 26 }, { "kwiat", 16 } } },
 	duza = { tyl = { "trybuna" }, mur = { { "cel", 4 }, { "bela", 4 } }, luz = { { "strzala", 14 } } },
 	tematy = {

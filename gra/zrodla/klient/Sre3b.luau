@@ -16,7 +16,7 @@ B.T = { s3kat = { n = "BIG CHOP", boss = true, hp = 490000, bije = 2.6, exp = 56
 B.STANY = { "s3rab", "s3utkw", "s3tnie", "s3dziura", "s3wir", "s3drwa", "s3cebula", "s3placz", "s3timb", "s3szyb", "s3p3prz" }
 -- czasy: cięcie, zapadanie pierwszych i drugich kawałków, jedno drzewo, jedna kłoda
 local CIE, ZA1, ZA2, KRZ, KRK = 1.05, 1.6, 1.45, 1.5, 1.2
-local RO = 18
+local RO = 25
 local function ileC(w) return (w.fazaB or 1) == 1 and 2 or 3 end
 local function czT(w) local a = ileC(w) * CIE + .3 return a, a + ZA1, a + ZA1 + ZA2 end -- początek zapadania, pierwszy łup, drugi łup
 M.WYG.s3kat.st = {
@@ -190,7 +190,7 @@ function B.krok(dt)
 			-- barwa kawałka idzie w w.faza: tuż po pierwszym łupnięciu jest już odwrócona
 			B.byl = X * 100 + l[1].x local kl = floor((B.kl or 0) + .5) G.dzwiek("rozpad", 1.2, .6) G.dzwiek("wielkie", 1, .7) G.wstrzas(8)
 			for k = 1, 26 do local a, r = N_.los(0, 6.28), sqrt(g:NextNumber()) * 17 local x, y = w.dx + cos(a) * r, w.dy + sin(a) * r if kawalek(l, x, y) == kl then N_.sypnij(x, y, 1, 4, BRU, 7) end end
-			if zyje and kawalek(l, kot.x, kot.y) == kl and (kot.x - w.dx) ^ 2 + (kot.y - w.dy) ^ 2 < 19 ^ 2 and kot.niet <= 0 and kot.anim ~= "zryw" then G.boli((B.Bo and B.Bo.sila or N_.sila)(w, 27, 33), 0, 0, 0, w, "podrzut") end
+			if zyje and kawalek(l, kot.x, kot.y) == kl and N_.Be.wSali(kot.x, kot.y) and kot.niet <= 0 and kot.anim ~= "zryw" then G.boli((B.Bo and B.Bo.sila or N_.sila)(w, 27, 33), 0, 0, 0, w, "podrzut") end
 		end end
 		if w.t < T2 then B.kl = w.faza end
 	end
@@ -205,7 +205,7 @@ function B.podloga(ekran, O)
 	local T0, T1, T2 = czT(w)
 	if w.stan == "s3tnie" and w.t > T0 and w.t < T2 then
 		local kl = floor(w.faza + .5) local od, do_ = w.t < T1 and T0 or T1, w.t < T1 and T1 or T2 local e = (w.t - od) / (do_ - od) local mig = e > .72 and floor(w.t * 12) % 2 == 0
-		local KR = 1.5 for i = -11, 11 do local v = i * KR local c = RO * RO - v * v if c > 1 then c = sqrt(c)
+		local KR = 1.5 for i = -16, 16 do local v = i * KR local c = RO * RO - v * v if c > 1 then c = sqrt(c)
 			local pr = { -c, c } for _, p in l do if abs(p.vy) > .02 then local u = p.x - w.dx + (v - (p.y - w.dy)) * p.vx / p.vy if abs(u) < c then table.insert(pr, u) end end end table.sort(pr)
 			for k = 1, #pr - 1 do local a, b = pr[k], pr[k + 1] if b - a > .3 and kawalek(l, w.dx + (a + b) / 2, w.dy + v) == kl then local dr = mig and .12 or 0 H.odcinek(ekran, w.dx + a, w.dy + v + dr, w.dx + b, w.dy + v + dr, KR * .5, min(1, .35 + e * .8), mig and cz or O.c(PAL.s3dacrc), ci) end end end end
 	end

@@ -871,6 +871,65 @@ BAZY={
     **{i:ub(f) for i,f in dict(xhelm1=x_korona,xhelm2=x_pomysl,xhelm3=x_akwarium,xzbroja1=x_plaszcz,xzbroja2=x_kaktus,xzbroja3=x_szklo,xspodnie1=x_uciekaja,xspodnie2=x_kanapa,xspodnie3=x_glodne,xbuty1=x_goracy,xbuty2=x_lyzwa,xbuty3=x_skarpeta,
         xrece1=x_bokser,xrece2=x_lepkie,xrece3=x_kuchenne,xamulet1=x_dzwon,xamulet2=x_serce,xamulet3=x_kiel,xpier1=x_kot,xpier2=x_dwa,xpier3=x_zab,xpier4=x_humor).items()},
 }
+# ---------- runy: kocie zawieszki na sznurku (Runy.luau), stopień widać po liczbie koralików u góry ----------
+def r_sznur(s,t):
+    for q in(-1,1): s.cz(linia(s,22+q*9,3,22,13,1.8),'zlotoc',1)
+    for i in range(t): s.cz(s.el(22+(i-(t-1)/2)*6.4,5,2.7,2.7),('niebj','fioletj','zloto')[t-1],1)
+def r_pazur(s):
+    for x,g in((12,0),(22,3),(32,0)): s.cz(s.pol([(x-4,15+g),(x+4,15+g),(x+3.4,25+g),(x-3,39+g),(x-3.6,27+g)]),'pazur')
+    s.cz(s.pr(7,12,30,7),'czer');s.cz(s.el(22,15.4,2.4,2.4),'zloto',1)
+def r_klaczek(s):
+    P=[(22+(15 if i%2 else 9.4)*np.cos(i*np.pi/9),27+(14.4 if i%2 else 9.4)*np.sin(i*np.pi/9)) for i in range(18)]
+    s.cz(s.pol(P),'blysk');s.cz(s.pol([(24,17),(16,28),(21.4,28),(18,37),(28.6,25),(22.6,25),(27,17)]),'papier',1)
+    for x,y in((6,18),(38,19),(7,37)): s.cz(s.el(x,y,1.6,1.6),'blyskj',1)
+def r_zar(s):
+    s.cz(s.pol([(22,9),(30,19),(36,27),(33,37),(22,41),(11,37),(8,28),(14,22),(15,16)]),'ogien')
+    s.cz(s.pol([(22,20),(28,29),(26,36),(22,38),(17,36),(15.6,30)]),'ogienj',1,0);s.cz(s.pol([(22,28),(24.6,33),(22,36.4),(19.4,33)]),'blyskj',1,0)
+def r_ryba(s):
+    s.cz(s.pol([(28,27),(41,17),(38.4,27),(41,37)]),'zimno');s.cz(s.el(19,27,14.6,9.4),'zimnoj');s.cz(s.el(10.6,24.6,2,2),'tusz',1,0)
+    for x in(18,23,28): s.kres(linia(s,x,21,x+2,27,1.1));s.kres(linia(s,x+2,27,x,33,1.1))
+    s.cz(s.pol([(13,18.4),(21,12.6),(25,18.6)]),'zimno',1)
+    for x in(12,19,26): s.cz(s.pol([(x-1.8,35),(x+1.8,35),(x,41)]),'papier',1)
+def r_wasy(s):
+    for q in(-1,1):
+        for y0,y1 in((25,18),(28,28),(31,38)): s.cz(linia(s,22+q*6,y0,22+q*19,y1,1.9),'papier',1)
+    s.cz(s.el(17.6,31,5.8,5),'papier');s.cz(s.el(26.4,31,5.8,5),'papier');s.cz(s.pol([(16,20),(28,20),(22,28.4)]),'roz')
+def r_dzwonek(s):
+    s.cz(s.el(22,36.6,3.4,3.4),'zlotoc',1);s.cz(s.el(22,23,12,12)&(s.y<26)|s.pol([(10,23),(34,23),(37,34),(7,34)]),'zloto');s.cz(s.pr(6,32,32,4),'zlotoc',1);s.cz(s.pol([(14,18),(17,15),(17,28),(13.6,28)]),'blyskj',1,0)
+def r_tunczyk(s):
+    s.cz(s.el(22,36,16,5.4)|s.pr(6,21,32,15),'nieb');s.cz(s.el(22,20,16,5.4),'stalj',1);s.cz(s.el(22,20,11.6,3.2),'stal',1,0)
+    s.cz(s.el(20,31.4,7,4),'czerj',1);s.cz(s.pol([(26,31.4),(32,27.4),(32,35.4)]),'czerj',1);s.cz(s.el(16.4,30.6,1,1),'tusz',1,0)
+def r_wieczko(s):
+    s.cz(s.el(22,27,15.4,14),'stal');s.cz(s.el(22,27,11.6,10.4),'stalj',1);s.cz(s.el(22,27,8,7),'stal',1,0)
+    s.cz(s.el(22,23,4.6,5.4)&~s.el(22,22,2,2.6),'zloto',1);s.cz(s.el(22,28.4,1.8,1.8),'zlotoc',1,0)
+def r_poduszka(s):
+    for x,y in((7,16),(37,16),(7,38),(37,38)): s.cz(s.el(x,y,3.4,3.4),'zloto',1)
+    s.cz(s.pol([(7,16),(22,19),(37,16),(34.6,27),(37,38),(22,35.4),(7,38),(9.4,27)]),'fioletj');s.cz(s.el(22,30,4.6,3.6),'fiolet',1)
+    for x,y in((15.6,25.6),(20,22.4),(25,22.4),(29,25.6)): s.cz(s.el(x,y,1.9,2.2),'fiolet',1,0)
+def r_mleko(s):
+    s.cz(s.pol([(16,15),(28,15),(28,20),(34,26),(34,41),(10,41),(10,26),(16,20)]),'papier');s.cz(s.pr(14.4,11,15.2,5),'niebj',1);s.cz(s.pr(10,28,24,9),'niebj',1,0)
+    s.cz(s.el(22,33.6,3,2.4),'papier',1,0)
+    for x,y in((18,31.4),(22,29.8),(26,31.4)): s.cz(s.el(x,y,1.3,1.4),'papier',1,0)
+def r_pioro(s):
+    s.cz(s.pol([(31,10),(37,17),(35,27),(26,36),(16,38),(13,33),(16,23),(23,14)]),'ziel');s.cz(s.pol([(31,10),(37,17),(35,27),(26,36),(16,38)]),'zielj',1,0)
+    s.cz(linia(s,31,12,8,42,1.9),'papier',1)
+    for a,b,c,d in((24,21,17,22),(20,27,14,29),(27,17,35,20),(22,25,31,29)): s.kres(linia(s,a,b,c,d,1))
+def r_futro(s):
+    # miękki pompon z futra: kępki dookoła i jasny brzuszek
+    m=np.zeros((s.h,s.w),bool)
+    for i in range(9): m|=s.el(22+10.4*np.cos(i*2*np.pi/9-.3),27.4+8.8*np.sin(i*2*np.pi/9-.3),5.4,5.2)
+    s.cz(m|s.el(22,27.4,11,10),'bury');s.cz(s.el(22,29,8.4,6.8),'buryb',1)
+    for x,y in((13,20),(20,17),(28,18),(33,25),(17,27),(23,30),(27,26)): s.kres(linia(s,x,y,x+1.6,y+2.6,1));s.kres(linia(s,x+1.6,y+2.6,x+3.4,y+.4,1))
+def r_otwieracz(s):
+    for q in(-1,1): s.cz(s.pol([(22+q*2,20),(22+q*6.4,21),(22+q*10.6,41),(22+q*4.8,41)]),'czer')
+    s.cz(s.pol([(13,9),(31,9),(33,17),(28,22),(16,22),(11,17)]),'stalj');s.cz(s.el(22,15.4,5.6,5.6),'stal',1);s.cz(s.el(22,15.4,1.8,1.8),'tusz',1,0)
+    for i in range(8): s.kres(linia(s,22+3.6*np.cos(i*np.pi/4),15.4+3.6*np.sin(i*np.pi/4),22+5.4*np.cos(i*np.pi/4),15.4+5.4*np.sin(i*np.pi/4),1))
+    s.cz(s.pol([(17,3),(27,3),(25,8),(19,8)]),'zloto')
+RUNY=dict(rpaz=r_pazur,rskr=r_klaczek,rzar=r_zar,rlod=r_ryba,rwas=r_wasy,rdzw=r_dzwonek,rtun=r_tunczyk,rpok=r_wieczko,rpod=r_poduszka,rmle=r_mleko,rpio=r_pioro,rfut=r_futro)
+def runa(s,f,t): f(s);r_sznur(s,t)
+for k,f in RUNY.items():
+    for t in(1,2,3): BAZY[f'{k}{t}']=(lambda s,f=f,t=t:runa(s,f,t),None)
+BAZY['otw']=(r_otwieracz,None)
 def baza(id,duza=False):
     i=I(44,134) if duza else I();BAZY[id][duza](i);return i.gotowe()
 # ---------- znaki: rysowane w polu 24x24, w dwóch wielkościach ----------

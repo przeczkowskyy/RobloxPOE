@@ -27,12 +27,27 @@ W.menu = {
 	op = { { "WHERE DO I GO?", "gdzie", PAL.ziel }, { "THE STORY", "lore" }, { "FIGHTING", "walka" }, { "MY STATS", "staty" }, { "ITEMS AND YARN", "rzeczy" }, { "SKILLS AND TREE", "umie" }, { "TRAINING ROOF", function() Dz.trening() end, PAL.zlotoc }, PA },
 }
 Dz.LORE = {
-	"One GREAT YARN used to run under this whole city.\nIt lit the lamps, moved the cars and filled every bowl.",
-	"Then the RAT KING bit the thread and dragged the yarn\ndown his hole. Phones, alarms, police cars:\nall of them died in one night.",
-	"So we broke into the CITY MUSEUM. Swords! Bows! Wands!\nOld things made by paw can still hold a bit of thread.\nThat is why yarn makes your gear stronger.",
-	"And the taxi? It runs on fish oil. You will smell it.\nHop in, gather yarn, and take back what is ours.",
-	"I went after the King myself, with nine lives.\nI came back with one. And a bad knee.",
+	"One GREAT YARN used to run under this whole city.\nIt lit the lamps, moved the cars and filled every bowl.\nAnd at six sharp PICKLE the dog chased us. Good times.",
+	"Then GRIMALKIN wanted to be the boss. He got one vote: his own.\nSo he opened a very bad book, tied PICKLE to the GREAT YARN\nand ran. Every light in the city went out.",
+	"His spilled magic woke up the rats, the scrap and the bones.\nSo we broke into the CITY MUSEUM. Swords! Bows! Wands!\nYarn sticks to old things like that and makes them stronger.",
+	"He wants one word to work: CERBERUS. Say it right,\nand a small dog becomes a very big one. We said no.\nSo he runs, and we follow the paw prints.",
+	"I went after him myself, with nine lives.\nI came back with one. And a bad knee.\nNow it is your turn. The taxi runs on fish oil, hop in.",
 }
+-- ostatnia strona opowieści zależy od tego, jak daleko są koty
+Dz.LOREP = {
+	{ "trex", "He was in the MUSEUM, right behind the T-Rex! One tap of his cane,\nthe bones jumped at you, and he walked out the back door.\nThe paw prints lead to the woods." },
+	{ "las", "In the WILDWOOD he woke up the oldest tree there is\nand jumped into a hollow log. Did you see PICKLE?\nHe was never that big. And he never had red eyes." },
+	{ "pus", "In the DESERT he fed a riddle to the Sphinx and got a gate.\nPICKLE needs a whole rug to sleep on now.\nHe still wagged his tail at me. I saw it." },
+	{ "sre", "In the OLD KINGDOM he got himself a crown and a castle.\nYou got him out of both. Then the portal again!\nPICKLE barely fit. Two of him nearly did not." },
+	{ "azt", "And in the SUN EMPIRE we finally caught him.\nBut PICKLE was not PICKLE any more. Three heads, no leash,\nand a hole in the ground all the way down." },
+	{ "pie", "You followed a dog to the end of the world and brought him home.\nOne small head, three big bowls. At six sharp he chases us again.\nGood times." },
+}
+function Dz.lore()
+	local l = table.clone(Dz.LORE)
+	local e = Dz.postep and Dz.postep() or 0
+	if Dz.LOREP[e] then table.insert(l, Dz.LOREP[e][2]) end
+	return l
+end
 W.lore = { t = Dz.LORE, op = { { "WHERE IS HE?", "gdzie", PAL.ziel }, WROC, PA } }
 W.gdzie = { t = { function() return Dz.dokad() end }, op = { WROC, PA } }
 W.walka = {
@@ -93,7 +108,7 @@ local function lam(t, w)
 		local a = ""
 		for s in t:gmatch("%S+") do
 			local b = a == "" and s or a .. " " .. s
-			if O.szer(b) > w then table.insert(l, a) a = s else a = b end
+			if O.szer(J.got(b)) > w then table.insert(l, a) a = s else a = b end
 		end
 		table.insert(l, a)
 	end
@@ -201,12 +216,12 @@ function Dz.rysuj(czas, mx, my)
 	local px, w, h = okno.px, okno.w, okno.h
 	local x, y = okno.x, okno.y + floor((1 - okno.pok) ^ 3 * (h + 20))
 	O.zPamieci("dziad", `{okno.id}{okno.str}{w}{h}`, w, h, x, y, function()
-		H.ramka(w, h, Dz.NAZ, PAL.zielc, true)
+		H.ramka(w, h, n.naz or Dz.NAZ, n.naz and PAL.fiolet or PAL.zielc, true)
 		H.okienko(12, 38, px, px, c(PAL.trawa), false)
 		if #n.t > 1 then O.napisSr(`{okno.str}/{#n.t}`, w - 14 - O.dlN(`{okno.str}/{#n.t}`, 2), 15, PAP, 2, true) end
 	end)
-	local g = Dz.glowa(px > 80 and 1.3 or 1.05)
-	O.ikonaSr(g, x + 12 + px // 2, y + 38 + px // 2 + (mowi and floor(abs(sin(czas * 11)) * 3) or floor(sin(czas * 2.2) + .5)))
+	local g = (n.gl or Dz.glowa)(px > 80 and 1.3 or 1.05)
+	O.ikonaSr(g, x + 12 + px // 2, y + 38 + px // 2 + (n.gl and 0 or mowi and floor(abs(sin(czas * 11)) * 3) or floor(sin(czas * 2.2) + .5)))
 	-- litery pojawiają się po kolei
 	local l = lam(t, w - px - 36)
 	local z = ile
@@ -225,7 +240,7 @@ function Dz.rysuj(czas, mx, my)
 		local f = R.farba(b.q[3] or PAL.guzik)
 		local X_, Y_ = x + b.x, y + b.y
 		local nad = mx and mx >= X_ and mx < X_ + b.w and my >= Y_ and my < Y_ + b.h
-		O.zPamieci("dziadb" .. b.x .. "_" .. b.y, `{b.q[1]}{b.w}{b.q[3]}{nad}`, b.w, b.h, X_, Y_, function()
+		O.zPamieci("dziadb" .. b.x .. "_" .. b.y, `{b.q[1]}{b.w}x{b.h}{b.q[3]}{nad}`, b.w, b.h, X_, Y_, function()
 			O.owal(0, 0, b.w, b.h, 5, nad and c(PAL.zloto) or INK) O.owal(2, 2, b.w - 4, b.h - 4, 3, function(_, r) return r < 2 and f[1] or r > b.h - 10 and f[4] or f[2] end)
 			O.napisSr(b.q[1], b.w // 2, b.q.ik and b.h - 14 or b.h // 2 - 1, PAP, 2)
 		end)

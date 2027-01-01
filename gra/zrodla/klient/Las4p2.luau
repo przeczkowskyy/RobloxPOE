@@ -10,7 +10,7 @@ local sin, cos, abs, floor = math.sin, math.cos, math.abs, math.floor
 local INK, PAP, kr = PAL.tusz, PAL.papier, W.kr
 
 L.KTO = {
-	b = "l4pslug l4pslug l4pslug", c = "l4pslug l4pslug l4cma", k = "l4kret l4kret l4pslug", g = "l4pslug l4pufek l4pufek l4pufek", p = "l4plujka l4pslug l4pufek l4pufek", s = "l4slimak l4slimak l4pslug", r = "l4pufek l4pufek l4pufek l4pufek", N = "l4grzybnia",
+	b = "l4pslug l4pslug l4pslug", c = "l4pslug l4pslug l4cma", y = "l4kret l4kret l4pslug", g = "l4pslug l4pufek l4pufek l4pufek", p = "l4plujka l4pslug l4pufek l4pufek", s = "l4slimak l4slimak l4pslug", r = "l4pufek l4pufek l4pufek l4pufek", N = "l4grzybnia",
 }
 L.N = "BOUNCY CAPS"
 L.BOSS, L.WEJ, L.SCENKI = "l4ppuff", "round one. one of them is heavy, one of them is fast", { l4ppuff = Bo.SCENKA }
@@ -35,7 +35,7 @@ end
 
 -- ---------- mapa ----------
 L.ODC = { PAL.niebc, .1 }
-L.LOSUJ = { gr = { b = 6, c = 3, k = 3, g = 4, p = 3, s = 3, r = 3 }, ile = 35, N = 2, staw = 1 }
+L.LOSUJ = { gr = { b = 6, c = 3, y = 3, g = 4, p = 3, s = 3, r = 3 }, ile = 35, N = 2, staw = 1 }
 L.KRAJ = {
 	-- ścieżki w pasy jak bieżnia; arena to kwadratowy ring: mata, narożniki i kółko na środku
 	zie = function(x, y, q)

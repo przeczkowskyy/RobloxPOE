@@ -89,11 +89,11 @@ function B.start(N, RU)
 		if q.ile < 5 and w.t > .7 + q.ile * .62 then
 			q.ile += 1 G.dzwiek("wielkie", 1, .6 + q.ile * .05) G.dzwiek("ogien", 1, .7) G.wstrzas(7) local l = {}
 			local function moze(x, y, r) for _, k in q.sch do if (k.x - x) ^ 2 + (k.y - y) ^ 2 < (r + 2.4) ^ 2 then return false end end for _, k in l do if (k[1] - x) ^ 2 + (k[2] - y) ^ 2 < 14 then return false end end return true end
-			local kx, ky = naArenie(w, w.x + dx, w.y + dy, 17.4)
-			for i = 1, 60 do
-				if #l >= 12 then break end
-				local a, r = los(0, 6.28), 4.6 + sqrt(los(0, 1)) * 12.8 local x, y = w.dx + cos(a) * r, w.dy + sin(a) * r if i == 1 then x, y = kx, ky end
-				if moze(x, y, 2.2) then table.insert(l, { x, y }) local o = #l bomba(w, "a4pbomba", x, y, 2.2, 1.3 + o * .02, sila(w, 25, 31), function(X, Y) sypnij(X, Y, 1.6, 7, LAWA, 7) if o % 4 == 1 then G.dzwiek("wielkie", .5, 1.1) end G.wstrzas(1.5) end) end
+			local kx, ky = naArenie(w, w.x + dx, w.y + dy, 24)
+			for i = 1, 90 do
+				if #l >= 16 then break end
+				local a, r = los(0, 6.28), 4.6 + sqrt(los(0, 1)) * 18 local x, y = w.dx + cos(a) * r, w.dy + sin(a) * r if i == 1 then x, y = kx, ky end
+				if Be.wSali(x, y) and moze(x, y, 2.2) then table.insert(l, { x, y }) local o = #l bomba(w, "a4pbomba", x, y, 2.2, 1.3 + o * .02, sila(w, 25, 31), function(X, Y) sypnij(X, Y, 1.6, 7, LAWA, 7) if o % 4 == 1 then G.dzwiek("wielkie", .5, 1.1) end G.wstrzas(1.5) end) end
 			end
 		end
 		if w.t > 5.4 then T.sprzataj(w, "a4pdech") okno(w, 1.8) end

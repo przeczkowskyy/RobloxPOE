@@ -244,7 +244,14 @@ end
 
 -- cięcie: trzy płaskie wstęgi ciągnące się za ostrzem, od kąta a0 do a1 (stopnie, w świecie); zan = zanikanie 0..1
 local function pasy(a, b, c) return { { u32(hx(a)), 2.95, .3 }, { u32(hx(b)), 2.5, .25 }, { u32(hx(c)), 2.1, .2 } } end
-local PASY = { zwykle = pasy(PAL.papier, PAL.zloto, PAL.rudy), ogien = pasy(PAL.papier, PAL.ogienj, PAL.ogien), zimno = pasy(PAL.papier, PAL.zimnoj, PAL.zimno), blysk = pasy(PAL.papier, PAL.blyskj, PAL.blysk) }
+-- zwykle = szara stal; niżej barwy poszczególnych broni (Rz.smuga mówi, która ma którą), a na końcu żywioły, które zawsze wygrywają
+local PASY = {
+	zwykle = pasy(PAL.papier, PAL.stalj, PAL.stal), dlugi = pasy(PAL.stalj, PAL.szaryj, PAL.szary), srebro = pasy(PAL.papier, PAL.papier, PAL.stalj),
+	maczeta = pasy(PAL.papier, PAL.zielj, PAL.ziel), rapier = pasy(PAL.papier, PAL.s5roz, PAL.s5rozc), szabla = pasy(PAL.papier, PAL.aztjadj, PAL.aztjad), sztylet = pasy(PAL.papier, PAL.szlamj, PAL.szlam), gladius = pasy(PAL.papier, PAL.skoraj, PAL.skora),
+	katana = pasy(PAL.papier, PAL.s2rozj, PAL.s2roz), claymore = pasy(PAL.papier, PAL.fioletj, PAL.rzad3), topor = pasy(PAL.krem, PAL.czerj, PAL.czerc), tasak = pasy(PAL.unikj, PAL.unik, PAL.unikc),
+	ogien = pasy(PAL.papier, PAL.ogienj, PAL.ogien), zimno = pasy(PAL.papier, PAL.zimnoj, PAL.zimno), blysk = pasy(PAL.papier, PAL.blyskj, PAL.blysk),
+}
+function R.barwaSmugi(el) return (PASY[el] or PASY.zwykle)[2][1] end -- środkowa wstęga, do kręgu po uderzeniu młotem
 -- miejsca pierścienia, po którym biegnie ostrze: { przesunięcie w brudnopisie, x, y, promień, kąt }; liczone raz na zasięg broni
 local PIERSC = {}
 local function pierscien(sk)
@@ -265,7 +272,7 @@ local function pierscien(sk)
 end
 function R.luk(a0, a1, z, zan, sk, el)
 	sk = sk or 1
-	local PAS = PASY[el or "zwykle"]
+	local PAS = PASY[el or "zwykle"] or PASY.zwykle
 	czysc(80, 320)
 	local dl = abs(a1 - a0)
 	if dl < 6 then return nil end

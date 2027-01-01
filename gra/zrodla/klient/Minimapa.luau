@@ -212,7 +212,8 @@ local function zbierz(n, czas)
 			if o.mini then k = not o.otw and (o.mini == "strongbox" and "mp_box" or o.mini == "oltarz" and "mp_olt" or o.mini == "schowek" and "mp_sch") or nil
 			elseif o.wlaz then k = o.tab == "LOCKED" and "mp_klod" or "mp_dol"
 			elseif o.skrz then k = not o.otw and (o.boss and "mp_box" or "mp_skrz") or nil
-			elseif o.wez then k = "mp_zad"
+			elseif o.ozd then k = nil
+			elseif o.wez or o.zlec and not o.po then k = "mp_zad"
 			elseif o.kot then local s = o.stan and o.stan() k = s and (s == "ma" and "mp_zads" or "mp_zad") or nil
 			elseif o.drap then k = o.ik
 			elseif o.nora then k = o.zn and "mp_dol" or nil

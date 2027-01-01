@@ -17,9 +17,20 @@ function Kl.wspolny(k, f, ...)
 	return s
 end
 -- obrazek czegoś z miejsca, w którym jest kotek
+-- Kl.kto = potwór, którego teraz rysuje główna pętla. Gdy w jednej klatce uzbiera się za dużo nowych obrazków (wpada cały tłum), potwór zostaje na chwilę przy poprzednim, a nowy powstaje klatkę albo dwie później: zamiast zacięcia widać płynną grę.
+Kl.kto, Kl.brak, Kl.zuz = nil, false, 0
+local LIMIT = .003 -- sekundy na nowe obrazki potworów w jednej klatce
 function Kl.obraz(k, f, ...)
 	local s = PAM[k] or kp[k]
-	if not s then s = f(...) kp[k] = s end
+	if not s then
+		if Kl.kto then
+			if Kl.zuz > LIMIT and Kl.kto.ostS then Kl.brak = true return Kl.kto.ostS end
+			local t = os.clock()
+			s = f(...)
+			Kl.zuz += os.clock() - t
+		else s = f(...) end
+		kp[k] = s
+	end
 	return s
 end
 -- to samo dla kolejki: rysuje zawczasu do schowka jednego miejsca, a gdy ten schowek już przepadł, nie robi nic

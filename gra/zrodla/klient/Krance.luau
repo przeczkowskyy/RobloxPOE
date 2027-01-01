@@ -334,6 +334,8 @@ local RZ = {}
 local function rzeczy(k)
 	if RZ.k == k then return RZ.l end
 	local t, l = TE[k], {}
+	-- atlas krainy może jeszcze jechać z serwera: czekanie tutaj zatrzymałoby całą grę, więc na razie teren jest bez drzew i nic się nie zapamiętuje
+	for _, n in t.drzewa or {} do if not require(script.Parent.Obraz).jest(n) then return l, true end end
 	for _, n in t.drzewa or {} do for _, s in require(script.Parent.Skladak).sztuki(n, t.drz or "drzewo") do table.insert(l, { s = s, j = {} }) end end
 	if t.rz then for i, f in t.rz() do if i <= t.rzile then table.insert(l, { s = f(), j = {} }) end end end
 	RZ = { k = k, l = l }
@@ -409,7 +411,8 @@ function Kr.rysuj(k, ma, w, h, jest)
 	for r = 0, h - 1 do if r == 0 then for x = 0, w - 1 do wu32(ma, x * 4, dal) end else copy(ma, r * w * 4, ma, 0, w * 4) end end
 	-- od najdalszych (góra ekranu) do najbliższych
 	local prog = floor((t.prog or .4) * KZ)
-	local rz = t.r and rzeczy(k)
+	local rz, brak = nil, nil
+	if t.r then rz, brak = rzeczy(k) end
 	for s = floor(H2 / KY / 2) + 3, -floor(H2 / KY / 2) - 12, -1 do
 		-- s = b - a; pola jednego rzędu ekranu mają tę samą różnicę
 		for a = -RA + 1, RA - 1 do
@@ -498,6 +501,7 @@ function Kr.rysuj(k, ma, w, h, jest)
 	end
 	ROMB[k] = nil
 	RZ = {}
+	return not brak -- false = teren bez drzew, warto narysować go później jeszcze raz
 end
 
 return Kr

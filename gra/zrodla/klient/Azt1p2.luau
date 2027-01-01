@@ -41,7 +41,7 @@ end
 function L.POC.a1pilka(f) local o = R.model(f * 45, 1.35) local b = o:at(0, 0, .5, 0, 1, f * 45) kr(b, 0, 0, -2, 4.4, 4, PAL.szlamj) b:m(0, 0, -2.4, 2.8, 2.8, 4.8, PAL.szlamj) for q = -1, 1, 2 do b:m(q * 1.4, 0, -1.6, .5, 4.7, 3.2, PAL.czer) end return R.duszek(o, { prog = .55 }) end
 L.T.a1dzbanek = { n = "PITCHER PERFECT", hp = 176, exp = 100, zl = { 36, 58 }, r = .9, wys = 2.8, pas = 4, prog = 10, hoj = 1, od = 24, go = 42, re = .3, glos = { "g_babelki", .6, 1.3 }, odr = .4, zyw = 20, kol = { PAL.a1ven, PAL.a1pys, PAL.a1tur, PAL.szlamj } }
 for _, s in { "a1zamach", "a1rzuca", "a1zmecz", "a1trzask" } do table.insert(L.STANY, s) end
-L.KTO = { r = "a1mrow a1mrow a1mrow", m = "a1mrow a1mrow a1zaba", t = "a1tukan a1tukan", z = "a1zaba a1zaba a1mrow", l = "a1len a1mrow a1mrow", p = "a1tukan a1zaba a1mrow", g = "a1len a1dzbanek", b = "a1zaba a1zaba a1tukan", d = "a1dzbanek a1mrow a1mrow", c = "a1dzbanek a1dzbanek", f = "a1dzbanek a1zaba a1tukan", N = "a1hotel" }
+L.KTO = { r = "a1mrow a1mrow a1mrow", m = "a1mrow a1mrow a1zaba", t = "a1tukan a1tukan", z = "a1zaba a1zaba a1mrow", l = "a1len a1mrow a1mrow", p = "a1tukan a1zaba a1mrow", g = "a1len a1dzbanek", b = "a1zaba a1zaba a1tukan", y = "a1dzbanek a1mrow a1mrow", c = "a1dzbanek a1dzbanek", f = "a1dzbanek a1zaba a1tukan", N = "a1hotel" }
 
 function L.start(N)
 	Bo.start(N, L.RU)
@@ -86,7 +86,7 @@ function L.zginal(w) Bo.zginal(w) end
 
 -- ---------- mapa ----------
 L.ODC = { PAL.a1lisc, .2, .97 }
-L.LOSUJ = { gr = { r = 3, m = 3, t = 3, z = 4, l = 3, p = 2, g = 2, b = 3, d = 4, c = 2, f = 3 }, ile = 35, N = 2, staw = 4, bagno = 7 }
+L.LOSUJ = { gr = { r = 3, m = 3, t = 3, z = 4, l = 3, p = 2, g = 2, b = 3, y = 4, c = 2, f = 3 }, ile = 35, N = 2, staw = 4, bagno = 7 }
 L.KRAJ = {
 	-- mech i ciemna trawa, ścieżki z butwiejących liści; arena to polana z wielkim okręgiem płatków
 	zie = function(x, y, q)

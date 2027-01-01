@@ -222,6 +222,7 @@ function Sk.lupSchowka(rz, nr, luck)
 		l.zl = g:NextInteger(130, 180) * nr
 		d(dobra(6, luck, r < .25 and 4 or 3)) d(g:NextNumber() < .5 and styl() or wlo("wl4"))
 		if g:NextNumber() < .5 then d(wlo("wl3")) end
+		if g:NextNumber() < .2 then d(Rz.losRuna(3)) end
 	end
 	return l
 end
@@ -229,17 +230,17 @@ end
 function Sk.lupSejfu(nr, luck)
 	local l, r = { zl = g:NextInteger(105, 135) * nr, exp = 0, rz = {} }, g:NextNumber()
 	table.insert(l.rz, dobra(6, luck, r < .04 and 4 or r < .36 and 3 or 2))
-	if g:NextNumber() < .6 then table.insert(l.rz, Rz.los(2, luck)) end
+	if g:NextNumber() < .3 then table.insert(l.rz, Rz.los(2, luck)) end
 	table.insert(l.rz, g:NextNumber() < .4 and styl() or wlo("wl3"))
 	return l
 end
 -- ołtarzyk: włóczka, doświadczenie i czasem tom umiejętności
 function Sk.lupOltarza(nr, luck)
-	local l, r = { zl = g:NextInteger(20, 40) * nr, exp = 60 * nr, rz = {} }, g:NextNumber()
-	table.insert(l.rz, wlo("wl2", 2)) table.insert(l.rz, wlo(r < .12 and "wl4" or r < .6 and "wl3" or "wl2"))
+	local l, r = { zl = g:NextInteger(20, 40) * nr, exp = Ka().expOltarz(O.gdzie), rz = {} }, g:NextNumber()
+	table.insert(l.rz, wlo("wl2")) table.insert(l.rz, wlo(r < .12 and "wl4" or r < .6 and "wl3" or "wl2"))
 	if g:NextNumber() < .35 then table.insert(l.rz, styl()) end
 	if g:NextNumber() < .25 then table.insert(l.rz, Um.rzecz(Um.los(g, 2))) end
-	if g:NextNumber() < .35 then table.insert(l.rz, dobra(6, luck, 2)) end
+	if g:NextNumber() < .25 then table.insert(l.rz, dobra(6, luck, 2)) end
 	return l
 end
 

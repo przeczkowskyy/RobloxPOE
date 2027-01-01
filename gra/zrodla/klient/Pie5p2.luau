@@ -6,7 +6,7 @@ local Bo, Re, Rz = require(script.Parent.Pie5p2b), require(script.Parent.Pie5p2r
 local L = {}
 local floor, atan2, pi, sqrt, cos, sin = math.floor, math.atan2, math.pi, math.sqrt, math.cos, math.sin
 L.N, L.MO = "THE NINTH LIFE", 8.9
-L.LOSUJ = { gr = { r = 4, p = 3, b = 3, o = 3, s = 3, e = 2, f = 4, g = 2, c = 5, d = 3 }, ile = 35, N = 3, staw = 2 }
+L.LOSUJ = { gr = { r = 4, p = 3, b = 3, o = 3, s = 3, e = 2, f = 4, g = 2, c = 5, y = 3 }, ile = 35, N = 3, staw = 2 }
 L.ODC = { PAL.i5fioj, .14, .98 }
 L.ZYC, L.ZR = 9, 13.4 -- dziewięć serc w kole, po jednym na życie: siadają na nich duchy poprzednich żyć bossa
 L.KRAJ = {
@@ -42,7 +42,7 @@ L.KRAJ = {
 	},
 }
 L.KTO = {
-	r = "i5kic i5kic i5kic", p = "i5zjawa i5kic", b = "i5straz i5kic i5kic", o = "i5garg i5kic i5kic", s = "i5garg i5zjawa", e = "i5straz i5garg", f = "i5kic i5zjawa i5garg", g = "i5straz i5zjawa", c = "i5kula i5kic", d = "i5kula i5kula", N = "i5klapa",
+	r = "i5kic i5kic i5kic", p = "i5zjawa i5kic", b = "i5straz i5kic i5kic", o = "i5garg i5kic i5kic", s = "i5garg i5zjawa", e = "i5straz i5garg", f = "i5kic i5zjawa i5garg", g = "i5straz i5zjawa", c = "i5kula i5kic", y = "i5kula i5kula", N = "i5klapa",
 }
 
 -- ---------- kot o dziewięciu życiach ----------

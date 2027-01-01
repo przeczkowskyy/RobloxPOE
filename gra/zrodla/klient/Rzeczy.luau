@@ -285,6 +285,9 @@ function MO.kosc(o, _, n)
 	end
 end
 Rz.model = MO
+local Ru = require(script.Parent.Runy) -- runy: lista, miejsca, szanse i modele
+Rz.Ru = Ru
+Ru.modele(MO)
 require(script.Parent.Zbrojownia)(MO, zk) -- nowsze bazy: maczeta, szabla, topór, kusza, kostury, tarcze, kołczany...
 
 -- sztylet, tasak z kuchni i młot z puszki po karmie na kiju
@@ -658,7 +661,9 @@ local CHP = { bron = { "chaos", "wyb", "krad" }, panc = { "kolc", "cud" }, bizu 
 local KLA = { bron = { { "tempo", 8, 18 }, { "szyb", 5, 12 }, { "hp", 10, 25 } }, panc = { { "szyb", 5, 12 }, { "hp", 10, 25 }, { "unik", 2, 5 } }, bizu = { { "hp", 10, 25 }, { "mp", 8, 20 }, { "szyb", 5, 12 }, { "luck", 10, 25 } } }
 function Rz.chaos(it, t)
 	local r = g:NextNumber()
-	t = t or r < .35 and "slot" or r < .5 and "moc" or r < .65 and "mieszanka" or r < .85 and "klatwa" or "pieczec"
+	local gm, gx = Ru.maks(it.d)
+	t = t or r < .13 and "gniazdo" or r < .35 and "slot" or r < .5 and "moc" or r < .65 and "mieszanka" or r < .85 and "klatwa" or "pieczec"
+	if t == "gniazdo" and gx <= gm then t = "slot" end -- dodatkowe miejsce na runę tylko tam, gdzie chaos może je dać
 	if #it.bon == 0 and (t == "moc" or t == "mieszanka") then t = "slot" end
 	local rodz = Rz.zBroni(it.d) and "bron" or (it.d.gdzie == "pier" or it.d.gdzie == "amulet") and "bizu" or "panc"
 	local b
@@ -667,14 +672,18 @@ function Rz.chaos(it, t)
 	elseif t == "moc" then b = it.bon[g:NextInteger(1, #it.bon)] b[2] *= 2 b.x2 = true
 	elseif t == "mieszanka" then local n = #it.bon it.bon = {} for _ = 1, n do Rz.ulepsz(it) end end
 	it.chaos = { t = t, b = (t == "slot" or t == "klatwa") and b or nil }
+	if t == "gniazdo" then Ru.gniazdo(it) end
 	zmiana(it)
 	return t, b
 end
-local PRE = { slot = "CHAOTIC ", klatwa = "CURSED ", pieczec = "SEALED " }
+local PRE = { slot = "CHAOTIC ", gniazdo = "CHAOTIC ", klatwa = "CURSED ", pieczec = "SEALED " }
 -- dwa = końcówka wersji w drugim wierszu (na karcie)
 function Rz.nazwa(it, dwa) local w = Rz.WER[it.wers] return (it.chaos and PRE[it.chaos.t] or "") .. it.d.n .. (w and (dwa and "\n" or " ") .. w.n or "") end
--- prefiks i wszystkie sufiksy razem z tęczowym i chaosem (do liczenia statystyk); żywioł wersji (it.pre2) liczy osobno Postac.licz, bo należy do samej broni
-function Rz.wszystkie(it) local l = table.clone(it.bon) table.insert(l, it.pre) table.insert(l, it.tecz) if it.chaos then table.insert(l, it.chaos.b) end return l end
+-- runa wchodzi w przedmiot (nr = miejsce, gdy wszystkie zajęte) albo otwieracz robi na nią miejsce
+function Rz.runa(it, id, nr) local b = Ru.wloz(it, id, nr) zmiana(it) return b end
+function Rz.gniazdo(it) local n = Ru.gniazdo(it) zmiana(it) return n end
+-- prefiks i wszystkie sufiksy razem z tęczowym, chaosem i runami (do liczenia statystyk); żywioł wersji (it.pre2) liczy osobno Postac.licz, bo należy do samej broni
+function Rz.wszystkie(it) local l = table.clone(it.bon) table.insert(l, it.pre) table.insert(l, it.tecz) if it.chaos then table.insert(l, it.chaos.b) end for _, b in Ru.premie(it) do table.insert(l, b) end return l end
 -- włóczki: wlo = kolor rzadkości, którą tworzą; każda dokłada dokładnie jedno ulepszenie
 local W = {}
 for i, n in { [2] = "BLUE YARN", [3] = "PURPLE YARN", [4] = "GOLDEN YARN" } do W["wl" .. i] = { n = n, rodz = "Yarn", m = "klebek", kr = "wlo", jak = i, wlo = i, a = PAL["rzad" .. i], b = ({ [2] = PAL.niebj, [3] = PAL.fioletj, [4] = PAL.zlotoc })[i] } end
@@ -691,9 +700,13 @@ for i, q in {
 	{ "EMBER YARN", "ogien", "ogienj", { "ogien" }, { "rogien" }, { "ogien", "rogien" } }, { "FROST YARN", "zimno", "zimnoj", { "zimno" }, { "rzimno" }, { "zimno", "rzimno" } }, { "STORM YARN", "blysk", "blyskj", { "blysk" }, { "rblysk" }, { "blysk", "rblysk" } },
 	{ "LUCKY YARN", "ziel", "zielj", { "luck" }, { "luck" }, { "luck" } }, { "SWIFT YARN", "rzad5", "wodaj", { "tempo", "kryt" }, { "unik" }, { "tempo", "szyb" } }, { "IRON YARN", "stal", "papier", { "atk", "krytm" }, { "armor", "hp" }, { "hp", "armor" } },
 } do W[Rz.STYL[i]] = { n = q[1], rodz = "Style yarn", m = "klebek", kr = "styl", jak = 8 + i, a = PAL[q[2]], b = PAL[q[3]], bron = q[4], panc = q[5], bizu = q[6] } end
+Ru.wpisz(W)
 Rz.W = W
 -- ile sztuk mieści się w jednym miejscu: włóczek 21, bo zwija się je po trzy, reszty 20
-for _, d in W do d.stos = d.m == "klebek" and 21 or 20 end
+for i, d in W do d.id = i d.stos = (d.m == "klebek" or d.kr == "runa") and 21 or 20 end
+-- w co zwijają się trzy takie same włóczki albo runy; ładnie = "Claw Charm II" zamiast wielkich liter
+function Rz.lepsza(d) return d.lep or d.wlo and d.wlo < 4 and "wl" .. d.wlo + 1 or nil end
+function Rz.ladnie(t) return (t:lower():gsub("%f[%a]%a", string.upper):gsub(" Iii$", " III"):gsub(" Ii$", " II")) end
 -- której włóczki potrzebuje przedmiot z n ulepszeniami: niebieska, dwie fioletowe, dwie złote
 Rz.KOLEJ = { 2, 3, 3, 4, 4 }
 function Rz.pieczec(it) return it.chaos ~= nil and it.chaos.t == "pieczec" end
@@ -725,6 +738,7 @@ end
 function Rz.moze(it, w)
 	local k = w.d.kr
 	if it.d.kr then return false end
+	if k == "runa" or k == "gniazdo" then return Ru.moze(it, w) end
 	if it.d.unik then return false, "UNIQUES CANNOT BE UPGRADED" end
 	if Rz.pieczec(it) then return false, "SEALED BY CHAOS" end
 	if k == "wlo" then local t = Rz.potrzeba(it) return t == w.d.wlo, t and "NEEDS " .. W["wl" .. t].n or "FULLY UPGRADED"
@@ -760,6 +774,7 @@ function Rz.nowy(id, jak)
 	end
 	for _ = 1, jak == 4 and (g:NextNumber() < .3 and 5 or 4) or jak == 3 and (g:NextNumber() < .4 and 3 or 2) or jak == 2 and 1 or 0 do Rz.ulepsz(it) end
 	if jak and it.d.typ and not it.d.uni then losWer(it) end
+	if jak then Ru.losGn(g, it) end
 	it.lv = math.min(Rz.poziom(it), Rz.poz + Rz.zapas(Rz.poz)) -- zapisane w przedmiocie: późniejsze ulepszenia włóczką nie podnoszą wymagania
 	return it
 end
@@ -770,9 +785,12 @@ function Rz.losUnik(nie)
 	return Rz.nowy(l[g:NextInteger(1, #l)])
 end
 -- egzemplarz na pokaz: zamiast wylosowanego prefiksu karta pokaże cały przedział
-function Rz.wzor(id) local it = Rz.nowy(id, 1) it.pre, it.pre2, it.wers, it.lv = nil, nil, nil, nil return it end
+function Rz.wzor(id) local it = Rz.nowy(id, 1) it.pre, it.pre2, it.wers, it.lv, it.gn = nil, nil, nil, nil, nil return it end
 -- przedmiot z podanymi ulepszeniami
 function Rz.zrob(id, bon) local it = Rz.nowy(id) it.bon = bon it.jak = Rz.jakosc(#bon) return it end
+-- szanse na łup z jednego potwora: rzecz ze słabego i z silnego, dodatkowa rzecz z talentu TREASURE, tom ze słabego i z silnego
+-- na całą mapę (80-100 potworów) wychodzi kilka rzeczy, kilka włóczek i jeden albo dwa tomy, do tego boss i skarby (propozycja)
+Rz.SZ = { slaby = .025, silny = .06, skarb = .08, tomL = .008, tomS = .02 }
 -- łup: każdy rodzaj wypada po kolei w losowej kolejności, żeby szybko zapełnić wszystkie miejsca
 local worek = {}
 -- k = jak hojny jest przeciwnik (królik 1, golem 2, duży golem 6); luck gracza podnosi szansę na lepsze rzeczy
@@ -780,18 +798,21 @@ function Rz.los(k, luck)
 	if #worek == 0 then for id in Rz.ODM do table.insert(worek, id) end g:Shuffle(worek) end
 	k *= 1 + (luck or 0) / 100
 	local r = g:NextNumber()
-	return Rz.nowy(Rz.odmiana(table.remove(worek)), r < .008 * k and 4 or r < .05 * k and 3 or r < .3 * math.min(k, 2.4) and 2 or 1)
+	return Rz.nowy(Rz.odmiana(table.remove(worek)), r < .01 * k and 4 or r < .065 * k and 3 or r < .36 * math.min(k, 2.4) and 2 or 1)
 end
 -- włóczki i narzędzia z pokonanego przeciwnika: ile sztuk średnio daje królik, golem i duży golem
 -- ostatnia liczba to dowolna włóczka stylu: wypada parę razy rzadziej niż losowa
 local CO = { "wl2", "wl3", "wl4", "igla", "kosc", "wlc", "wlt", "styl" }
-local WLK = { [1] = { .03, .006, .001, .003, .002, .001, 0, .001 }, [2] = { .12, .045, .01, .025, .015, .012, .002, .012 }, [6] = { .9, .45, .15, .22, .15, .18, .05, .3 } }
+local WLK = { [1] = { .012, .003, .0005, .0012, .0008, .0005, 0, .0006 }, [2] = { .03, .012, .003, .006, .004, .003, .0006, .004 }, [6] = { .7, .35, .12, .15, .1, .12, .03, .2 } }
+-- pewna runa (wielki skarb)
+function Rz.losRuna(k) return Rz.nowy(Ru.los(g, k, Rz.poz), 1) end
 function Rz.losWlo(k, luck)
 	local l = {}
-	for i, sz in WLK[k] or WLK[k >= 6 and 6 or k >= 2 and 2 or 1] do
+	for i, sz in WLK[k] or WLK[k >= 5 and 6 or k >= 2 and 2 or 1] do
 		sz *= 1 + (luck or 0) / 100
 		for _ = 1, math.floor(sz) + (g:NextNumber() < sz % 1 and 1 or 0) do table.insert(l, CO[i] == "styl" and Rz.STYL[g:NextInteger(1, #Rz.STYL)] or CO[i]) end
 	end
+	for _, id in Ru.lup(g, k >= 5 and 3 or k >= 2 and 2 or 1, luck, Rz.poz) do table.insert(l, id) end
 	return l
 end
 
@@ -819,13 +840,26 @@ local function zEl(id, d, el)
 	if not WY[k] then WY[k] = table.clone(d) WY[k].zyw = el end
 	return WY[k]
 end
-function Rz.wyglad(it) return zEl(it.id, it.d, Rz.wersEl(it)) end
+-- barwa cięcia (Rysik: PASY): żywioł broni, a gdy go nie ma, własna barwa tej broni; zwykły miecz tnie na szaro
+local SMUGA = { dlugi = "dlugi", dlugil = "dlugi", mieczm = "maczeta", mieczl = "rapier", mieczk = "szabla", mieczs = "sztylet", mieczg = "gladius", mieczt = "tasak", dlugik = "katana", dlugic = "claymore", dlugit = "topor", xmiecz1 = "srebro", xmiecz2 = "tasak" }
+for id, k in SMUGA do B[id].sm = k end
+function Rz.smuga(d) return d and (d.zyw or (d.ksz == "ogien" or d.ksz == "zimno" or d.ksz == "blysk") and d.ksz or d.sm) or "zwykle" end
+-- broń z zawieszonymi runami: opis z d.runy, rysuje je Kotek
+local function zRun(id, el, d, s)
+	local l = s and Ru.zLiter(s)
+	if not l then return d end
+	local k = `{id}:{el or ""}:{s}`
+	if not WY[k] then WY[k] = table.clone(d) WY[k].runy = l end
+	return WY[k]
+end
+function Rz.wyglad(it) local el = Rz.wersEl(it) return zRun(it.id, el, zEl(it.id, it.d, el), Ru.litery(it)) end
 -- wspólna gra: wygląd rzeczy idzie do innych graczy jako „id” albo „id:żywioł”
-function Rz.wNapis(it) local el = Rz.wersEl(it) return el and it.id .. ":" .. el or it.id end
+function Rz.wNapis(it) local el, s = Rz.wersEl(it), Ru.litery(it) return s and `{it.id}:{el or ""}:{s}` or el and it.id .. ":" .. el or it.id end
 function Rz.zNapisu(n)
 	local q = tostring(n):split(":")
 	local d = B[q[1]]
-	return d and zEl(q[1], d, (q[2] == "ogien" or q[2] == "zimno" or q[2] == "blysk") and q[2] or nil)
+	local el = (q[2] == "ogien" or q[2] == "zimno" or q[2] == "blysk") and q[2] or nil
+	return d and zRun(q[1], el, zEl(q[1], d, el), d.typ and q[3] or nil)
 end
 -- ikonka takiej wersji: ten sam rysunek, tylko krawędź jasnego metalu (a u różdżek kryształ) dostaje barwę żywiołu
 local IKZ = {}

@@ -240,7 +240,7 @@ function B.start(N)
 		if not w.bum then w.bum, q.ile = true, 0 q.par = (d < 3.5 and 0 or 1 + floor((d - 3.5) / 2.5)) % 2 G.dzwiek("drewno", 1, .45) end
 		if q.ile < J[3] and w.t > .1 + q.ile * J[2] + (q.ile > 0 and J[1] - J[2] or 0) then
 			local n = q.ile q.ile += 1 local dl, X, Y = n == 0 and J[1] or J[2], w.x, w.y
-			for i = (q.par + n) % 2, 6, 2 do
+			for i = (q.par + n) % 2, 11, 2 do -- słoje sięgają do samych ścian: na brzegu sali też trzeba przechodzić
 				local a, b = i == 0 and 0 or 1 + i * 2.5, 3.5 + i * 2.5
 				local function buch()
 					if i < 2 then G.wstrzas(5) G.dzwiek("rozpad", 1, .6 + n * .12) G.dzwiek("wielkie", .6, .9 + n * .1) end
@@ -450,6 +450,47 @@ B.SCENKI.l5krol = { dl = 5, im = 3.1, f = function(w, t, N)
 	elseif t < 2.7 then w.stan, w.t = "l5budzi", t - 1.5 if N.raz("b" .. floor((t - 1.5) / .3)) then G.dzwiek("drewno", 1, .5) G.wstrzas(3 + (t - 1.5) * 3) N.pyl(w.x, w.y, 2.6, 12, { LIS, LISJ, ZLO, KORJ }, 6, 5) end
 	elseif t < 3.1 then w.stan, w.t = "l5kopyta", .5 if N.raz("c") then G.dzwiek("zryw", 1, .5) end
 	else if N.raz("d") then G.wstrzas(12) G.dzwiek("uderzenie", 1, .4) G.dzwiek("rozpad", 1, .6) N.pyl(w.x, w.y, 3.4, 60, { LIS, LISJ, ZLO, PAL.zloto, PAL.fiolet }, 10, 3) end N.ryk(w, "ryk", .5) end
+end }
+-- pusty pień: sztuczka Grimalkina; f = klatka kołysania 0..3, e = ile z niego zostało
+function B.pien(f, e)
+	local o = R.model(45, 2.3 * (e or 1)) local b = o:at(0, 0, 0, 0, 1, sin(f * pi / 2) * 5, cos(f * pi / 2) * 4 * (f > 0 and 1 or 0))
+	for i = 0, 4 do local a = i * 2 * pi / 5 + .3 b:m(cos(a) * 4.6, sin(a) * 4.6, 0, 3.4, 3.4, 1.8, KOR) end
+	kr(b, 0, 10.4, 1.4, KOR) kr(b, 1, 9.4, 1.6, KOR)
+	-- ścianki dookoła, a w środku ciemność
+	for i = 0, 11 do local a = i * pi / 6 + .26 local h = 5.6 + i * 5 % 3 * .5 b:m(cos(a) * 4.5, sin(a) * 4.5, .6, 2.4, 2.4, h, i % 2 == 0 and KORJ or KOR) b:m(cos(a) * 4.5, sin(a) * 4.5, .6 + h, 2.2, 2.2, .5, PAL.l1jutowy) if sin(a) > -.3 then b:m(cos(a) * 3.1, sin(a) * 3.1, 2.4, 2.2, 1, h - 2.2, INK) end end
+	b:m(-4.2, -3.2, 2.4, 2.4, 2.4, 1, PAL.fiolet) b:m(-4.2, -3.2, 1.2, 1, 1, 1.4, PAP) b:m(3.6, -4, 1.6, 2, 2, .9, ZLO) b:m(3.6, -4, .6, .9, .9, 1.2, PAP) b:m(0, -4.7, 2.4, 2, .5, 2.4, INK) b:m(-.2, -4.9, 2.8, .6, .3, .8, PAL.pgrimb)
+	return R.duszek(o, { prog = .6, hatch = true })
+end
+-- Za pierwszym razem budzi go Grimalkin z psem (stopień 2): trzy stuknięcia laską, a gdy drzewo otwiera oczy, ostatnia sztuczka, czyli skok do pustego pnia, którego po chwili też już nie ma. Dalej budzi się tak samo jak zawsze (od TK).
+local TK, CZAR = 2, { PAL.pgrimj, PAL.fiolet, PAL.fioletj, PAP }
+B.SCENKI.l5krol.pelna = { gdy = function() local st = require(script.Parent.Kampania).st return (st.l5krol or 0) < 1 and not st.mini.las5 end, dl = TK + 5, im = TK + 3.1, f = function(w, t, N)
+	local G, T = N.G, t - TK
+	local mx, my, sx, sy = w.dx + 5.2, w.dy + 1.6, w.dx + 12.6, w.dy + 4 -- gdzie stoi mag i gdzie czeka pień
+	if T < 2.9 then N.kam(w.dx + 3, w.dy - .5) else N.kam() end
+	B.SCENKI.l5krol.f(w, max(0, T), N)
+	local m, p, luz = { x = mx, y = my, rot = G.kat(w.dx - mx, w.dy - my), an = "stoi", f = t * 5 }, { x = mx + 2.6, y = my + 1.8, rot = 45, an = "siedzi", f = t * 6, st = 2 }, .6
+	if t < 1.35 then -- puk, puk, puk
+		local u = (t - .15) % .4 m.an = t > .15 and u < .24 and "czaruje" or "stoi" m.f = 0
+		for i = 1, 3 do if t > i * .4 and N.raz("puk" .. i) then G.dzwiek("drewno", 1.1, .9 + i * .12) G.wstrzas(2.5) N.pyl(w.dx + 2, w.dy + .6, .8, 9, { KORJ, LIS, ZLO }, 5, 2.4) end end
+	elseif t < 2.5 then m.rot, m.an, m.f = 22.5, "mowi", t * 6 if N.raz("smi") then G.dzwiek("g_smiechM", .7, 1.35) end
+	elseif t < 3.3 then
+		m.an, m.f = "czaruje", t * 10 p.an = "stoi" if N.raz("cza") then G.dzwiek("chaos", .8, 1.4) G.dzwiek("g_portal", .8, .8) G.krag(mx, my, 2.4, .4, R.u32(R.hx(PAL.pgrimj))) end
+		for i = 0, 1 do local a = t * 9 + i * pi local r = 3.4 - (t - 2.5) * 1.6 N.pyl(w.dx + cos(a) * r, w.dy + sin(a) * r, .3, 2, CZAR, 2.4, .6 + (t - 2.5) * 6) end
+	elseif t < 4.1 then m.rot, m.an, m.f = 45, "smieje", t * 9 p.an = "wyje" if N.raz("ha") then G.dzwiek("g_smiechM", 1, 1.05) end
+	elseif t < 4.75 then
+		-- hop do pnia: pies za nim, na końcu smyczy
+		local function lot(e, x, y) e = max(0, min(1, e)) return x + (sx - x) * e, y + (sy - y) * e, sin(e * pi) * 2.6 + e * 1.5, e > .9 and .5 or e > .72 and .75 or 1 end
+		local k, kp m.x, m.y, m.z, k = lot((t - 4.1) / .42, m.x, m.y) p.x, p.y, p.z, kp = lot((t - 4.3) / .42, p.x, p.y)
+		m.rot, m.an, m.f, m.k = G.kat(sx - mx, sy - my), "idzie", t * 12, 1.85 * k p.rot, p.an, p.k = m.rot, "idzie", kp luz = .1
+		if N.raz("hop") then G.dzwiek("zryw", .9, 1.1) end if t > 4.52 then m = nil if N.raz("plum") then G.dzwiek("g_pop", 1, .8) N.pyl(sx, sy, .7, 14, CZAR, 5, 1.8) end end
+	else
+		m, p = nil, nil if N.raz("plum2") then G.dzwiek("g_pop", 1, 1.1) N.pyl(sx, sy, .7, 14, CZAR, 5, 1.8) end
+	end
+	N.para(m, p, luz, t)
+	-- pień kiwa się, kurczy i znika jak zła karta
+	if t < 5.35 then local kiw, e = t > 4.5 and floor(t * 12) % 4 or 0, t > 5.2 and .5 or t > 5.05 and .8 or 1 N.akt("pien", `l5pien{kiw}{e}`, sx, sy, 0, B.pien, kiw, e)
+	elseif N.raz("puf") then G.dzwiek("g_pop", 1, .6) G.dzwiek("szmata", .8, .8) N.pyl(sx, sy, 1.2, 34, { PAL.fiolet, PAL.fioletj, PAL.pgrimj, KORJ }, 6, .8) G.krag(sx, sy, 2.6, .45, R.u32(R.hx(PAL.pgrimj))) end
+	if t > .9 and t < 2.5 then N.dymek("Wake up, Your Majesty!\nCats!", mx, my, 5.6, true) elseif t > 3.3 and t < 4.25 then N.dymek("For my last trick...", mx, my, 5.6, true) end
 end }
 B.PRZEM, B.SMIERC = { l5krol = D.PRZEM }, { l5krol2 = D.SMIERC }
 

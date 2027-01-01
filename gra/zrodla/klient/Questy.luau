@@ -10,7 +10,13 @@ local c = O.c
 local INK, PAP = R.INK, R.PAP
 local cSZ, cZIE, cZIJ, cCZE, cZOL, PUSTE, cFIO = c(PAL.szary), c(PAL.zielc), c(PAL.zielj), c(PAL.czerc), c(PAL.zloto), c(PAL.slot), R.farba(PAL.fiolet)[4]
 local H, X, PAN = nil, nil, nil -- cegiełki z Panele.luau
-function Qu.start(h) H = h X = h.X PAN = h.PAN end
+local Kr = require(script.Parent.Kronika) -- zakładki FRIENDS i STORY
+Qu.zl, Qu.zdal = nil, true -- zl = Zlecenia.luau (samo się tu wpisuje); zdal = okno otwarte z daleka, a nie przy tablicy
+function Qu.start(h) H = h X = h.X PAN = h.PAN Kr.start(h, Qu.zl) end
+function Qu.okno() for _, p in PAN or {} do if p.otw then return true end end return false end -- czy otwarte jest jakieś okno
+-- okno otwarte przez kotka z tablicą
+function Qu.naTablice() PAN.quest.tab, Qu.zdal = "tab", false end
+function Qu.przy() return true end -- czy kotek stoi przy tablicy (podaje Miejsca.luau)
 local S = 48
 
 -- ---------- zadania ----------
@@ -45,6 +51,7 @@ function Qu.stan()
 end
 local kolej = {} -- zadania na liście, w kolejności brania: { i, w = od kiedy, bl = błysk po postępie }
 function Qu.zdarzenie(id, ile)
+	if Qu.zl then Qu.zl.zabity(id) end
 	for i, q in L do
 		local z = Z[i]
 		if q.id == id and z.st == "ma" then
@@ -122,20 +129,25 @@ local function wpasuj(s, x, y, m)
 end
 
 -- ---------- okno ----------
+local ZAK = { { "tab", "BOARD" }, { "kot", "FRIENDS" }, { "hist", "STORY" } }
 function Qu.rozloz(p)
 	local w1 = min(290, (O.FW - 42) // 2)
-	local h1 = min(88, (O.FH - 90) // 3 - 5)
-	p.w, p.h = 24 + 2 * w1 + 6, 38 + 3 * (h1 + 5) + 5
+	local h1 = min(88, (O.FH - 116) // 3 - 5)
+	p.w, p.h = 24 + 2 * w1 + 6, 66 + 3 * (h1 + 5) + 5
 	p.x, p.y = (O.FW - p.w) // 2, max(5, (O.FH - p.h) // 2 - 8)
 	p.st = { { typ = "x", x = p.w - 27, y = 5, w = 21, h = 21 } }
+	p.tab = p.tab or Qu.zl and Qu.zl.ilu() > 0 and "kot" or "tab"
+	local zw = (p.w - 24 - 8) // 3
+	for i, q in ZAK do table.insert(p.st, { typ = "qzak", id = q[1], t = q[2], x = 12 + (i - 1) * (zw + 4), y = 34, w = zw, h = 26 }) end
+	if p.tab ~= "tab" then Kr.rozloz(p, p.tab, 66) return end
 	for i in L do
-		local q = { typ = "kart", id = i, x = 12 + (i - 1) % 2 * (w1 + 6), y = 38 + (i - 1) // 2 * (h1 + 5), w = w1, h = h1 }
+		local q = { typ = "kart", id = i, x = 12 + (i - 1) % 2 * (w1 + 6), y = 66 + (i - 1) // 2 * (h1 + 5), w = w1, h = h1 }
 		table.insert(p.st, { typ = "qg", id = i, x = q.x + w1 - 93, y = q.y + h1 - 33, w = 88, h = 28 })
 		table.insert(p.st, q)
 	end
 end
-function Qu.klucz() return "" end
-function Qu.kluczR() return tostring(Qu.wersja) end
+function Qu.klucz() return PAN.quest.tab or "" end
+function Qu.kluczR() local t = PAN.quest.tab return `{Qu.wersja} {t == "tab" and tostring(Qu.przy()) or t and Kr.klucz(t)}` end
 -- pasek postępu z liczbą obok
 local function postep(x, y, w, h, u, kol, tlo)
 	O.owal(x, y, w, h, 3, INK)
@@ -146,8 +158,21 @@ local function postep(x, y, w, h, u, kol, tlo)
 end
 function Qu.rys(p)
 	H.ramka(p.w, p.h, "QUESTS", PAL.czerc)
-	local ma = wToku()
-	local t = `{ma}/{Qu.NARAZ} TAKEN`
+	for _, s in p.st do
+		if s.typ == "qzak" then
+			local ten = s.id == p.tab
+			local f = R.farba(ten and PAL.czerc or PAL.mapaj)
+			O.owal(s.x, s.y, s.w, s.h, 5, ten and PAP or INK) O.owal(s.x + 2, s.y + 2, s.w - 4, s.h - 4, 3, function(_, r) return r < 2 and f[1] or f[2] end)
+			O.napisSr(s.t, s.x + s.w // 2, s.y + s.h // 2 - 1, ten and cZOL or PAP, 2)
+		end
+	end
+	if p.tab ~= "tab" then
+		if p.tab == "kot" then local a, b = Qu.zl.ilu() local t = `{a}/{b} FOUND` O.napisSr(t, p.w - 38 - O.dlN(t, 2), 15, PAP, 2, true) end
+		Kr.rys(p, p.tab, 66)
+		return
+	end
+	local ma, tu = wToku(), Qu.przy()
+	local t = tu and `{ma}/{Qu.NARAZ} TAKEN` or "GO TO THE BOARD"
 	O.napisSr(t, p.w - 38 - O.dlN(t, 2), 15, PAP, 2, true)
 	for _, s in p.st do
 		if s.typ == "kart" then
@@ -179,7 +204,7 @@ function Qu.rys(p)
 			local z = Z[s.id]
 			if z.st == "koniec" then O.napisSr("DONE", s.x + s.w // 2, s.y + s.h // 2, c(PAL.zielj), 2) continue end
 			local got, ma_ = z.st == "gotowe", z.st == "ma"
-			local f = R.farba(got and PAL.zlotoc or ma_ and PAL.szary or ma >= Qu.NARAZ and PAL.szary or PAL.ziel)
+			local f = R.farba(not tu and not ma_ and PAL.szary or got and PAL.zlotoc or ma_ and PAL.szary or ma >= Qu.NARAZ and PAL.szary or PAL.ziel)
 			O.owal(s.x, s.y, s.w, s.h, 5, INK) O.owal(s.x + 2, s.y + 2, s.w - 4, s.h - 4, 3, function(_, r) return r < 2 and f[1] or r > s.h - 9 and f[4] or f[2] end)
 			O.napisSr(got and "CLAIM" or ma_ and "DROP" or "TAKE", s.x + s.w // 2, s.y + s.h // 2 - 1, not got and not ma_ and ma >= Qu.NARAZ and c(PAL.szaryj) or PAP, 2)
 		end
@@ -187,25 +212,32 @@ function Qu.rys(p)
 end
 -- zadanie z nagrodą mruga, żeby było je widać od razu
 function Qu.zywe(p, px, py, czas)
-	if czas % .8 > .45 then return end
+	if czas % .8 > .45 or p.tab ~= "tab" then return end
 	for _, s in p.st do if s.typ == "qg" and Z[s.id].st == "gotowe" then O.obrys(px + s.x - 2, py + s.y - 2, s.w + 4, s.h + 4, 2, cZOL) end end
 end
 function Qu.wcisk(s, prawy)
 	if s.typ == "chow" then if not prawy then Qu.chowaj() end return true end
+	if s.typ == "qotw" then if not prawy then Qu.otworz() end return true end
+	if s.typ == "qzak" then if not prawy and PAN.quest.tab ~= s.id then H.odznacz() PAN.quest.tab = s.id X.dzwiek("kartka", .8) H.ulozone() end return true end
+	if s.typ:sub(1, 1) == "k" and s.typ ~= "kart" then if not prawy then H.odznacz() Kr.wcisk(s) end return true end
 	if s.typ ~= "qg" then return s.typ == "kart" end
 	if prawy then return true end
 	H.odznacz()
 	local st = Z[s.id].st
+	if st ~= "ma" and st ~= "koniec" and not Qu.przy() then H.nie("GO TO THE BOARD", PAN.quest) return true end
 	if not st then wez(s.id) elseif st == "ma" then porzuc(s.id) elseif st == "gotowe" then odbierz(s.id) end
 	return true
 end
-function Qu.karta(s, p) if s.typ == "qg" and Z[s.id].st ~= "koniec" then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, PAP) end end
+function Qu.karta(s, p) if s.typ == "qg" and Z[s.id].st ~= "koniec" or s.typ == "qzak" or s.typ:sub(1, 1) == "k" and s.typ ~= "kart" then O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, PAP) end end
 
 -- ---------- lista po prawej, pod przyciskami okien: same napisy bez tła, strzałka chowa ją i pokazuje ----------
 Qu.guzik = nil -- miejsce strzałki na ekranie, gdy ją widać
 local schow, wys = false, 1 -- wys = jak bardzo lista jest rozwinięta (0..1)
+local robK = {} -- to samo, co kolej, dla robót kotów: [id] = { w, bl, n }
 function Qu.chowaj() schow = not schow X.dzwiek("klik", nil, schow and .85 or 1.1) end
-function Qu.podGuzikiem(x, y) local q = Qu.guzik return q and x >= q.x and x < q.x + q.w and y >= q.y and y < q.y + q.h and q or nil end
+-- napis otwiera okno, strzałka chowa listę
+function Qu.otworz() if Qu.zl and Qu.zl.ilu() == 0 and not PAN.quest.otw then PAN.quest.tab = "tab" elseif not PAN.quest.tab then PAN.quest.tab = "kot" end H.otworz("quest") end
+function Qu.podGuzikiem(x, y) local q = Qu.guzik if not (q and x >= q.x and x < q.x + q.w and y >= q.y and y < q.y + q.h) then return nil end return x < q.sx and { typ = "qotw", x = q.x, y = q.y, w = q.sx - q.x, h = q.h } or q end
 local function strzalka(x, y, dol)
 	local f = R.farba(PAL.guzik)
 	O.owal(x, y, 26, 22, 5, PAP) O.owal(x + 1, y + 1, 24, 20, 5, INK) O.owal(x + 3, y + 3, 20, 16, 3, function(_, r) return r < 1 and f[1] or f[2] end)
@@ -215,52 +247,68 @@ end
 function Qu.pasek(dt, czas, y, zaslania, wykrz)
 	y += Qu.przes or 0 -- w kanałach nad listą jest minimapa
 	Qu.dol, Qu.guzik = 0, nil
-	if #kolej == 0 then return end
+	-- zadania z tablicy i roboty dla kotów z bazy jedna pod drugą; kl = od czego zależy obrazek, pod = drugi wiersz zamiast paska
+	local wsz = {}
+	for _, k in kolej do local i, z = k.i, Z[k.i] table.insert(wsz, { k = k, kl = `{i}{z.s}`, t = nazwa(i), n = z.n, ile = ileTrzeba(i), got = z.st == "gotowe", ik = function() return ikona(i) end }) end
+	for _, q in Qu.zl and Qu.zl.lista() or {} do
+		local k = robK[q.id] or { w = 0, n = q.n } robK[q.id] = k
+		if k.n ~= q.n then k.n = q.n k.bl = 0 end
+		table.insert(wsz, { k = k, kl = q.id .. tostring(q.tu), t = q.t, n = q.n, ile = q.ile, got = q.got, ik = q.ik, pod = not q.tu and q.gdzie or nil })
+	end
+	local pusta = #wsz == 0
+	if pusta and not (Qu.zl and Qu.zl.ilu() > 0) then return end
 	local tel = O.FH < 515
 	local w, h, gl, ox = tel and 290 or 236, tel and 23 or 39, wykrz and 34 or 26, wykrz and 48 or 0
 	local x = O.FW - w - 6
 	wys += math.clamp((schow and 0 or 1) - wys, -dt * 6, dt * 6)
 	local got, blysk = false, false
-	for _, k in kolej do
+	for _, e in wsz do
+		local k = e.k
 		k.w += dt
 		if k.bl then k.bl += dt if k.bl > .5 then k.bl = nil else blysk = true end end
-		got = got or Z[k.i].st == "gotowe"
+		got = got or e.got
 	end
-	if zaslania(x, y, w, gl + (schow and 0 or #kolej * h)) then return end
-	-- nagłówek ze strzałką; gdy lista jest schowana, miga zamiast niej
-	local t = schow and `QUESTS {#kolej}` or "QUESTS"
-	local dl = O.dlN(t, 2)
+	if zaslania(x, y, w, gl + (schow and 0 or #wsz * h)) then return end
+	-- nagłówek ze strzałką; gdy lista jest schowana, miga zamiast niej. Na komputerze przed nazwą stoi klawisz
+	local t = schow and not pusta and `QUESTS {#wsz}` or "QUESTS"
+	local kla = X.dotyk and 0 or 22
+	local dl = O.dlN(t, 2) + kla
 	local mig = schow and (blysk and czas % .16 < .08 or got and czas % 1 < .5)
-	Qu.guzik = { typ = "chow", x = O.FW - dl - 50 - ox, y = y - 5, w = dl + 50, h = 30 }
-	O.zPamieci("questy", `{t}{mig}`, dl + 40, 24, O.FW - dl - 46 - ox, y - 1, function()
-		O.napisSr(t, 4, 12, mig and cZOL or PAP, 2, true)
-		strzalka(dl + 13, 1, schow)
+	local st = pusta and 0 or 30
+	Qu.guzik = { typ = "chow", x = O.FW - dl - 20 - st - ox, y = y - 5, w = dl + 20 + st, h = 30, sx = O.FW - st - 10 - ox }
+	O.zPamieci("questy", `{t}{mig}{pusta}`, dl + 10 + st, 24, O.FW - dl - 16 - st - ox, y - 1, function()
+		if kla > 0 then O.owal(2, 2, 18, 20, 5, INK) O.owal(4, 4, 14, 16, 3, c(PAL.guzik)) O.napisSr("J", 11, 11, PAP, 2) end
+		O.napisSr(t, 4 + kla, 12, mig and cZOL or PAP, 2, true)
+		if not pusta then strzalka(dl + 13, 1, schow) end
 	end)
-	Qu.dol = gl + floor(#kolej * h * wys + .5) + (Qu.przes or 0)
+	Qu.dol = gl + floor(#wsz * h * wys + .5) + (Qu.przes or 0)
 	if wys <= 0 then return end
-	for j, k in kolej do
-		local i, z = k.i, Z[k.i]
-		local n, zr = ileTrzeba(i), z.st == "gotowe"
+	for j, q in wsz do
+		local k, zr = q.k, q.got
 		local e = 1 - (1 - min(1, k.w * 4)) ^ 3
 		local bl = k.bl and k.bl % .16 < .08 or zr and czas % 1 < .5
-		O.zPamieci("quest" .. j, `{i}{z.s} {z.n} {zr} {bl}{tel}`, w, h, x + floor((1 - e * wys) * (w + 12)), y + gl + floor((j - 1) * h * wys), function()
+		O.zPamieci("quest" .. j, `{q.kl} {q.n} {zr} {bl}{tel}`, w, h, x + floor((1 - e * wys) * (w + 12)), y + gl + floor((j - 1) * h * wys), function()
 			local m = tel and 21 or 30
 			local px = w - m - 8 -- tu kończą się napisy, dalej jest już tylko ikona
-			wpasuj(ikona(i), w - m // 2 - 2, h // 2, m)
-			local ile, kol = `{z.n}/{n}`, zr and cZIJ or cZOL
+			wpasuj(q.ik(), w - m // 2 - 2, h // 2, m)
+			local ile, kol = `{q.n}/{q.ile}`, zr and cZIJ or cZOL
 			if tel then
 				local s = zr and "DONE" or ile
 				local l = O.dlN(s, 2)
 				O.napisSr(s, px - l, h // 2, kol, 2, true)
-				O.napisSr(nazwa(i), px - l - 8 - O.dlN(nazwa(i), 2), h // 2, bl and cZOL or PAP, 2, true)
+				O.napisSr(q.t, px - l - 8 - O.dlN(q.t, 2), h // 2, bl and cZOL or PAP, 2, true)
 				return
 			end
-			O.napisSr(nazwa(i), px - O.dlN(nazwa(i), 2), 10, bl and cZOL or PAP, 2, true)
+			O.napisSr(q.t, px - O.dlN(q.t, 2), 10, bl and cZOL or PAP, 2, true)
 			if zr then O.napisSr("GET YOUR REWARD", px - O.dlN("GET YOUR REWARD", 2), 28, cZIJ, 2, true)
 			else
 				local l = O.dlN(ile, 2)
 				O.napisSr(ile, px - l, 28, cZOL, 2, true)
-				postep(px - l - 98, 22, 90, 12, z.n / n, PAL.zloto, cFIO)
+				if q.pod then
+					-- robota na innej mapie: nazwa miejsca, do którego trzeba pójść
+					local sz = O.szer(q.pod)
+					O.pkt(px - l - sz - 12, 21, sz + 10, 15, INK) O.tekst(q.pod, px - l - sz - 7, 23, PAP)
+				else postep(px - l - 98, 22, 90, 12, q.n / q.ile, PAL.zloto, cFIO) end
 			end
 		end)
 	end

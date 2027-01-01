@@ -10,7 +10,7 @@ local sin, cos, abs, floor = math.sin, math.cos, math.abs, math.floor
 local INK, PAP, kr = PAL.tusz, PAL.papier, W.kr
 
 L.KTO = {
-	d = "l3pdobosz l3pdobosz l3pdobosz", e = "l3pdobosz l3pdobosz l3wilk l3wilk", j = "l3jez l3jez l3pdobosz", w = "l3wilk l3wilk l3wilk", s = "l3sowa l3sowa l3pdobosz", b = "l3borsuk l3pdobosz", m = "l3mis l3pdobosz",
+	y = "l3pdobosz l3pdobosz l3pdobosz", e = "l3pdobosz l3pdobosz l3wilk l3wilk", j = "l3jez l3jez l3pdobosz", w = "l3wilk l3wilk l3wilk", s = "l3sowa l3sowa l3pdobosz", b = "l3borsuk l3pdobosz", m = "l3mis l3pdobosz",
 }
 L.N = "HOWLING HILLS"
 L.BOSS, L.WEJ, L.SCENKI = "l3pwolf", "tonight: howling in four voices", { l3pwolf = Bo.SCENKA }
@@ -33,7 +33,7 @@ end
 
 -- ---------- mapa ----------
 L.ODC = { PAL.niebj, .12 }
-L.LOSUJ = { gr = { d = 7, e = 4, j = 4, w = 4, s = 3, b = 3, m = 2 }, ile = 34, N = 1, staw = 0, jez = 0 }
+L.LOSUJ = { gr = { y = 7, e = 4, j = 4, w = 4, s = 3, b = 3, m = 2 }, ile = 34, N = 1, staw = 0, jez = 0 }
 L.KRAJ = {
 	-- wrzosowiska: każde wzgórze ma swoje pasy, ciemniejsze ku szczytowi; na arenie pięciolinia z nutami
 	zie = function(x, y, q)

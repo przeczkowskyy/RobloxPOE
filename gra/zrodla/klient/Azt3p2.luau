@@ -34,7 +34,7 @@ end
 for i = 1, 8 do L.POC["a3sto" .. i] = function() local o = R.model(45, 1.7) local h = 1.2 + i * .85 o:m(0, 0, 0, 7.4, 7.4, h, PAL.a3kam) o:m(0, 0, h, 7.9, 7.9, .7, PAL.a3kamj) for q = -1, 1 do o:m(q * 2.3, -3.7, h * .4, 1.2, .5, 1, q == 0 and PAL.a3tyk or PAL.a3tur) o:m(3.7, q * 2.3, h * .4, .5, 1.2, 1, q == 0 and PAL.a3tyk or PAL.a3tur) end o:m(-3, 2.6, 0, 3, 3, .8, PAL.a3ziec) o:m(2.8, -3.6, 0, 2.6, 2, .7, PAL.a3zie) return R.duszek(o, { prog = .55 }) end end
 L.T.a3schod = { n = "STEP INSTRUCTOR", hp = 230, exp = 112, zl = { 41, 66 }, r = 1, wys = 2.7, pas = 4, prog = 14, hoj = 1, od = 25, go = 42, re = .3, glos = { "g_kruk", .4, .7 }, odr = .25, zyw = 44, kol = { PAL.a3kam, PAL.a3kamj, PAL.a3roz, PAL.a3tyk } }
 for _, s in { "a3tup", "a3usiad" } do table.insert(L.STANY, s) end
-L.KTO = { r = "a3chili a3chili a3chili", p = "a3panc a3panc", s = "a3panc a3chili a3chili", c = "a3kubek a3kubek a3chili", i = "a3indyk a3chili a3chili", e = "a3schod a3chili a3chili", d = "a3schod a3schod", f = "a3schod a3indyk a3kubek", N = "a3pinata" }
+L.KTO = { r = "a3chili a3chili a3chili", p = "a3panc a3panc", s = "a3panc a3chili a3chili", c = "a3kubek a3kubek a3chili", i = "a3indyk a3chili a3chili", e = "a3schod a3chili a3chili", y = "a3schod a3schod", f = "a3schod a3indyk a3kubek", N = "a3pinata" }
 
 function L.start(N)
 	Bo.start(N, L.RU)
@@ -74,7 +74,7 @@ L.duszki, L.zginal = Bo.duszki, Bo.zginal
 
 -- ---------- mapa: tarasy ogrodów, murki, sadzawki; na arenie kwiat z mozaiki ----------
 L.ODC = { PAL.a3roz, .12 }
-L.LOSUJ = { gr = { r = 3, p = 3, s = 3, c = 3, i = 3, e = 5, d = 2, f = 3 }, ile = 36, N = 2, boss = "M", duze = "EAE", staw = 5, jez = 2, bagno = 0 }
+L.LOSUJ = { gr = { r = 3, p = 3, s = 3, c = 3, i = 3, e = 5, y = 2, f = 3 }, ile = 36, N = 2, boss = "M", duze = "EAE", staw = 5, jez = 2, bagno = 0 }
 L.KRAJ = {
 	zie = function(x, y, q)
 		if q.r then

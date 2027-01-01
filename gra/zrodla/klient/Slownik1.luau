@@ -19,6 +19,8 @@ FLOW|PRZEP~LYW
 CHECKPOINT|PUNKT KONTROLNY
 CHECKPOINT {}|PUNKT KONTROLNY {}
 CHECKPOINT!|PUNKT KONTROLNY!
+BOSS CHECKPOINT|PUNKT PRZY BOSSIE
+GO TO THE BOSS CHECKPOINT|ID~X DO PUNKTU PRZY BOSSIE
 tap the map to come back here|dotknij mapy, ~zeby tu wr~oci~c
 press M to come back here|wci~snij M, ~zeby tu wr~oci~c
 NOT DURING THE SHOW|NIE W TRAKCIE PRZEDSTAWIENIA
@@ -94,7 +96,7 @@ SHARP EYE|BYSTRE OKO
 Basic shots pierce enemies|Zwyk~le strza~ly przebijaj~a wrog~ow
 FORTUNE|FORTUNA
 TREASURE HUNTER|~LOWCA SKARB~OW
-Enemies often drop a second item|Z wrog~ow cz~esto wypada drugi przedmiot
+Enemies sometimes drop a second item|Z wrog~ow czasem wypada drugi przedmiot
 HUNT|POLOWANIE
 AMBUSH|ZASADZKA
 First hit on an enemy always crits|Pierwszy cios we wroga zawsze jest krytem
@@ -258,11 +260,6 @@ MY STATS|MOJE CECHY
 ITEMS AND YARN|RZECZY I W~L~OCZKA
 SKILLS AND TREE|UMIEJ~ETNO~SCI I DRZEWKO
 TRAINING ROOF|DACH TRENINGOWY
-One GREAT YARN used to run under this whole city.\nIt lit the lamps, moved the cars and filled every bowl.|Pod ca~lym miastem bieg~la kiedy~s WIELKA W~L~OCZKA.\nZapala~la latarnie, rusza~la auta i nape~lnia~la miski.
-Then the RAT KING bit the thread and dragged the yarn\ndown his hole. Phones, alarms, police cars:\nall of them died in one night.|A~z KR~OL SZCZUR~OW przegryz~l ni~c i zawl~ok~l w~l~oczk~e\ndo swojej nory. Telefony, alarmy, radiowozy:\nwszystko zgas~lo w jedn~a noc.
-So we broke into the CITY MUSEUM. Swords! Bows! Wands!\nOld things made by paw can still hold a bit of thread.\nThat is why yarn makes your gear stronger.|Wi~ec w~lamali~smy si~e do MUZEUM. Miecze! ~Luki! R~o~zd~zki!\nStare rzeczy robione ~lap~a wci~a~z trzymaj~a kawa~lek nici.\nDlatego w~l~oczka wzmacnia tw~oj sprz~et.
-And the taxi? It runs on fish oil. You will smell it.\nHop in, gather yarn, and take back what is ours.|A taks~owka? Je~xdzi na tranie. Poczujesz.\nWskakuj, zbieraj w~l~oczk~e i odbierz, co nasze.
-I went after the King myself, with nine lives.\nI came back with one. And a bad knee.|Sam poszed~lem po Kr~ola, z dziewi~ecioma ~zyciami.\nWr~oci~lem z jednym. I z chorym kolanem.
 WHERE IS HE?|GDZIE ON JEST?
 Left thumb walks. The sword button attacks: hold it.\nEvery third hit is the big one.|Lewy kciuk chodzi. Przycisk z mieczem bije: trzymaj go.\nCo trzeci cios jest tym du~zym.
 WASD walks, left click attacks: hold it.\nEvery third hit is the big one.|WASD chodzi, lewy przycisk myszy bije: trzymaj go.\nCo trzeci cios jest tym du~zym.
@@ -949,27 +946,15 @@ NO.|NIE.
 1 FISH|1 RYBA
 INTO THE WILDWOOD|W DZIKI LAS
 One taxi. Nine cats. No seat belts.|Jedna taks~owka. Dziewi~e~c kot~ow. Zero pas~ow.
-The T-Rex is down! That very night the lights came back on in the whole city.|T-Rex le~zy! Tej samej nocy w ca~lym mie~scie zn~ow zapali~ly si~e ~swiat~la.
 The fridge works!|Lod~owka dzia~la!
 CLICK!|KLIK!
 HOORAY!|HURA!
-You did it, kitten! But look at this thread...|Uda~lo ci si~e, kotku! Ale sp~ojrz na t~e ni~c...
-It is still pulling...|Ona dalej ci~agnie...
-Hey! Where is it going?|Hej! Dok~ad ona idzie?
-One thread of the Great Yarn did not stop at the last street lamp.|Jedna ni~c Wielkiej W~l~oczki nie sko~nczy~la si~e przy ostatniej latarni.
-It ran straight into the woods.|Pobieg~la prosto do lasu.
-And somebody out there was pulling it. Hard.|I kto~s tam j~a ci~agn~a~l. Mocno.
 CREEEAK|SKRZYYYP
 Grandpa called a meeting. Everybody came. Nobody listened.|Dziadek zwo~la~l narad~e. Przyszli wszyscy. Nikt nie s~lucha~l.
-Somebody is pulling our yarn apart!|Kto~s pruje nasz~a w~l~oczk~e!
-Can we sell them scissors?|Mo~zemy sprzeda~c mu no~zyczki?
 Are there fish in the woods?|Czy w lesie s~a ryby?
-If we lose that thread, the lights go out again.|Jak stracimy t~e ni~c, ~swiat~la zn~ow zgasn~a.
 And I just learned to use the toaster.|A dopiero co ogarn~a~lem toster.
-THEN WE PULL BACK!|TO CI~AGNIEMY Z POWROTEM!
-Yeah! What are we pulling?|Tak! A co ci~agniemy?
 PACK EVERYTHING!|PAKUJCIE WSZYSTKO!
-Not the bathtub!|Tylko nie wann~e!
+Not the bathtub!|Tylko nie wanna!
 The taxi seats four!|W taks~owce s~a cztery miejsca!
 But we are nine.|Ale nas jest dziewi~ecioro.
 THEN BREATHE IN!|TO WCI~AGNIJCIE BRZUCHY!
@@ -989,13 +974,11 @@ I AM the pole!|To JA jestem masztem!
 Smells like adventure. And wet dog.|~Smierdzi psem!
 Can we keep it?|Mo~zemy go zatrzyma~c?
 But that night they were not alone.|Ale tej nocy nie byli sami.
-Who lit a fire... in MY woods?|Kto rozpali~l ogie~n... w MOIM lesie?
 THE LOST SANDS|ZAGINIONE PIASKI
 SAND IN EVERY PAW. A DOG IN EVERY SHADOW.|PIASEK W KA~ZDEJ ~LAPIE. PIES W KA~ZDYM CIENIU.
 He had a STONE in his tummy?|Mia~l w brzuchu KAMIE~N?
 The king of the woods is beaten. His old stump cracks open...|Kr~ol lasu pokonany. Jego stary pie~n p~eka...
 KRAKK!|KRAK!
-Whiskers and fishbones! THE GATE OF TIME is real. It sleeps under the desert!|Na w~asy i o~sci! BRAMA CZASU istnieje. ~Spi pod pustyni~a!
 Gates can sleep?|Bramy umiej~a spa~c?
 Long, long ago the FIRST CAT built a gate that opens on any day that ever was.|Dawno, dawno temu PIERWSZY KOT zbudowa~l bram~e, kt~ora otwiera si~e na ka~zdy dzie~n w dziejach.
 IT WORKS!|DZIA~LA!
@@ -1003,9 +986,6 @@ Can we go back to breakfast?|Mo~zemy wr~oci~c do ~sniadania?
 It took all the cats of the world and nine nights to sing CERBERUS to sleep.|Trzeba by~lo wszystkich kot~ow ~swiata i dziewi~eciu nocy, by u~spi~c CERBERA ~spiewem.
 Sleep, big doggy, sleep...|~Spij, du~zy piesku, ~spij...
 All three of you.|Wszyscy trzej.
-But an old enemy of all cats was looking for it too. His name is GRIMALKIN.|Ale szuka~l jej te~z stary wr~og wszystkich kot~ow. Nazywa si~e GRIMALKIN.
-The gate is MINE!|Brama jest MOJA!
-His plan: go back in time and wake CERBERUS, the giant hound of the underworld.|Jego plan: cofn~a~c si~e w czasie i obudzi~c CERBERA, olbrzymiego psa z podziemi.
 GRRRR|WRRRR
 There was no time to lose.|Nie by~lo czasu do stracenia.
 BANG!|BUM!
@@ -1025,9 +1005,7 @@ Day seven.|Dzie~n si~odmy.
 A GIANT FISH!|OLBRZYMIA RYBA!
 That is a rock.|To kamie~n.
 And then, on day nine...|A~z dziewi~atego dnia...
-Paw prints. And a chain. HE is here.|~Slady ~lap. I ~la~ncuch. ON tu jest.
 Someone was already ahead of them.|Kto~s ju~z ich wyprzedzi~l.
-Faster, my little monster! Soon you will have THREE heads!|Szybciej, m~oj ma~ly potworze! Nied~lugo b~edziesz mie~c TRZY g~lowy!
 Three dinners?|Trzy obiady?
 ...a new home: THE CARAVAN.|...nowy dom: KARAWANA.
 The gate is out there, kitten. Find it before he does.|Brama gdzie~s tam jest, kotku. Znajd~x j~a przed nim.
@@ -1040,8 +1018,6 @@ The Sphinx sleeps again. Behind her, the GATE OF TIME is wide open.|Sfinks zn~ow
 VWOOOM|WZIUUUM
 Too late, kittens! Three thousand years too late!|Za p~o~xno, kotki! O trzy tysi~ace lat za p~o~xno!
 STOP HIM!|ZATRZYMAJ GO!
-The little dog looked back. Just once.|Ma~ly piesek obejrza~l si~e. Tylko raz.
-They looked like nice cats.|Wygl~adali na mi~le koty.
 Which one of us woke up?|Kt~ora z nas si~e obudzi~la?
 Far, far back in time, something growled. Three times.|Daleko, daleko w przesz~lo~sci co~s warkn~e~lo. Trzy razy.
 GRR|WRR
@@ -1051,8 +1027,6 @@ Let us ask a fish.|Zapytajmy ryb~e.
 FLOP!|PLUSK!
 The fish came back three thousand years late.|Ryba wr~oci~la trzy tysi~ace lat p~o~xniej.
 He aged well.|Dobrze si~e trzyma.
-If he wakes that dog, there will be no cats. Not even us.|Je~sli obudzi tego psa, nie b~edzie kot~ow. Nawet nas.
-So we go after him.|Wi~ec idziemy za nim.
 Well, kitten. Start packing. Again.|No, kotku. Pakuj si~e. Znowu.
 TO BE CONTINUED|CI~AG DALSZY NAST~API
 +{} BONES|+{} KO~SCI
@@ -1899,8 +1873,6 @@ ALREADY CHAOTIC|MA JU~Z CHAOS
 FINISH THE LESSON FIRST|NAJPIERW SKO~NCZ LEKCJ~E
 TALK TO GRANDPA MOG FIRST|NAJPIERW POGADAJ Z DZIADKIEM MOGIEM
 GRANDPA MOG'S LESSON FIRST|NAJPIERW LEKCJA DZIADKA MOGA
-The T-Rex is beaten! Old Mog has found something.|T-Rex pokonany! Stary Mog co~s znalaz~l.
-The king of the woods is beaten! Old Mog wants to see that stone.|Kr~ol lasu pokonany! Stary Mog chce zobaczy~c ten kamie~n.
 The Sphinx is beaten and the gate is open. Tell old Mog!|Sfinks pokonany, brama otwarta. Powiedz staremu Mogowi!
 WALK TO THE BIG PAW|ID~X DO WIELKIEJ ~LAPY
 Walk with W A S D|Chodzisz klawiszami W A S D
@@ -1936,7 +1908,7 @@ Roll out of the red mark before he hits|Przewr~ot z czerwonego znaku, zanim uder
 LESSON SKIPPED|LEKCJA POMINI~ETA
 SKIP THE LESSON|POMI~N LEKCJ~E
 Psst! Kitten! Yes, you.\nCome closer, my voice is not what it was.|Psst! Kotku! Tak, ty.\nPodejd~x bli~zej, g~los ju~z nie ten.
-The museum left three things for you. What will you fight with?\nSWORD: up close and safe. BOW: far and fast.\nSTAFF: magic that explodes.|Zosta~ly nam trzy rzeczy z muzeum. Czym b~edziesz walczy~c?\nMIECZ: z bliska i bezpiecznie. ~LUK: daleko i szybko.\nLASKA: magia, kt~ora wybucha.
+The museum left four things for you. What will you fight with?\nSWORD: quick, with a shield. LONG SWORD: slow and heavy.\nBOW: far and fast. STAFF: magic that explodes.|Zosta~ly nam cztery rzeczy z muzeum. Czym b~edziesz walczy~c?\nMIECZ: szybki, z tarcz~a. D~LUGI MIECZ: wolny i ci~e~zki.\n~LUK: daleko i szybko. LASKA: magia, kt~ora wybucha.
 Changed your mind? Good cats do.\nWhat will you fight with?|Zmiana zdania? Dobre koty tak robi~a.\nCzym b~edziesz walczy~c?
 A {}! Good taste.\nNow come up to my roof. I will show you how to stay alive.|{}! Dobry gust.\nTeraz chod~x na m~oj dach. Poka~z~e ci, jak prze~zy~c.
 TEACH ME, GRANDPA!|UCZ MNIE, DZIADKU!
@@ -1964,7 +1936,6 @@ BACK TO THE ALLEY|WR~O~C DO ZAU~LKA
 STAY AND TRAIN|ZOSTA~N I TRENUJ
 REPEAT THE LESSON|POWT~ORZ LEKCJ~E
 You did WHAT?! The Rat King... beaten?\nI felt it, you know. My whiskers stopped shaking.|CO takiego?! Kr~ol Szczur~ow... pokonany?\nCzu~lem to. W~asy przesta~ly mi dr~ze~c.
-He will crawl back, kings always do, and with better loot.\nBut the thread leads further, out to the old JUNKYARD.\nThe taxi knows the road. Mind the dog. He is... large.|On jeszcze wype~lznie, jak to kr~ol, i z lepszym ~lupem.\nAle ni~c biegnie dalej, na stare Z~LOMOWISKO.\nTaks~owka zna drog~e. Uwa~zaj na psa. Jest... du~zy.
 THANK YOU, GRANDPA|DZI~EKUJ~E, DZIADKU
 The sewers are clear for now. The Rat King comes back\nafter a while, so hunt him for legendary gear.\nThe next land is the JUNKYARD. Take the taxi.|W kana~lach na razie spok~oj. Kr~ol Szczur~ow za jaki~s czas\nwr~oci, wi~ec poluj na niego dla legendarnych rzeczy.\nNast~epna kraina to Z~LOMOWISKO. We~x taks~owk~e.
 Go to the big gate by the street and take the taxi.\nThe first floor is THE OLD DRAIN. Rusty lives there\nand he pays well for smashing rat nests.|Id~x do du~zej bramy przy ulicy i we~x taks~owk~e.\nPierwsze pi~etro to STARY ~SCIEK. Mieszka tam Rdzawek\ni dobrze p~laci za rozwalanie szczurzych gniazd.
@@ -2247,4 +2218,337 @@ ELEMENT FLOW|TANIEC ~ZYWIO~L~OW
 Use a different element than last time:|U~zyj innego ~zywio~lu ni~z ostatnio:
 the skill is stronger and gives back|umiej~etno~s~c jest silniejsza i oddaje
 30% of its mana|30% swojej many
+BLACK HOLE|CZARNA DZIURA
+Pulls enemies in, then collapses|Wci~aga wrog~ow, potem si~e zapada
+PRISM BEAM|PROMIE~N PRYZMATU
+A beam of all three elements.|Promie~n trzech ~zywio~l~ow.
+Aim it while it shines|Celuj nim, p~oki ~swieci
+Max Mana|Maks. mana
+more hits|wi~ecej cios~ow
+NOT LEARNED|NIE UMIESZ
+ALWAYS ON|ZAWSZE DZIA~LA
+NO FREE SLOT|BRAK MIEJSCA
+SILVER CLAW|SREBRNY PAZUR
+One-Handed Claw|Pazur jednor~eczny
+Every 3rd hit claws twice more|Co 3. cios drapie jeszcze dwa razy
+for half of the damage|za po~low~e obra~ze~n
+Never trim it.|Nigdy go nie obcinaj.
+KITCHEN NIGHTMARE|KUCHENNY KOSZMAR
+Enemies below 20% Health die at once,|Wrogowie poni~zej 20% zdrowia gin~a od razu,
+bosses and elites take 50% more instead|bossowie i elity dostaj~a 50% wi~ecej
+The chef is still looking for it.|Kucharz dalej go szuka.
+THE LAST SARDINE|OSTATNIA SARDYNKA
+Every 4th hit shakes the whole yard:|Co 4. cios trz~esie ca~lym podw~orkiem:
+full damage to everyone far around you|pe~lne obra~zenia dla wszystkich dooko~la
+Best before: never.|Najlepsza przed: nigdy.
+WINTER'S TOOTH|Z~AB ZIMY
+Defeated enemies burst into ice and|Pokonani wrogowie wybuchaj~a lodem
+freeze the ones standing next to them|i zamra~zaj~a tych, co stoj~a obok
+It snows wherever you nap.|Pada ~snieg, gdziekolwiek drzemiesz.
+STORMSTRING|STRUNA BURZY
+Lightning jumps from every arrow hit|Z ka~zdej strza~ly b~lyskawica skacze
+Do not tune in the rain.|Nie stroi~c w deszczu.
+NEEDLE AND THREAD|IG~LA Z NITK~A
+Shoots 3 needles at once|Strzela 3 ig~lami naraz
+Grandma was a sniper.|Babcia by~la snajperem.
+THE THIRD EYE|TRZECIE OKO
+Every 5th shot opens the eye:|Co 5. strza~l otwiera oko:
+It saw you eat the butter.|Widzia~lo, jak jesz mas~lo.
+FALLING STAR|SPADAJ~ACA GWIAZDA
+Critical hits call down a star:|Kryty ~sci~agaj~a gwiazd~e:
+150% Spell Damage all around|150% obra~ze~n czar~ow dooko~la
+Make a wish. Then duck.|Pomy~sl ~zyczenie. I w nogi.
+THE LID|POKRYWKA
+Blocked hits bounce back|Zablokowane ciosy odbijaj~a si~e
+three times as hard|trzy razy mocniej
+Smells like victory. And fish.|Pachnie zwyci~estwem. I ryb~a.
+THE NAP WALL|MUR DRZEMKI
+While you block you heal|Gdy blokujesz, leczysz
+5% of your Health every second|5% zdrowia co sekund~e
+Five more minutes.|Jeszcze pi~e~c minut.
+BOTTOMLESS TIN|PUSZKA BEZ DNA
+Every 5th shot is a free volley|Co 5. strza~l to darmowa salwa
+Nobody ever saw the last one.|Nikt nie widzia~l ostatniej.
+THE PORCUPINE|JE~ZOZWIERZ
+Arrows fly through everyone and grow|Strza~ly przelatuj~a przez wszystkich i s~a
+20% stronger with each enemy|20% silniejsze za ka~zdego wroga
+Hug at your own risk.|Przytulasz na w~lasne ryzyko.
+BLACK CAT'S EYE|OKO CZARNEGO KOTA
+After a skill your next 3 shots|Po umiej~etno~sci nast~epne 3 strza~ly
+deal double damage|zadaj~a podw~ojne obra~zenia
+It blinks when you do not.|Mruga, gdy ty nie mrugasz.
+HAUNTED FISHBOWL|NAWIEDZONE AKWARIUM
+A ghost fish leaps at the nearest|Ryba duch skacze na najbli~zszego
+enemy: 90% Spell Damage each second|wroga: 90% obra~ze~n czar~ow co sekund~e
+Bubbles was a good fish.|B~abelek by~l dobr~a ryb~a.
+CROWN OF CRUMBS|KORONA OKRUSZK~OW
+Every enemy close to you adds|Ka~zdy wr~og blisko ciebie daje
+6% damage, up to 36%|6% obra~ze~n, do 36%
+King of the kitchen floor.|Kr~ol kuchennej pod~logi.
+THE BAD IDEA|KIEPSKI POMYS~L
+Skills deal 50% more damage|Umiej~etno~sci bij~a 50% mocniej
+Skills cost Health instead of Mana|Umiej~etno~sci kosztuj~a zdrowie zamiast many
+It sounded clever at 3 am.|O 3 nad ranem brzmia~l m~adrze.
+FISHBOWL HELMET|HE~LM Z AKWARIUM
+Every 8 seconds a bubble|Co 8 sekund b~abel
+stops one hit completely|zatrzymuje jeden cios w ca~lo~sci
+The fish moved out.|Rybka si~e wyprowadzi~la.
+NINE LIVES COAT|P~LASZCZ DZIEWI~ECIU ~ZY~C
+Instead of dying you jump up with 40%|Zamiast zgin~a~c wstajesz z 40%
+Health. Ready again after 90 seconds|zdrowia. Zn~ow gotowy po 90 sekundach
+Eight owners before you.|O~smiu w~la~scicieli przed tob~a.
+CACTUS CARDIGAN|KAKTUSOWY SWETER
+Every hit you take shoots|Ka~zdy cios, kt~ory dostajesz, strzela
+Knitted with anger.|Zrobiony na drutach ze z~lo~sci.
+GLASS JACKET|SZKLANA KURTKA
+You deal 50% more damage|Zadajesz 50% wi~ecej obra~ze~n
+Your Armor is always 0|Tw~oj pancerz to zawsze 0
+Fragile. This side up.|Ostro~znie, szk~lo. T~a stron~a do g~ory.
+RUNAWAY TROUSERS|UCIEKAJ~ACE PORTKI
+Below half Health you run 40% faster|Poni~zej po~lowy zdrowia biegasz 40% szybciej
+and dodge 25% more often|i robisz uniki 25% cz~e~sciej
+They left without me once.|Raz wysz~ly beze mnie.
+COUCH POTATO PANTS|SPODNIE KANAPOWCA
+Stand still for a second: take 45% less|Post~oj sekund~e: dostajesz 45% mniej
+damage and heal 3% every second|obra~ze~n i leczysz 3% co sekund~e
+Now with snack pockets.|Teraz z kieszeniami na przek~aski.
+THE HUNGRY PANTS|G~LODNE SPODNIE
+Every kill feeds you: 5% Health and|Ka~zdy pokonany wr~og daje 5% zdrowia
+3% damage for 8 s, up to 30%|i 3% obra~ze~n na 8 s, do 30%
+Potions restore half as much|Mikstury przywracaj~a o po~low~e mniej
+Elastic. Thankfully.|Na gumce. Na szcz~e~scie.
+HOT PAWS|GOR~ACE ~LAPKI
+Your roll leaves a burning trail|Przewr~ot zostawia p~lon~acy ~slad
+Tin roof tested.|Sprawdzone na blaszanym dachu.
+ICE SKATES|~LY~ZWY
+Every roll ends with a ring of ice|Ka~zdy przewr~ot ko~nczy kr~ag lodu
+Graceful? No. Fast? Yes.|Z gracj~a? Nie. Szybko? Tak.
+SEVEN LEAGUE SOCKS|SIEDMIOMILOWE SKARPETY
+Every 2% Movement Speed|Ka~zde 2% szybko~sci ruchu
+also gives 1% damage|daje te~z 1% obra~ze~n
+The left one has a hole.|Lewa ma dziur~e.
+THE CHAMPION|MISTRZ
+Critical hits wind you up: 8% faster|Kryty ci~e nakr~ecaj~a: ataki 8% szybsze
+attacks for 4 s, up to 48%|na 4 s, do 48%
+Undefeated against curtains.|Niepokonany przez firanki.
+STICKY FINGERS|LEPKIE ~LAPKI
+Critical hits shake gold|Kryty wytrz~asaj~a z~loto
+out of enemies|z wrog~ow
+It just fell into my paw.|Samo wpad~lo mi w ~lap~e.
+OVEN MITTS|KUCHENNE R~EKAWICE
+Burning enemies take 25% more|P~lon~acy wrogowie dostaj~a 25% wi~ecej
+damage from you|obra~ze~n od ciebie
+Bake at 220. Bake everything.|Piec w 220. Piec wszystko.
+STORM BELL|DZWONEK BURZY
+Rings every 4 seconds: lightning|Dzwoni co 4 sekundy: piorun
+So the birds can hear you coming.|~Zeby ptaki ci~e s~lysza~ly.
+GREAT YARN'S HEART|SERCE WIELKIEJ W~L~OCZKI
+Yarn upgrades on your armor and|Ulepszenia z w~l~oczki na zbroi
+jewelry are 40% stronger|i bi~zuterii s~a 40% silniejsze
+It still remembers the first knot.|Pami~eta jeszcze pierwszy supe~l.
+THE COUNT'S FANG|KIE~L HRABIEGO
+Below half Health your|Poni~zej po~lowy zdrowia
+Life Steal is three times stronger|kradzie~z ~zycia jest trzy razy silniejsza
+He would like it back.|Chcia~lby go odzyska~c.
+BLACK CAT RING|PIER~SCIE~N CZARNEGO KOTA
+Every 13th hit deals|Co 13. cios zadaje
+Enemies hit you 15% harder|Wrogowie bij~a ci~e 15% mocniej
+Crossed your path on purpose.|Celowo przeszed~l ci drog~e.
+DEJA VU|DEJA VU
+Every 4th skill is free|Co 4. umiej~etno~s~c jest za darmo
+and twice as strong|i dwa razy silniejsza
+Have we not read this before?|Czy my tego ju~z nie czytali~smy?
+GIANT'S TOOTH|Z~AB OLBRZYMA
+Bosses and elites take|Bossowie i elity dostaj~a
+30% more damage from you|od ciebie 30% wi~ecej obra~ze~n
+The dentist ran away.|Dentysta uciek~l.
+MOOD RING|PIER~SCIE~N NASTROJU
+Changes its mood every 6 seconds: 60%|Zmienia nastr~oj co 6 sekund: 60%
+more Fire, Cold or Lightning damage|wi~ecej obra~ze~n od ognia, zimna albo b~lyskawic
+Today: furious.|Dzi~s: w~sciek~ly.
+WASD|WASD
+LEFT CLICK|LEWY KLIK
+RIGHT CLICK|PRAWY KLIK
+WEAPON: NORMAL|BRO~N: ZWYK~LA
+WEAPON: 25 HITS|BRO~N: 25 CIOS~OW
+Music|Muzyka
+Effects|Efekty
+Screen shake|Trz~esienie ekranu
+Play together|Granie razem
+OFF|WY~L.
+SOLO|SOLO
+just you|tylko ty
+BACK TO THE|WR~O~C:
+YOU ARE IN THE|TU JESTE~S:
+TEST: NOT SAVED|PR~OBA: BEZ ZAPISU
+TEST MODE: NOTHING IS SAVED|TRYB PR~OBNY: NIC SI~E NIE ZAPISUJE
+OPEN ALL LANDS|OTW~ORZ KRAINY
+STUDIO TEAM: OPEN ALL LANDS|EKIPA STUDIA: OTW~ORZ WSZYSTKIE KRAINY
+SHOW LANDS|POKA~Z KRAINY
+SHOW BOSSES|POKA~Z BOSS~OW
+CONTROLS|STEROWANIE
+cat door to your base and back|kocie drzwi do bazy i z powrotem
+CLIMB DOWN|ZEJD~X
+CLIMB UP|WEJD~X NA G~OR~E
+RELIC FOUND!|RELIKT ZNALEZIONY!
+{}  {} of 5|{}  {} z 5
+GATE|BRAMA
+TRASH BANDIT|~SMIECIOWY BANDYTA
+SCRAP CROW|WRONA ZE Z~LOMU
+TIRE ROLLER|TOCZ~ACA SI~E OPONA
+GUARD DOG|PIES STR~O~ZUJ~ACY
+RACCOON DUMPSTER|KONTENER SZOP~OW
+BRUTUS|BRUTUS
+WIND-UP CAN|NAKR~ECANA PUSZKA
+MAGNET DRONE|DRON Z MAGNESEM
+WELDER MOLE|KRET SPAWACZ
+LOCKED DUMPSTER|ZAMKNI~ETY KONTENER
+DON RACCO|DON SZOPPO
+MAGNUS|MAGNUS
+EXP|DO~SW.
+GOLD|Z~LOTO
+DODGE|UNIK
+REBORN!|ODRODZENIE!
+CHEATED DEATH|~SMIER~C OSZUKANA
+EMPTY FLASK|PUSTA BUTELKA
+EMPTY SLOT|PUSTE MIEJSCE
+TOO HURT TO CAST|ZA MA~LO ZDROWIA NA CZAR
+NO MANA|BRAK MANY
+ECHO!|ECHO!
+NEW SKILL!|NOWA UMIEJ~ETNO~S~C!
+UPGRADED!|ULEPSZONE!
+{}  LV {}|{}  POZ. {}
+-{} GOLD|-{} Z~LOTA
+ALL LANDS ARE OPEN|WSZYSTKIE KRAINY OTWARTE
+THE TOMB|GROBOWIEC
+Armor {}%  Resist {}%|Pancerz {}%  Odporno~s~c {}%
+{} / {} EXP|{} / {} DO~SW.
+LEVEL UP|AWANS
++{} SKILL POINTS|+{} PKT UMIEJ~ETNO~SCI
++1 SKILL POINT|+1 PUNKT UMIEJ~ETNO~SCI
+KNOCKED OUT|NOKAUT
+WASD MOVE    CLICK ATTACK    SPACE ROLL    1 2 POTIONS    B SKILLS|WASD RUCH    MYSZ ATAK    SPACJA PRZEWR~OT    1 2 MIKSTURY    B UMIEJ~ETNO~SCI
+STUDIO TEST: PROGRESS IS NOT SAVED|PR~OBA W STUDIO: POST~EP SI~E NIE ZAPISUJE
+YOUR PROGRESS IS NOT BEING SAVED. PLEASE REJOIN.|POST~EP SI~E NIE ZAPISUJE. WEJD~X DO GRY JESZCZE RAZ.
+PREFIX|PREFIKS
+SUFFIXES|SUFIKSY
+UNIQUE POWER|WYJ~ATKOWA MOC
+66 million years without a snack|66 milion~ow lat bez przek~aski
+3000 years without a nap|3000 lat bez drzemki
++{} Strength|+{} si~ly
++{} Dexterity|+{} zr~eczno~sci
++{} Intelligence|+{} inteligencji
++{} Armor|+{} pancerza
++{} Energy Shield|+{} tarczy energii
++{} Health|+{} zdrowia
++{} Mana|+{} many
++{} Max Mana|+{} maks. many
++{} Thorns|+{} kolc~ow
++{} Health / sec|+{} zdrowia / s
++{} Mana / sec|+{} many / s
++{} Attack Damage|+{} obra~ze~n ataku
++{} Spell Damage|+{} obra~ze~n czar~ow
++{} Fire Damage|+{} obra~ze~n od ognia
++{} Cold Damage|+{} obra~ze~n od zimna
++{} Lightning Damage|+{} obra~ze~n od b~lyskawic
+-{} Health|-{} zdrowia
+-{} Mana|-{} many
+-{} Armor|-{} pancerza
+to all Resistances|Wszystkie odporno~sci
+to Cheat Death|Oszukanie ~smierci
+Ignite Buildup|~Ladowanie podpalenia
+Freeze Buildup|~Ladowanie zamro~zenia
+Shock Buildup|~Ladowanie pora~zenia
+Fire Resistance|Odporno~s~c na ogie~n
+Cold Resistance|Odporno~s~c na zimno
+Lightning Resistance|Odporno~s~c na b~lyskawice
+All Resistances|Wszystkie odporno~sci
+Elemental Penetration|Przebicie ~zywio~l~ow
+Ground Slam Damage|Obra~zenia wstrz~asu
+Explosion Damage|Obra~zenia wybuchu
+{!} OF PYROMANCY|{} PIROMANCJI
+{!} OF FROST|{} MROZU
+{!} OF THUNDER|{} GROMU
+CHAOTIC {!}|{} CHAOSU
+CURSED {!}|{} Z KL~ATW~A
+SEALED {!}|{} Z PIECZ~ECI~A
+HUNTER {!}|{} MY~SLIWEGO
+KNIGHT {!}|{} RYCERZA
+FIRE {!}|{} OGNIA
+ICE {!}|{} LODU
+STORM {!}|{} BURZY
+FIRE GOLEM|OGNISTY GOLEM
+COLD GOLEM|LODOWY GOLEM
+LIGHTNING GOLEM|B~LYSKAWICZNY GOLEM
+FIRE BUNNY|OGNISTY KR~OLIK
+{!} PATH|~SCIE~ZKA: {}
+{} II|{} II
+{} III|{} III
+{} IV|{} IV
+{} JOINED|{} DO~L~ACZA
+BACK TO THE {!}|WR~O~C: {}
+YOU ARE IN THE {!}|TU JESTE~S: {}
+BACK TO {!}|WR~O~C: {}
+{!}!|{}!
+3 more enemies for half damage|na 3 wrog~ow za po~low~e obra~ze~n
+to 3 more enemies for half damage|na 3 kolejnych wrog~ow za po~low~e obra~ze~n
+8 more shots fly out all around|8 dodatkowych strza~l~ow leci dooko~la
+of 5 arrows more|5 dodatkowych strza~l
+5 times the damage|5 razy wi~eksze obra~zenia
+10 spines all around you|10 kolc~ow dooko~la ciebie
+strikes 3 enemies around you|trafia 3 wrog~ow wok~o~l ciebie
+with its 1st upgrade|1. ulepszeniem
+adds the 2nd or 3rd upgrade|dodaje 2. albo 3. ulepszenie
+adds the 4th or 5th upgrade|dodaje 4. albo 5. ulepszenie
+up to 2 per item|do 2 na przedmiot
+around you for 8 s|wok~o~l ciebie przez 8 s
+then sends out 3 waves of light|potem wysy~la 3 fale ~swiat~la
+next 4 sword hits carry its element|4 kolejne ciosy nios~a ten ~zywio~l
+and gives you 6 mana|i daje ci 6 many
+for 6 s|przez 6 s
+for 5 times the damage|za 5 razy wi~eksze obra~zenia
+a skill adds 2 stacks|umiej~etno~s~c daje 2 ~ladunki
+up to 4 cats|do 4 kot~ow
+18 more places|18 miejsc wi~ecej
+84 more places|84 miejsca wi~ecej
+Language|J~ezyk
+NO|NIE
+always 0|zawsze 0
+walk|ruch
+flasks|mikstury
+bag|torba
+stats|cechy
+GRANDPA|DZIADKU
+CHOOSE ONE|WYBIERZ JEDN~A
+You can change it later for free|Zmienisz j~a, kiedy chcesz, za darmo
+For {} new hexes on your path|Dla nowych heks~ow na drodze: {}
++{} to one Attribute|+{} do wybranej cechy
+You choose: Strength, Dexterity|Wybierasz: si~la, zr~eczno~s~c
+or Intelligence|albo inteligencja
+Tap to change the Attribute|Dotknij, ~zeby zmieni~c cech~e
+Click to change the Attribute|Kliknij, ~zeby zmieni~c cech~e
+GIANT {!}|WIELKI {}
+GOLEM|GOLEM
+{!}:|{}:
+You find them on items and in the skill tree, where small hexes\nlet you choose: strength, dexterity or intelligence.\nIf you lose too much, the gear stays on but stops working!|S~a na przedmiotach i w drzewku, a tam na ma~lych heksach\nwybierasz sam: si~la, zr~eczno~s~c albo inteligencja.\nGdy masz ich za ma~lo, sprz~et zostaje, ale nie dzia~la!
+Sword skill|Umiej~etno~s~c miecza
+Bow skill|Umiej~etno~s~c ~luku
+Staff skill|Umiej~etno~s~c laski
+Sword passive|Pasywna miecza
+Bow passive|Pasywna ~luku
+Staff passive|Pasywna laski
+{!}: new skill, LV {}|{}: nowa umiej~etno~s~c, poz. {}
+{!}: LV {} becomes LV {}|{}: poz. {} zmieni si~e w {}
+ARROW|STRZA~LA
+I|I
+II|II
+III|III
+IV|IV
+V|V
+REQUIRES LEVEL {}|WYMAGA POZIOMU {}
+REQUIRES {} STRENGTH|WYMAGA {} SI~LY
+REQUIRES {} DEXTERITY|WYMAGA {} ZR~ECZNO~SCI
+REQUIRES {} INTELLIGENCE|WYMAGA {} INTELIGENCJI
+NEEDS {} STRENGTH|WYMAGA {} SI~LY
+NEEDS {} DEXTERITY|WYMAGA {} ZR~ECZNO~SCI
 ]==]

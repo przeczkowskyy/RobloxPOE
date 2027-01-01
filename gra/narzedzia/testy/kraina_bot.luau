@@ -44,7 +44,7 @@ local function bot(cel,okno)
 		if d>cel.r+1.9 then idz_(dx/d,dy/d) else idz_(0,0) joyv=Vector2.zero atakuj() end
 	else idz_(dx/d,dy/d) end
 end
-przenies(KRAJ_) Mi.wszedl() trybProbny()
+przenies(KRAJ_) Mi.wszedl() trybProbny() kot.lvl, kot.exp, Po.lvl = 1, 0, 1
 while kot.lvl < LV_ do kot.exp = math.max(kot.exp, potrzeba()) awans() end
 Po.punkty = @DRZ and LV_ or 0
 for i, e in Po.WEZ do if e.kl and e.br == "miecz" then Po.kupuj(i) break end end

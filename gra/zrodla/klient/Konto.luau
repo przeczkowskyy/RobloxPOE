@@ -17,7 +17,7 @@ function Ko.rzecz(it)
 	if it.d.kr then return { i = it.id, n = it.ile } end
 	local b = {}
 	for i, q in it.bon do b[i] = bonus(q) end
-	return { i = it.id, w = it.wers, l = it.lv, y = it.wym and 1 or nil, b = #b > 0 and b or nil, p = bonus(it.pre), p2 = bonus(it.pre2), t = bonus(it.tecz), c = it.chaos and { t = it.chaos.t, b = bonus(it.chaos.b) } or nil }
+	return { i = it.id, w = it.wers, l = it.lv, y = it.wym and 1 or nil, b = #b > 0 and b or nil, g = it.gn, r = it.run and #it.run > 0 and table.clone(it.run) or nil, p = bonus(it.pre), p2 = bonus(it.pre2), t = bonus(it.tecz), c = it.chaos and { t = it.chaos.t, b = bonus(it.chaos.b) } or nil }
 end
 function Ko.zRzeczy(q)
 	if type(q) ~= "table" then return nil end
@@ -43,6 +43,10 @@ function Ko.zRzeczy(q)
 		for _, b in it.bon do if ma[b[1]] then b[2] = clamp(ma[b[1]], b[3], b[4]) end end
 		it.tecz, it.chaos = nil, nil
 	end
+	-- miejsca na runy i same runy: nie więcej, niż ta rzecz mieści
+	local gn = type(q.g) == "number" and clamp(floor(q.g), 0, Rz.Ru.limit(it)) or 0
+	it.gn = gn > 0 and gn or nil
+	for _, id in gn > 0 and type(q.r) == "table" and q.r or {} do local w = Rz.W[id] if w and w.ru and Rz.Ru.pasuje(d, w) and #(it.run or {}) < gn then it.run = it.run or {} table.insert(it.run, id) end end
 	it.jak = d.unik and Rz.UNI or Rz.jakosc(#it.bon)
 	-- wymagany poziom; stary zapis go nie ma, wtedy rzecz nigdy nie wymaga więcej, niż kotek już osiągnął
 	it.wym = q.y == 1 or nil -- rzecz sprzed cech nie wymaga ich nigdy
@@ -53,6 +57,7 @@ local function lista(l) local w = {} for i, it in l do if type(i) == "number" th
 local function zListy(l, maks) local w = {} for _, q in type(l) == "table" and l or {} do local it = type(q) == "table" and type(q.m) == "number" and q.m >= 1 and q.m <= maks and Ko.zRzeczy(q.r) if it then w[floor(q.m)] = it end end return w end
 
 -- ---------- cały stan ----------
+local przed = nil -- dawny poziom i punkty, sprzed nowego tempa gry
 function Ko.zbierz(x)
 	local eq, sloty, zad, kup = {}, {}, {}, {}
 	for s, it in Po.eq do eq[s] = Ko.rzecz(it) end
@@ -63,20 +68,37 @@ function Ko.zbierz(x)
 	table.sort(kup)
 	local st = table.clone(Ka.st)
 	return {
-		v = 1, lvl = x.kot.lvl, exp = floor(x.kot.exp), zl = floor(x.kot.zl), hpm = x.mik.hp.lv, mpm = x.mik.mp.lv,
+		v = 1, tempo = 1, przed = przed, lvl = x.kot.lvl, exp = floor(x.kot.exp), zl = floor(x.kot.zl), hpm = x.mik.hp.lv, mpm = x.mik.mp.lv,
 		eq = eq, plecak = lista(Po.plecak), inne = lista(Po.inne), skrytka = lista(Po.skrytka),
 		orz = Po.otw.rz, oin = Po.otw["in"], ost = Po.otwS, slot5 = Po.slot5, klasa = Po.klasa or 0, kup = kup, ukl = Po.UKL, ce = ce, ceO = Po.ceO, punkty = Po.punkty,
 		zna = table.clone(Um.zna), tomy = table.clone(Um.tomy), sloty = sloty, zad = zad, st = st,
 	}
 end
+-- zapis sprzed nowego tempa gry (Ka.CEL): poziomy znaczyły co innego, więc dawny poziom zamienia się na ten, z którym dziś jest się w tym samym miejscu gry.
+-- Klasa, rzeczy, złoto i umiejętności zostają, wszystkie punkty drzewka wracają do wydania. Dawne liczby zostają w polu przed, więc da się to cofnąć.
+local DAWNE = { { 1, 1 }, { 11, 4 }, { 18, 6 }, { 22, 7.5 }, { 27, 9 }, { 31, 10.2 }, { 37, 13 }, { 41, 16 }, { 51, 28 }, { 66, 40 }, { 81, 51 }, { 96, 61 }, { 111, 70 }, { 500, 200 } }
+function Ko.nowyPoziom(l)
+	for i = 2, #DAWNE do local a, b = DAWNE[i - 1], DAWNE[i] if l <= b[1] then return floor(a[2] + (b[2] - a[2]) * (l - a[1]) / (b[1] - a[1])) end end
+	return 200
+end
+local function przelicz(d)
+	przed = type(d.przed) == "table" and d.przed or nil
+	if d.tempo == 1 then return end
+	local l = clamp(floor(d.lvl or 1), 1, 500)
+	local n = Ko.nowyPoziom(l)
+	przed = { lvl = l, exp = d.exp or 0, punkty = d.punkty or 0, kup = d.kup }
+	d.lvl, d.exp, d.tempo = n, 0, 1
+	if n < l then d.kup, d.punkty = {}, n - 1 end
+end
 function Ko.zastosuj(d, x)
 	local kot = x.kot
+	przelicz(d)
 	kot.lvl, kot.exp, kot.zl = clamp(floor(d.lvl or 1), 1, 500), d.exp or 0, d.zl or 0
 	kot.zlp = kot.zl
 	Po.lvl = kot.lvl
 	Po.otw.rz, Po.otw["in"], Po.otwS, Po.slot5 = clamp(d.orz or 1, 1, Po.STRONY.rz), clamp(d.oin or 1, 1, Po.STRONY["in"]), clamp(d.ost or Po.otwS, 1, Po.ZAKS), d.slot5 == true
 	table.clear(Po.eq)
-	for s, q in d.eq do local it = Ko.zRzeczy(q) if it and Po.pasuje(it.d, s) then Po.eq[s] = it end end
+	for s, q in d.eq do local it = Ko.zRzeczy(q) if it and Po.pasuje(it.d, s) then it.lv = math.min(it.lv or 1, Po.lvl) Po.eq[s] = it end end -- co kotek ma na sobie, tego nie straci
 	Po.plecak, Po.inne, Po.skrytka = zListy(d.plecak, Po.ILE), zListy(d.inne, Po.ILE), zListy(d.skrytka, Po.STRS * Po.ZAKS)
 	-- plecak ma teraz jedną stronę: rzeczy z dawnych dalszych stron przechodzą do skrytki, a złoto za kupione strony wraca
 	for i in Po.plecak do
@@ -116,7 +138,7 @@ function Ko.zastosuj(d, x)
 	if Ka.st.zlo ~= nil then Ka.st.zlo = clamp(floor(tonumber(Ka.st.zlo) or 1), 1, 3) end
 	if Ka.st.muz ~= nil then Ka.st.muz = clamp(floor(tonumber(Ka.st.muz) or 1), 1, 3) end
 	if Ka.st.las ~= nil then Ka.st.las = clamp(floor(tonumber(Ka.st.las) or 1), 1, 25) end -- numer najdalszej otwartej krainy: 1..5 las, 6..10 pustynia, 11..15 królestwo, 16..20 ruiny, 21..25 podziemia
-	for _, k in { "zn", "komiks" } do if Ka.st[k] ~= nil and type(Ka.st[k]) ~= "table" then Ka.st[k] = nil end end -- zguby z podziemi i obejrzane komiksy
+	for _, k in { "zn", "komiks", "zl", "kar", "wie" } do if Ka.st[k] ~= nil and type(Ka.st[k]) ~= "table" then Ka.st[k] = nil end end -- zguby z podziemi i obejrzane komiksy
 	Ka.wersja += 1 Po.wersja += 1
 	Po.licz()
 	kot.hp, kot.mp, kot.os = kot.mhp, kot.mmp, Po.S.mos

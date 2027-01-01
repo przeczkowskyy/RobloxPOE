@@ -21,6 +21,8 @@ local function mod(n) return require(script.Parent[n]) end
 local function zostalo(n) return kon[n] and max(0, kon[n] - G.czas()) or nil end
 Od.zostalo = function(n) return G and zostalo(n) end
 function Od.swieza(n) kon[n] = nil end
+-- kot z obozu wysyła na mapę, na której już nic nie ma (Zlecenia.luau): następne wejście zastaje ją od nowa
+function Od.zaraz(n) if G and O.gdzie ~= n then kon[n] = G.czas() end end
 -- czy są jeszcze żywi wrogowie; liczą się ci sami, co na minimapie. Drugi wynik: ilu jest wszystkich
 local function zywi()
 	local ile, z = 0, 0

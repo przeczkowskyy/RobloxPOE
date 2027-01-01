@@ -1,338 +1,5 @@
 -- słownik polskich napisów, część 2 z 2; robi go narzedzia/jezyk.py z narzedzia/jezyk/pl.txt: angielski|polski, ~a to a z ogonkiem i tak dalej, ~x = ź, ~z = ż
 return [==[
-BLACK HOLE|CZARNA DZIURA
-Pulls enemies in, then collapses|Wci~aga wrog~ow, potem si~e zapada
-PRISM BEAM|PROMIE~N PRYZMATU
-A beam of all three elements.|Promie~n trzech ~zywio~l~ow.
-Aim it while it shines|Celuj nim, p~oki ~swieci
-Max Mana|Maks. mana
-more hits|wi~ecej cios~ow
-NOT LEARNED|NIE UMIESZ
-ALWAYS ON|ZAWSZE DZIA~LA
-NO FREE SLOT|BRAK MIEJSCA
-SILVER CLAW|SREBRNY PAZUR
-One-Handed Claw|Pazur jednor~eczny
-Every 3rd hit claws twice more|Co 3. cios drapie jeszcze dwa razy
-for half of the damage|za po~low~e obra~ze~n
-Never trim it.|Nigdy go nie obcinaj.
-KITCHEN NIGHTMARE|KUCHENNY KOSZMAR
-Enemies below 20% Health die at once,|Wrogowie poni~zej 20% zdrowia gin~a od razu,
-bosses and elites take 50% more instead|bossowie i elity dostaj~a 50% wi~ecej
-The chef is still looking for it.|Kucharz dalej go szuka.
-THE LAST SARDINE|OSTATNIA SARDYNKA
-Every 4th hit shakes the whole yard:|Co 4. cios trz~esie ca~lym podw~orkiem:
-full damage to everyone far around you|pe~lne obra~zenia dla wszystkich dooko~la
-Best before: never.|Najlepsza przed: nigdy.
-WINTER'S TOOTH|Z~AB ZIMY
-Defeated enemies burst into ice and|Pokonani wrogowie wybuchaj~a lodem
-freeze the ones standing next to them|i zamra~zaj~a tych, co stoj~a obok
-It snows wherever you nap.|Pada ~snieg, gdziekolwiek drzemiesz.
-STORMSTRING|STRUNA BURZY
-Lightning jumps from every arrow hit|Z ka~zdej strza~ly b~lyskawica skacze
-Do not tune in the rain.|Nie stroi~c w deszczu.
-NEEDLE AND THREAD|IG~LA Z NITK~A
-Shoots 3 needles at once|Strzela 3 ig~lami naraz
-Grandma was a sniper.|Babcia by~la snajperem.
-THE THIRD EYE|TRZECIE OKO
-Every 5th shot opens the eye:|Co 5. strza~l otwiera oko:
-It saw you eat the butter.|Widzia~lo, jak jesz mas~lo.
-FALLING STAR|SPADAJ~ACA GWIAZDA
-Critical hits call down a star:|Kryty ~sci~agaj~a gwiazd~e:
-150% Spell Damage all around|150% obra~ze~n czar~ow dooko~la
-Make a wish. Then duck.|Pomy~sl ~zyczenie. I w nogi.
-THE LID|POKRYWKA
-Blocked hits bounce back|Zablokowane ciosy odbijaj~a si~e
-three times as hard|trzy razy mocniej
-Smells like victory. And fish.|Pachnie zwyci~estwem. I ryb~a.
-THE NAP WALL|MUR DRZEMKI
-While you block you heal|Gdy blokujesz, leczysz
-5% of your Health every second|5% zdrowia co sekund~e
-Five more minutes.|Jeszcze pi~e~c minut.
-BOTTOMLESS TIN|PUSZKA BEZ DNA
-Every 5th shot is a free volley|Co 5. strza~l to darmowa salwa
-Nobody ever saw the last one.|Nikt nie widzia~l ostatniej.
-THE PORCUPINE|JE~ZOZWIERZ
-Arrows fly through everyone and grow|Strza~ly przelatuj~a przez wszystkich i s~a
-20% stronger with each enemy|20% silniejsze za ka~zdego wroga
-Hug at your own risk.|Przytulasz na w~lasne ryzyko.
-BLACK CAT'S EYE|OKO CZARNEGO KOTA
-After a skill your next 3 shots|Po umiej~etno~sci nast~epne 3 strza~ly
-deal double damage|zadaj~a podw~ojne obra~zenia
-It blinks when you do not.|Mruga, gdy ty nie mrugasz.
-HAUNTED FISHBOWL|NAWIEDZONE AKWARIUM
-A ghost fish leaps at the nearest|Ryba duch skacze na najbli~zszego
-enemy: 90% Spell Damage each second|wroga: 90% obra~ze~n czar~ow co sekund~e
-Bubbles was a good fish.|B~abelek by~l dobr~a ryb~a.
-CROWN OF CRUMBS|KORONA OKRUSZK~OW
-Every enemy close to you adds|Ka~zdy wr~og blisko ciebie daje
-6% damage, up to 36%|6% obra~ze~n, do 36%
-King of the kitchen floor.|Kr~ol kuchennej pod~logi.
-THE BAD IDEA|KIEPSKI POMYS~L
-Skills deal 50% more damage|Umiej~etno~sci bij~a 50% mocniej
-Skills cost Health instead of Mana|Umiej~etno~sci kosztuj~a zdrowie zamiast many
-It sounded clever at 3 am.|O 3 nad ranem brzmia~l m~adrze.
-FISHBOWL HELMET|HE~LM Z AKWARIUM
-Every 8 seconds a bubble|Co 8 sekund b~abel
-stops one hit completely|zatrzymuje jeden cios w ca~lo~sci
-The fish moved out.|Rybka si~e wyprowadzi~la.
-NINE LIVES COAT|P~LASZCZ DZIEWI~ECIU ~ZY~C
-Instead of dying you jump up with 40%|Zamiast zgin~a~c wstajesz z 40%
-Health. Ready again after 90 seconds|zdrowia. Zn~ow gotowy po 90 sekundach
-Eight owners before you.|O~smiu w~la~scicieli przed tob~a.
-CACTUS CARDIGAN|KAKTUSOWY SWETER
-Every hit you take shoots|Ka~zdy cios, kt~ory dostajesz, strzela
-Knitted with anger.|Zrobiony na drutach ze z~lo~sci.
-GLASS JACKET|SZKLANA KURTKA
-You deal 50% more damage|Zadajesz 50% wi~ecej obra~ze~n
-Your Armor is always 0|Tw~oj pancerz to zawsze 0
-Fragile. This side up.|Ostro~znie, szk~lo. T~a stron~a do g~ory.
-RUNAWAY TROUSERS|UCIEKAJ~ACE PORTKI
-Below half Health you run 40% faster|Poni~zej po~lowy zdrowia biegasz 40% szybciej
-and dodge 25% more often|i robisz uniki 25% cz~e~sciej
-They left without me once.|Raz wysz~ly beze mnie.
-COUCH POTATO PANTS|SPODNIE KANAPOWCA
-Stand still for a second: take 45% less|Post~oj sekund~e: dostajesz 45% mniej
-damage and heal 3% every second|obra~ze~n i leczysz 3% co sekund~e
-Now with snack pockets.|Teraz z kieszeniami na przek~aski.
-THE HUNGRY PANTS|G~LODNE SPODNIE
-Every kill feeds you: 5% Health and|Ka~zdy pokonany wr~og daje 5% zdrowia
-3% damage for 8 s, up to 30%|i 3% obra~ze~n na 8 s, do 30%
-Potions restore half as much|Mikstury przywracaj~a o po~low~e mniej
-Elastic. Thankfully.|Na gumce. Na szcz~e~scie.
-HOT PAWS|GOR~ACE ~LAPKI
-Your roll leaves a burning trail|Przewr~ot zostawia p~lon~acy ~slad
-Tin roof tested.|Sprawdzone na blaszanym dachu.
-ICE SKATES|~LY~ZWY
-Every roll ends with a ring of ice|Ka~zdy przewr~ot ko~nczy kr~ag lodu
-Graceful? No. Fast? Yes.|Z gracj~a? Nie. Szybko? Tak.
-SEVEN LEAGUE SOCKS|SIEDMIOMILOWE SKARPETY
-Every 2% Movement Speed|Ka~zde 2% szybko~sci ruchu
-also gives 1% damage|daje te~z 1% obra~ze~n
-The left one has a hole.|Lewa ma dziur~e.
-THE CHAMPION|MISTRZ
-Critical hits wind you up: 8% faster|Kryty ci~e nakr~ecaj~a: ataki 8% szybsze
-attacks for 4 s, up to 48%|na 4 s, do 48%
-Undefeated against curtains.|Niepokonany przez firanki.
-STICKY FINGERS|LEPKIE ~LAPKI
-Critical hits shake gold|Kryty wytrz~asaj~a z~loto
-out of enemies|z wrog~ow
-It just fell into my paw.|Samo wpad~lo mi w ~lap~e.
-OVEN MITTS|KUCHENNE R~EKAWICE
-Burning enemies take 25% more|P~lon~acy wrogowie dostaj~a 25% wi~ecej
-damage from you|obra~ze~n od ciebie
-Bake at 220. Bake everything.|Piec w 220. Piec wszystko.
-STORM BELL|DZWONEK BURZY
-Rings every 4 seconds: lightning|Dzwoni co 4 sekundy: piorun
-So the birds can hear you coming.|~Zeby ptaki ci~e s~lysza~ly.
-GREAT YARN'S HEART|SERCE WIELKIEJ W~L~OCZKI
-Yarn upgrades on your armor and|Ulepszenia z w~l~oczki na zbroi
-jewelry are 40% stronger|i bi~zuterii s~a 40% silniejsze
-It still remembers the first knot.|Pami~eta jeszcze pierwszy supe~l.
-THE COUNT'S FANG|KIE~L HRABIEGO
-Below half Health your|Poni~zej po~lowy zdrowia
-Life Steal is three times stronger|kradzie~z ~zycia jest trzy razy silniejsza
-He would like it back.|Chcia~lby go odzyska~c.
-BLACK CAT RING|PIER~SCIE~N CZARNEGO KOTA
-Every 13th hit deals|Co 13. cios zadaje
-Enemies hit you 15% harder|Wrogowie bij~a ci~e 15% mocniej
-Crossed your path on purpose.|Celowo przeszed~l ci drog~e.
-DEJA VU|DEJA VU
-Every 4th skill is free|Co 4. umiej~etno~s~c jest za darmo
-and twice as strong|i dwa razy silniejsza
-Have we not read this before?|Czy my tego ju~z nie czytali~smy?
-GIANT'S TOOTH|Z~AB OLBRZYMA
-Bosses and elites take|Bossowie i elity dostaj~a
-30% more damage from you|od ciebie 30% wi~ecej obra~ze~n
-The dentist ran away.|Dentysta uciek~l.
-MOOD RING|PIER~SCIE~N NASTROJU
-Changes its mood every 6 seconds: 60%|Zmienia nastr~oj co 6 sekund: 60%
-more Fire, Cold or Lightning damage|wi~ecej obra~ze~n od ognia, zimna albo b~lyskawic
-Today: furious.|Dzi~s: w~sciek~ly.
-WASD|WASD
-LEFT CLICK|LEWY KLIK
-RIGHT CLICK|PRAWY KLIK
-WEAPON: NORMAL|BRO~N: ZWYK~LA
-WEAPON: 25 HITS|BRO~N: 25 CIOS~OW
-Music|Muzyka
-Effects|Efekty
-Screen shake|Trz~esienie ekranu
-Play together|Granie razem
-OFF|WY~L.
-SOLO|SOLO
-just you|tylko ty
-BACK TO THE|WR~O~C:
-YOU ARE IN THE|TU JESTE~S:
-TEST: NOT SAVED|PR~OBA: BEZ ZAPISU
-TEST MODE: NOTHING IS SAVED|TRYB PR~OBNY: NIC SI~E NIE ZAPISUJE
-OPEN ALL LANDS|OTW~ORZ KRAINY
-STUDIO TEAM: OPEN ALL LANDS|EKIPA STUDIA: OTW~ORZ WSZYSTKIE KRAINY
-SHOW LANDS|POKA~Z KRAINY
-SHOW BOSSES|POKA~Z BOSS~OW
-CONTROLS|STEROWANIE
-cat door to your base and back|kocie drzwi do bazy i z powrotem
-CLIMB DOWN|ZEJD~X
-CLIMB UP|WEJD~X NA G~OR~E
-RELIC FOUND!|RELIKT ZNALEZIONY!
-{}  {} of 5|{}  {} z 5
-GATE|BRAMA
-TRASH BANDIT|~SMIECIOWY BANDYTA
-SCRAP CROW|WRONA ZE Z~LOMU
-TIRE ROLLER|TOCZ~ACA SI~E OPONA
-GUARD DOG|PIES STR~O~ZUJ~ACY
-RACCOON DUMPSTER|KONTENER SZOP~OW
-BRUTUS|BRUTUS
-WIND-UP CAN|NAKR~ECANA PUSZKA
-MAGNET DRONE|DRON Z MAGNESEM
-WELDER MOLE|KRET SPAWACZ
-LOCKED DUMPSTER|ZAMKNI~ETY KONTENER
-DON RACCO|DON SZOPPO
-MAGNUS|MAGNUS
-EXP|DO~SW.
-GOLD|Z~LOTO
-DODGE|UNIK
-REBORN!|ODRODZENIE!
-CHEATED DEATH|~SMIER~C OSZUKANA
-EMPTY FLASK|PUSTA BUTELKA
-EMPTY SLOT|PUSTE MIEJSCE
-TOO HURT TO CAST|ZA MA~LO ZDROWIA NA CZAR
-NO MANA|BRAK MANY
-ECHO!|ECHO!
-NEW SKILL!|NOWA UMIEJ~ETNO~S~C!
-UPGRADED!|ULEPSZONE!
-{}  LV {}|{}  POZ. {}
--{} GOLD|-{} Z~LOTA
-ALL LANDS ARE OPEN|WSZYSTKIE KRAINY OTWARTE
-THE TOMB|GROBOWIEC
-Armor {}%  Resist {}%|Pancerz {}%  Odporno~s~c {}%
-{} / {} EXP|{} / {} DO~SW.
-LEVEL UP|AWANS
-+{} SKILL POINTS|+{} PKT UMIEJ~ETNO~SCI
-+1 SKILL POINT|+1 PUNKT UMIEJ~ETNO~SCI
-KNOCKED OUT|NOKAUT
-WASD MOVE    CLICK ATTACK    SPACE ROLL    1 2 POTIONS    B SKILLS|WASD RUCH    MYSZ ATAK    SPACJA PRZEWR~OT    1 2 MIKSTURY    B UMIEJ~ETNO~SCI
-STUDIO TEST: PROGRESS IS NOT SAVED|PR~OBA W STUDIO: POST~EP SI~E NIE ZAPISUJE
-YOUR PROGRESS IS NOT BEING SAVED. PLEASE REJOIN.|POST~EP SI~E NIE ZAPISUJE. WEJD~X DO GRY JESZCZE RAZ.
-PREFIX|PREFIKS
-SUFFIXES|SUFIKSY
-UNIQUE POWER|WYJ~ATKOWA MOC
-66 million years without a snack|66 milion~ow lat bez przek~aski
-3000 years without a nap|3000 lat bez drzemki
-+{} Strength|+{} si~ly
-+{} Dexterity|+{} zr~eczno~sci
-+{} Intelligence|+{} inteligencji
-+{} Armor|+{} pancerza
-+{} Energy Shield|+{} tarczy energii
-+{} Health|+{} zdrowia
-+{} Mana|+{} many
-+{} Max Mana|+{} maks. many
-+{} Thorns|+{} kolc~ow
-+{} Health / sec|+{} zdrowia / s
-+{} Mana / sec|+{} many / s
-+{} Attack Damage|+{} obra~ze~n ataku
-+{} Spell Damage|+{} obra~ze~n czar~ow
-+{} Fire Damage|+{} obra~ze~n od ognia
-+{} Cold Damage|+{} obra~ze~n od zimna
-+{} Lightning Damage|+{} obra~ze~n od b~lyskawic
--{} Health|-{} zdrowia
--{} Mana|-{} many
--{} Armor|-{} pancerza
-to all Resistances|Wszystkie odporno~sci
-to Cheat Death|Oszukanie ~smierci
-Ignite Buildup|~Ladowanie podpalenia
-Freeze Buildup|~Ladowanie zamro~zenia
-Shock Buildup|~Ladowanie pora~zenia
-Fire Resistance|Odporno~s~c na ogie~n
-Cold Resistance|Odporno~s~c na zimno
-Lightning Resistance|Odporno~s~c na b~lyskawice
-All Resistances|Wszystkie odporno~sci
-Elemental Penetration|Przebicie ~zywio~l~ow
-Ground Slam Damage|Obra~zenia wstrz~asu
-Explosion Damage|Obra~zenia wybuchu
-{!} OF PYROMANCY|{} PIROMANCJI
-{!} OF FROST|{} MROZU
-{!} OF THUNDER|{} GROMU
-CHAOTIC {!}|{} CHAOSU
-CURSED {!}|{} Z KL~ATW~A
-SEALED {!}|{} Z PIECZ~ECI~A
-HUNTER {!}|{} MY~SLIWEGO
-KNIGHT {!}|{} RYCERZA
-FIRE {!}|{} OGNIA
-ICE {!}|{} LODU
-STORM {!}|{} BURZY
-FIRE GOLEM|OGNISTY GOLEM
-COLD GOLEM|LODOWY GOLEM
-LIGHTNING GOLEM|B~LYSKAWICZNY GOLEM
-FIRE BUNNY|OGNISTY KR~OLIK
-{!} PATH|~SCIE~ZKA: {}
-{} II|{} II
-{} III|{} III
-{} IV|{} IV
-{} JOINED|{} DO~L~ACZA
-BACK TO THE {!}|WR~O~C: {}
-YOU ARE IN THE {!}|TU JESTE~S: {}
-BACK TO {!}|WR~O~C: {}
-{!}!|{}!
-3 more enemies for half damage|na 3 wrog~ow za po~low~e obra~ze~n
-to 3 more enemies for half damage|na 3 kolejnych wrog~ow za po~low~e obra~ze~n
-8 more shots fly out all around|8 dodatkowych strza~l~ow leci dooko~la
-of 5 arrows more|5 dodatkowych strza~l
-5 times the damage|5 razy wi~eksze obra~zenia
-10 spines all around you|10 kolc~ow dooko~la ciebie
-strikes 3 enemies around you|trafia 3 wrog~ow wok~o~l ciebie
-with its 1st upgrade|1. ulepszeniem
-adds the 2nd or 3rd upgrade|dodaje 2. albo 3. ulepszenie
-adds the 4th or 5th upgrade|dodaje 4. albo 5. ulepszenie
-up to 2 per item|do 2 na przedmiot
-around you for 8 s|wok~o~l ciebie przez 8 s
-then sends out 3 waves of light|potem wysy~la 3 fale ~swiat~la
-next 4 sword hits carry its element|4 kolejne ciosy nios~a ten ~zywio~l
-and gives you 6 mana|i daje ci 6 many
-for 6 s|przez 6 s
-for 5 times the damage|za 5 razy wi~eksze obra~zenia
-a skill adds 2 stacks|umiej~etno~s~c daje 2 ~ladunki
-up to 4 cats|do 4 kot~ow
-18 more places|18 miejsc wi~ecej
-84 more places|84 miejsca wi~ecej
-Language|J~ezyk
-NO|NIE
-always 0|zawsze 0
-walk|ruch
-flasks|mikstury
-bag|torba
-stats|cechy
-GRANDPA|DZIADKU
-CHOOSE ONE|WYBIERZ JEDN~A
-You can change it later for free|Zmienisz j~a, kiedy chcesz, za darmo
-For {} new hexes on your path|Dla nowych heks~ow na drodze: {}
-+{} to one Attribute|+{} do wybranej cechy
-You choose: Strength, Dexterity|Wybierasz: si~la, zr~eczno~s~c
-or Intelligence|albo inteligencja
-Tap to change the Attribute|Dotknij, ~zeby zmieni~c cech~e
-Click to change the Attribute|Kliknij, ~zeby zmieni~c cech~e
-GIANT {!}|WIELKI {}
-GOLEM|GOLEM
-{!}:|{}:
-You find them on items and in the skill tree, where small hexes\nlet you choose: strength, dexterity or intelligence.\nIf you lose too much, the gear stays on but stops working!|S~a na przedmiotach i w drzewku, a tam na ma~lych heksach\nwybierasz sam: si~la, zr~eczno~s~c albo inteligencja.\nGdy masz ich za ma~lo, sprz~et zostaje, ale nie dzia~la!
-Sword skill|Umiej~etno~s~c miecza
-Bow skill|Umiej~etno~s~c ~luku
-Staff skill|Umiej~etno~s~c laski
-Sword passive|Pasywna miecza
-Bow passive|Pasywna ~luku
-Staff passive|Pasywna laski
-{!}: new skill, LV {}|{}: nowa umiej~etno~s~c, poz. {}
-{!}: LV {} becomes LV {}|{}: poz. {} zmieni si~e w {}
-ARROW|STRZA~LA
-I|I
-II|II
-III|III
-IV|IV
-V|V
-REQUIRES LEVEL {}|WYMAGA POZIOMU {}
-REQUIRES {} STRENGTH|WYMAGA {} SI~LY
-REQUIRES {} DEXTERITY|WYMAGA {} ZR~ECZNO~SCI
-REQUIRES {} INTELLIGENCE|WYMAGA {} INTELIGENCJI
-NEEDS {} STRENGTH|WYMAGA {} SI~LY
-NEEDS {} DEXTERITY|WYMAGA {} ZR~ECZNO~SCI
 NEEDS {} INTELLIGENCE|WYMAGA {} INTELIGENCJI
 NEEDS BLUE YARN|POTRZEBNA NIEBIESKA W~L~OCZKA
 NEEDS PURPLE YARN|POTRZEBNA FIOLETOWA W~L~OCZKA
@@ -352,7 +19,7 @@ FINE|DOBRZE
 ENGLISH|ENGLISH
 POLSKI|POLSKI
 NO. {}|NR {}
-BOO.|BUU.
+BOO.|Bu.
 WOOF?|HAU?
 Click to choose it forever|Kliknij, ~zeby wybra~c na zawsze
 Base  {}|Podstawa  {}
@@ -806,7 +473,6 @@ KRRASH!|~LUBUDU!
 Is my crown straight?|Korona prosto?
 You again?! Do you cats never sleep?|Znowu wy?! Czy koty nigdy nie ~spi~a?
 SIXTEEN HOURS A DAY!|SZESNA~SCIE GODZIN DZIENNIE!
-Nobody looked at the little dog's shadow. Somebody really should have.|Nikt nie spojrza~l na cie~n ma~lego pieska. A szkoda.
 I have the strangest dreams.|Mam bardzo dziwne sny.
 Long before kings there was the SUN EMPIRE. Climb up to the sun, and it grants you one wish.|Na d~lugo przed kr~olami by~lo CESARSTWO S~LO~NCA. Kto wejdzie do s~lo~nca, temu spe~lni ono jedno ~zyczenie.
 A nap!|Drzemka!
@@ -824,10 +490,6 @@ I am not for sale.|Nie jestem na sprzeda~z.
 No roof. No walls. No rent. I like it.|Bez dachu. Bez ~scian. Bez czynszu. Podoba mi si~e.
 Grimalkin gave the sun back. Not politely.|Grimalkin odda~l s~lo~nce. Ma~lo elegancko.
 I need a bath.|Musz~e si~e wyk~apa~c.
-I only wanted a big, scary dog.|Chcia~lem tylko mie~c wielkiego, strasznego psa.
-Did you ever look at the one you had?|A przyjrza~le~s si~e kiedy~s temu, kt~orego masz?
-The little dog was never little.|Ma~ly piesek nigdy nie by~l ma~ly.
-He was asleep.|On tylko spa~l.
 SNAP!|TRZASK!
 It took nine nights to sing CERBERUS to sleep. It took one bad day to wake him.|CERBERA usypiano dziewi~e~c nocy. Obudzi~l go jeden z~ly dzie~n.
 WHO PUT A LEASH ON US?!|KTO NAS WZI~A~L NA SMYCZ?!
@@ -849,14 +511,11 @@ BOOOM!|BUUUM!
 Sorry! We are closed!|Przykro nam! Zamkni~ete!
 Who is a good boy?|Kto jest dobrym pieskiem?
 ARF!|HAU!
-All of him.|Ca~ly. Razy trzy.
 On the way home the gate gave something back.|Po drodze do domu brama co~s odda~la.
 KEVIN!!|KEVIN!!
 The king got the bathtub.|Wann~e dosta~l kr~ol.
 Best. Throne. Ever.|Najlepszy. Tron. ~Swiata.
-The Great Yarn is whole again. The lights are on. The toaster works.|Wielka W~l~oczka jest znowu ca~la. ~Swiat~la si~e pal~a. Toster dzia~la.
 You did it, kitten. All nine lives of it.|Uda~lo ci si~e, kotku. Za wszystkie dziewi~e~c ~zy~c.
-What are we pulling next?|To co teraz ci~agniemy?
 THE END|KONIEC
 DUSTY GULCH|ZAKURZONY W~AW~OZ
 BILLY THE KID|BILLY KO~XL~E
@@ -2248,4 +1907,648 @@ The monks there sing at night. The books sing back.|Mnisi ~spiewaj~a tam noc~a. 
 Mind the ravens. They work for somebody.|Uwa~zaj na kruki. One dla kogo~s pracuj~a.
 Something large sleeps up there on a pile of gold.\nPlease do not wake it. You are going to wake it.|Na g~orze ~spi co~s wielkiego, na stercie z~lota.\nProsz~e, nie bud~x tego. I tak obudzisz.
 The king's own castle. He is mad, and not the fun kind.\nGrimalkin is at his table. Bring an appetite.|Zamek samego kr~ola. Jest szalony, i to nie na weso~lo.\nPrzy jego stole siedzi Grimalkin. We~x apetyt.
+LEVELS|POZIOMY
+Boss: {}|Boss: {}
+Nothing can hurt you while you roll. Roll through big attacks!|Podczas turlania nic ci~e nie zrani. Turlaj si~e przez wielkie ataki!
+Flasks refill by themselves. Drink before it is too late.|Flaszki same si~e nape~lniaj~a. Pij, zanim b~edzie za p~o~xno.
+RESET in the SKILL TREE is free. Try everything!|RESET w DRZEWKU jest za darmo. Pr~obuj wszystkiego!
+CHAOS YARN doubles a bonus or curses the item. No way back!|W~L~OCZKA CHAOSU podwaja bonus albo rzuca kl~atw~e. Nie ma odwrotu!
+With STYLE YARN you choose the bonus. Only 2 fit on one item.|W~L~OCZK~A STYLU sam wybierasz bonus. Na jednej rzeczy mieszcz~a si~e 2.
+Lands start over after 15 minutes: new enemies, new treasure.|Krainy odnawiaj~a si~e po 15 minutach: nowi wrogowie, nowe skarby.
+Spend your fish bones at a BONE ALTAR.|Rybie o~sci wydasz przy O~LTARZU KO~SCI.
+Beat the boss to open the next level.|Pokonaj bossa, ~zeby otworzy~c nast~epny poziom.
+The ground shows where a boss will hit. Get out of there!|Ziemia pokazuje, gdzie uderzy boss. Uciekaj stamt~ad!
+Some places are secret. Look around, curious cats find more.|Niekt~ore miejsca s~a sekretne. Ciekawskie koty znajduj~a wi~ecej.
+A boss hits the whole arena? Stand on a glowing paw!|Boss uderza w ca~l~a aren~e? Sta~n na ~swiec~acej ~lapce!
+BACK TO BASE|POWR~OT DO BAZY
+A SECRET PLACE|SEKRETNE MIEJSCE
+SAFE!|BEZPIECZNIE!
+Empty rune slot|Puste miejsce na run~e
+TIER 1|STOPIE~N 1
+Weapon rune|Runa na bro~n
+Armor rune|Runa na zbroj~e
+CLAW CHARM|PAZUR
+STATIC CHARM|NAELEKTRYZOWANY K~LACZEK
+EMBER CHARM|~ZAREK
+FROZEN FISH|MRO~ZONA RYBKA
+WHISKER CHARM|W~ASIK
+BELL CHARM|DZWONECZEK
+TUNA CHARM|TU~NCZYK
+TIN LID CHARM|WIECZKO OD PUSZKI
+PILLOW CHARM|PODUSZECZKA
+MILK CHARM|MLECZKO
+FEATHER CHARM|PI~ORKO
+WARM FUR CHARM|CIEP~LE FUTERKO
+CAN OPENER|OTWIERACZ DO PUSZEK
+Opens a rune slot in an item:|Robi miejsce na run~e w przedmiocie:
+weapon and chest up to 2,|bro~n i napier~snik do 2,
+helmet, pants, boots, gloves 1.|he~lm, spodnie, buty, r~ekawice 1.
+Chaos can add one more, not on chest|Chaos mo~ze doda~c jeszcze jedno, nie na napier~snik
+One more rune slot|Jedno miejsce na run~e wi~ecej
+Spell Damage on magic weapons|Na broni magicznej: obra~zenia czar~ow
+Goes into a rune slot of a weapon|Pasuje w miejsce na run~e w broni
+Goes into a rune slot of armor|Pasuje w miejsce na run~e w zbroi
+A replaced rune is destroyed|Wymieniona runa przepada
+RUNE SET!|RUNA W~LO~ZONA!
+RUNE REPLACED!|RUNA WYMIENIONA!
+NEW RUNE SLOT!|NOWE MIEJSCE NA RUN~E!
+CHAOS SLOT!|MIEJSCE OD CHAOSU!
+1 RUNE SLOT|MIEJSC NA RUNY: 1
+2 RUNE SLOTS|MIEJSC NA RUNY: 2
+Pick a rune to replace|Wybierz run~e do wymiany
+Pick a weapon with a slot|Wybierz bro~n z miejscem na run~e
+Pick armor with a slot|Wybierz zbroj~e z miejscem na run~e
+Pick an item for a rune slot|Wybierz rzecz na miejsce na run~e
+Click to put the rune in|Kliknij, ~zeby w~lo~zy~c run~e
+Click to open a rune slot|Kliknij, ~zeby zrobi~c miejsce
+UNIQUES HAVE NO RUNE SLOTS|UNIKATY NIE MAJ~A MIEJSC NA RUNY
+RUNES DO NOT FIT HERE|TU RUNY NIE PASUJ~A
+NO ROOM FOR MORE SLOTS|WI~ECEJ MIEJSC SI~E NIE ZMIE~SCI
+ONLY FOR WEAPONS|TYLKO DO BRONI
+ONLY FOR ARMOR|TYLKO DO ZBROI
+NO RUNE SLOT YET|NIE MA JESZCZE MIEJSCA NA RUN~E
+CLAW CHARM I|PAZUR I
+CLAW CHARM II|PAZUR II
+Join 3 into 1 Claw Charm II|Po~l~acz 3 w 1: Pazur II
+CLAW CHARM III|PAZUR III
+Join 3 into 1 Claw Charm III|Po~l~acz 3 w 1: Pazur III
+STATIC CHARM I|NAELEKTRYZOWANY K~LACZEK I
+STATIC CHARM II|NAELEKTRYZOWANY K~LACZEK II
+Join 3 into 1 Static Charm II|Po~l~acz 3 w 1: Naelektryzowany k~laczek II
+STATIC CHARM III|NAELEKTRYZOWANY K~LACZEK III
+Join 3 into 1 Static Charm III|Po~l~acz 3 w 1: Naelektryzowany k~laczek III
+EMBER CHARM I|~ZAREK I
+EMBER CHARM II|~ZAREK II
+Join 3 into 1 Ember Charm II|Po~l~acz 3 w 1: ~Zarek II
+EMBER CHARM III|~ZAREK III
+Join 3 into 1 Ember Charm III|Po~l~acz 3 w 1: ~Zarek III
+FROZEN FISH I|MRO~ZONA RYBKA I
+FROZEN FISH II|MRO~ZONA RYBKA II
+Join 3 into 1 Frozen Fish II|Po~l~acz 3 w 1: Mro~zona rybka II
+FROZEN FISH III|MRO~ZONA RYBKA III
+Join 3 into 1 Frozen Fish III|Po~l~acz 3 w 1: Mro~zona rybka III
+WHISKER CHARM I|W~ASIK I
+WHISKER CHARM II|W~ASIK II
+Join 3 into 1 Whisker Charm II|Po~l~acz 3 w 1: W~asik II
+WHISKER CHARM III|W~ASIK III
+Join 3 into 1 Whisker Charm III|Po~l~acz 3 w 1: W~asik III
+BELL CHARM I|DZWONECZEK I
+BELL CHARM II|DZWONECZEK II
+Join 3 into 1 Bell Charm II|Po~l~acz 3 w 1: Dzwoneczek II
+BELL CHARM III|DZWONECZEK III
+Join 3 into 1 Bell Charm III|Po~l~acz 3 w 1: Dzwoneczek III
+TUNA CHARM I|TU~NCZYK I
+TUNA CHARM II|TU~NCZYK II
+Join 3 into 1 Tuna Charm II|Po~l~acz 3 w 1: Tu~nczyk II
+TUNA CHARM III|TU~NCZYK III
+Join 3 into 1 Tuna Charm III|Po~l~acz 3 w 1: Tu~nczyk III
+TIN LID CHARM I|WIECZKO OD PUSZKI I
+TIN LID CHARM II|WIECZKO OD PUSZKI II
+Join 3 into 1 Tin Lid Charm II|Po~l~acz 3 w 1: Wieczko od puszki II
+TIN LID CHARM III|WIECZKO OD PUSZKI III
+Join 3 into 1 Tin Lid Charm III|Po~l~acz 3 w 1: Wieczko od puszki III
+PILLOW CHARM I|PODUSZECZKA I
+PILLOW CHARM II|PODUSZECZKA II
+Join 3 into 1 Pillow Charm II|Po~l~acz 3 w 1: Poduszeczka II
+PILLOW CHARM III|PODUSZECZKA III
+Join 3 into 1 Pillow Charm III|Po~l~acz 3 w 1: Poduszeczka III
+MILK CHARM I|MLECZKO I
+MILK CHARM II|MLECZKO II
+Join 3 into 1 Milk Charm II|Po~l~acz 3 w 1: Mleczko II
+MILK CHARM III|MLECZKO III
+Join 3 into 1 Milk Charm III|Po~l~acz 3 w 1: Mleczko III
+FEATHER CHARM I|PI~ORKO I
+FEATHER CHARM II|PI~ORKO II
+Join 3 into 1 Feather Charm II|Po~l~acz 3 w 1: Pi~orko II
+FEATHER CHARM III|PI~ORKO III
+Join 3 into 1 Feather Charm III|Po~l~acz 3 w 1: Pi~orko III
+WARM FUR CHARM I|CIEP~LE FUTERKO I
+WARM FUR CHARM II|CIEP~LE FUTERKO II
+Join 3 into 1 Warm Fur Charm II|Po~l~acz 3 w 1: Ciep~le futerko II
+WARM FUR CHARM III|CIEP~LE FUTERKO III
+Join 3 into 1 Warm Fur Charm III|Po~l~acz 3 w 1: Ciep~le futerko III
+TURN THE VALVE|ZAKR~E~C ZAW~OR
+FOUR VALVES|CZTERY ZAWORY
+Water is up to my ears\nin FLOODED HALLS.\nClose four valves for me?|W ZALANYCH HALACH mam\nwod~e po same uszy.\nZakr~ecisz cztery zawory?
+Dry floors! Well, damp.\nDamp is the new dry.|Sucho! No, wilgotno.\nWilgotno to nowe sucho.
+FAT WORM|T~LUSTY ROBAK
+NIGHT FISHING|NOCNE ~LOWIENIE
+Big fish want fat worms.\nTHE OLD DRAIN is full of\nthem. Five will do.|Du~za ryba lubi t~luste robaki.\nW STARYM ~SCIEKU jest ich\npe~lno. Pi~e~c wystarczy.
+These worms look tired.\nGood. So do the fish.|Te robaki s~a zm~eczone.\nDobrze. Ryby te~z.
+DRONE HUNT|POLOWANIE NA DRONY
+Magnet drones keep taking\nmy wrench! Eight fewer in\nTHE MAGNET YARD, please.|Drony z magnesem wci~a~z kradn~a\nmi klucz! O~smiu mniej na\nPLACU MAGNES~OW, prosz~e.
+Silence! And my wrench\nis still in my paw.|Cisza! A klucz dalej\nmam w ~lapie.
+NEW RED BUTTON|NOWY CZERWONY GUZIK
+BUTTON TWO|GUZIK NUMER DWA
+I built a new button!\nPlug it in at THE CRUSHER\nLINE and guard it.|Zrobi~lem nowy guzik!\nPod~l~acz go na LINII PRAS\ni pilnuj.
+It works! The press stopped.\nThen it waved at me.|Dzia~la! Prasa stan~e~la.\nA potem mi pomacha~la.
+BATTERY|BATERIA
+FIVE BATTERIES|PI~E~C BATERII
+My radio died during the\ngood song. RUSTY ACRES\nis full of batteries.|Radio pad~lo mi w ~srodku\nnajlepszej piosenki. Na RDZAWYCH\nPOLACH le~z~a baterie.
+La la la... oh.\nIt was not a good song.|La la la... oj.\nTo nie by~la dobra piosenka.
+LIGHT THE LAMP|ZAPAL LAMP~E
+LIGHTS ON|ZAPAL ~SWIAT~LO
+I sleep badly in the dark.\nLight five lamps in the\nHALL OF ARMS?|Po ciemku ~xle mi si~e ~spi.\nZapalisz pi~e~c lamp\nw SALI ZBROI?
+So bright! Now I can see\nthat I am sleeping.|Jak jasno! Teraz widz~e,\n~ze ~spi~e.
+MUMMY COUNT|LICZENIE MUMII
+Ten mummies walked out of\nthe TOMB WING and off my list.\nPut them back to bed.|Dziesi~e~c mumii uciek~lo\nze SKRZYD~LA GROBOWC~OW.\nPo~l~o~z je z powrotem spa~c.
+Ten in the bed! The little\none said: roll over.|Dziesi~e~c w ~l~o~zkach! Jedna\nprosi o szklank~e wody.
+DINO BONE|KO~S~C DINOZAURA
+LOST BONES|ZGUBIONE KO~SCI
+We put the T-Rex together\nagain. Five bones are missing\nsomewhere in DINO HALL.|Z~lo~zyli~smy T-Rexa na nowo.\nBrakuje pi~eciu ko~sci, le~z~a\nw SALI DINOZAUR~OW.
+It fits! He is two meters\ntaller now. Hm.|Pasuje! Jest teraz\ndwa metry wy~zszy. Hm.
+WANTED: BILLY|POSZUKIWANY: BILLY
+Billy broke out of jail.\nHe ate the door. Find him\nin DUSTY GULCH again.|Billy uciek~l z aresztu.\nZjad~l drzwi. Z~lap go znowu\nw ZAKURZONYM W~AWOZIE.
+Back behind bars! Steel\nones. He hates steel.|Znowu za kratkami! Stalowymi.\nNie znosi stali.
+WILD FLOWER|POLNY KWIAT
+SORRY, BEES|PRZEPROSINY DLA PSZCZ~O~L
+I owe the bees an apology.\nSix flowers from SUNNY\nPLAINS should do it.|Musz~e przeprosi~c pszczo~ly.\nSze~s~c kwiat~ow ze S~LONECZNYCH\n~L~AK powinno wystarczy~c.
+They said yes! I have\nonly four new stings.|Wybaczy~ly! Mam tylko\ncztery nowe ~z~ad~la.
+PUT UP A SCARECROW|POSTAW STRACHA
+NEW SCARECROWS|NOWE STRACHY
+I made three new ones. All\nwood, no brains. Put them\nup in SUNNY PLAINS?|Zrobi~lem trzy nowe. Samo\ndrewno, zero rozumu. Postawisz\nje na S~LONECZNYCH ~L~AKACH?
+They just stand there.\nBest workers I ever had.|Po prostu stoj~a. Najlepsi\npracownicy, jakich mia~lem.
+SILVER SPOON|SREBRNA ~LY~ZECZKA
+SILVER SPOONS|SREBRNE ~LY~ZECZKI
+The Baron threw five spoons\ninto SOGGYPAW SWAMP. One does\nnot eat with sticks, sir.|Baron wrzuci~l pi~e~c ~ly~zeczek\nw BAGNO MOKRYCH ~LAP. Patykiem\nsi~e nie je, prosz~e pana kota.
+Splendid, sir. I shall\npolish them until Tuesday.|Wybornie. B~ed~e je polerowa~c\ndo wtorku.
+HONEST LAMPS|UCZCIWE LAMPY
+Light five lamps in LANTERN\nMIRE. The nice kind.\nThe kind that do not bite.|Zapal pi~e~c lamp na MOCZARACH\nLATAR~N. Tych mi~lych.\nTych, co nie gryz~a.
+I can see the mud again!\nI had forgotten the mud.|Znowu widz~e b~loto!\nZd~a~zy~lem o nim zapomnie~c.
+TALKATIVE MUSHROOM|GADATLIWY GRZYB
+MUSHROOM SOUP|ZUPA GRZYBOWA
+Six mushrooms from GLOWCAP\nGULLY, please. If one says\nhello, put it back.|Sze~s~c grzyb~ow z JARU\n~SWIETLIKOWYCH GRZYB~OW. Jak kt~ory~s\npowie cze~s~c, od~l~o~z go.
+Soup! It glows. That means\nit is ready.|Zupa! ~Swieci. To znaczy,\n~ze gotowa.
+THE LOUD CHOIR|G~LO~SNY CH~OR
+Eight wolves in THE OLDWOOD\nhowl half a note too low.\nAsk them to stop.|Osiem wilk~ow w STARYM BORZE\nwyje o p~o~l tonu za nisko.\nPopro~s, ~zeby przesta~ly.
+Silence at last! Now I miss\nthem a little.|Nareszcie cisza! Troch~e mi\nteraz bez nich smutno.
+TUFT OF WOOL|K~LAK WE~LNY
+WARM SOCKS|CIEP~LE SKARPETY
+Socks for the whole camp!\nSix tufts of wool hang on\nbushes in HOWLING HILLS.|Skarpety dla ca~lego obozu!\nSze~s~c k~lak~ow we~lny wisi na krzakach\nna WYJ~ACYCH WZG~ORZACH.
+Socks for everyone! Well.\nThree socks for everyone.|Skarpety dla ka~zdego! No,\npo trzy dla ka~zdego.
+PLANT A TREE|POSAD~X DRZEWKO
+FIVE LITTLE TREES|PI~E~C DRZEWEK
+BRENDA feels guilty.\nPlant five little trees in\nTHE OLDWOOD for her?|BRENDA ma wyrzuty sumienia.\nPosadzisz dla niej pi~e~c drzewek\nw STARYM BORZE?
+BRENDA is crying. It is sap.\nIt is definitely sap.|BRENDA p~lacze. To ~zywica.\nNa pewno ~zywica.
+OLD GRAMOPHONE|STARY GRAMOFON
+ONE LAST DANCE|OSTATNI TANIEC
+One more song! Start the\ngramophone in the BALLROOM\nand keep the moths away.|Jeszcze jedna piosenka! W~l~acz\ngramofon w SALI BALOWEJ\ni odganiaj ~cmy.
+I danced! Here, in camp,\nin one shoe. Perfect.|Ta~nczy~lam! Tu, w obozie,\nw jednym bucie. Cudownie.
+NO SKIPPING|BEZ WYM~OWEK
+Six SLUGGERS in BOUNCY CAPS\nskipped training. Remind\nthem what it looks like.|Sze~s~c BOKSER~OW na SPR~E~ZYSTYCH\nKAPELUSZACH opu~sci~lo trening.\nPrzypomnij im, jak wygl~ada.
+They ran! That is cardio.\nI am so proud.|Uciekali! To si~e liczy jako\nbieganie. Jestem dumny.
+TASTE TEST|PR~OBA SMAKU
+Madame Morel sells MY soup!\nBeat her once more, then\nask for the recipe.|Madame Smardz sprzedaje MOJ~A\nzup~e! Pokonaj j~a jeszcze raz\ni zapytaj o przepis.
+The secret is... butter?!\nIt was butter all along.|Sekretem jest... mas~lo?!\nTo by~lo po prostu mas~lo.
+BOWLING PIN|KR~EGIEL
+FIVE PINS|PI~E~C KR~EGLI
+He threw my pins all over\nMENHIR ROW. Five of them!\nGrandma needs a hobby.|Porozrzuca~l mi kr~egle po ALEI\nMENHIR~OW. Pi~e~c! Babcia musi\nmie~c jakie~s hobby.
+STRIKE! Sorry about your\nfoot, dear.|TRAFIONY! Przepraszam\nza stop~e, skarbie.
+GOLD COIN|Z~LOTA MONETA
+PIGGY IS HUNGRY|~SWINKA JEST G~LODNA
+Piggy is empty and sad. Six\ngold coins rolled away in\nOUTLAW'S GROVE.|~Swinka jest pusta i smutna.\nSze~s~c monet potoczy~lo si~e\npo GAJU ZB~OJC~OW.
+Clink! Clink! That is her\nhappy noise.|Brzd~ek! Brzd~ek! Tak brzmi,\njak jest szcz~e~sliwa.
+TRIM THE BUSH|PRZYTNIJ KRZAK
+ROYAL HAIRCUT|KR~OLEWSKI FRYZJER
+Four royal bushes need a trim\nin HEARTWOOD. Do NOT touch\nthe antlers.|Cztery kr~olewskie krzaki w SERCU\nLASU czekaj~a na strzy~zenie.\nPoro~za NIE dotykaj.
+Round! Square! And one looks\nlike you. Sorry.|Okr~ag~ly! Kwadratowy! A jeden\nwygl~ada jak ty. Wybacz.
+RAISE THE FLAG|WCI~AGNIJ FLAG~E
+FOUR FLAGS|CZTERY FLAGI
+No knight, no tournament.\nBut I still have flags! Put\nfour up in the DUNES.|Nie ma rycerza, nie ma turnieju.\nAle flagi zosta~ly! Wci~agnij cztery\nna TURNIEJOWYCH WYDMACH.
+It looks official now.\nI might knight myself.|Wygl~ada oficjalnie. Chyba sam\nsi~e pasuj~e na rycerza.
+QUIET, PLEASE|PROSZ~E O CISZ~E
+Eight CYMBAL CRICKETS in THE\nSINGING DUNES. They practise.\nAt night. With cymbals.|Osiem ~swierszczy na ~SPIEWAJ~ACYCH\nWYDMACH. ~Cwicz~a. W nocy.\nNa talerzach.
+Listen... nothing.\nThe best book ever.|S~luchaj... nic.\nNajlepsza ksi~a~zka ~swiata.
+PUT UP THE SIGN|POSTAW ZNAK
+ON THE MAP|NA MAPIE
+Five signs for WHISPERING\nDUNES. They all say SAND.\nAccuracy matters.|Pi~e~c znak~ow na SZEPCZ~ACE\nWYDMY. Na ka~zdym: PIASEK.\nDok~ladno~s~c to podstawa.
+Now nobody will get lost!\nOr everybody. Equally.|Teraz nikt si~e nie zgubi!\nAlbo wszyscy. Po r~owno.
+TINY CAMEL|MA~LY WIELB~L~ADZIK
+SOUVENIRS|PAMI~ATKI
+I dropped five souvenirs when\nI jumped. They landed in\nCARPET BAZAAR. Roughly.|Jak skoczy~lem, wypad~lo mi pi~e~c\npami~atek. Spad~ly na BAZAR\nDYWAN~OW. Mniej wi~ecej.
+My tiny camels! One has three\nhumps. Limited edition.|Moje wielb~l~adziki! Jeden ma trzy\ngarby. Edycja limitowana.
+JUG COUNT|LICZENIE DZBAN~OW
+Six jugs in MIRAGE OASIS are\nnot on my list. Make the\nnumbers right again.|Sze~sciu dzban~ow z OAZY MIRA~ZY\nnie ma na mojej li~scie.\nNiech rachunek si~e zgadza.
+Zero left! I love zero.\nIt is so easy to count.|Zosta~lo zero! Kocham zero.\nTak ~latwo je policzy~c.
+LIFE RING|KO~LO RATUNKOWE
+LIFE RINGS|KO~LA RATUNKOWE
+I lent four life rings to\nSOGGYPAW SWAMP. They used\nthem as donuts. Help!|Po~zyczy~lem cztery ko~la na BAGNO\nMOKRYCH ~LAP. My~sleli, ~ze to\np~aczki. Ratunku!
+Bite marks! But it floats.\nMostly in circles.|Nadgryzione! Ale p~lywa.\nG~l~ownie w k~o~lko.
+FIX THE SIGNAL|NAPRAW SEMAFOR
+GREEN LIGHT|ZIELONE ~SWIAT~LO
+Four signals are stuck on red\nin TILTING MESA. For forty\nyears. Give them a kick?|Cztery semafory na CHWIEJNYM\nP~LASKOWY~ZU s~a czerwone od\nczterdziestu lat. Kopniesz je?
+Green! Now we only need\na train. And rails.|Zielone! Teraz brakuje tylko\npoci~agu. I tor~ow.
+RING THE BELL|ZADZWO~N
+FOUR ECHOES|CZTERY ECHA
+Ring four bells in ECHO GULCH.\nI will listen from here.\nAnd judge.|Zadzwo~n czterema dzwonkami\nw W~AWOZIE ECHA. Pos~lucham\nst~ad. I oceni~e.
+Bong! Bing! Bang! ...Bung.\nThree out of four.|Bim! Bam! Bom! ...Bum.\nTrzy na cztery.
+COYOTE CAL called me a kitten.\nI AM a kitten! Still rude.\nHe hides in ECHO GULCH.|KOJOT KAZEK nazwa~l mnie kociakiem.\nJESTEM kociakiem! Ale i tak\nnie~ladnie. Siedzi w W~AWOZIE ECHA.
+He said sorry? To Buttercup\ntoo? Case closed.|Przeprosi~l? Jaskierk~e te~z?\nSprawa zamkni~eta.
+PEARL|PER~LA
+FIVE PEARLS|PI~E~C PERE~L
+A captain needs treasure!\nFive pearls hide in THE\nFORTY JARS. Yarr?|Kapitan musi mie~c skarb!\nPi~e~c pere~l le~zy w CZTERDZIESTU\nDZBANACH. Arrr?
+Treasure! Now I need a ship.\nAnd a sea.|Skarb! Teraz potrzebny mi\nstatek. I morze.
+TEA TAKES TIME|HERBATA MUSI POSTA~C
+Put my kettle on in MIDNIGHT\nBAZAAR and stay with it. Tea\nhates guests who rush.|Nastaw m~oj czajnik na NOCNYM\nTARGU i przy nim poczekaj.\nHerbata nie lubi po~spiechu.
+Ahh. Two minutes more and\nit would be soup.|Aach. Dwie minuty d~lu~zej\ni by~laby zupa.
+OPEN THE UMBRELLA|OTW~ORZ PARASOL
+FOUR SHADES|CZTERY CIENIE
+Business idea: shade. Open\nfour umbrellas in CITY OF\nGLASS. First hour free.|Pomys~l na biznes: cie~n. Otw~orz\ncztery parasole w SZKLANYM\nMIE~SCIE. Godzina gratis.
+Four customers! All of them\nare my shadow.|Czterech klient~ow! Ka~zdy z nich\nto m~oj cie~n.
+CLEAN BANDAGE|CZYSTY BANDA~Z
+SPARE ROLLS|ZAPASOWE ROLKI
+It is COLD without bandages.\nSix clean rolls from THE\nWRAPPING ROOMS, please?|Bez banda~zy jest ZIMNO.\nPrzyniesiesz sze~s~c czystych\nrolek z SAL OWIJANIA?
+Cozy! Do I look fat in this?\nDo not answer.|Przytulnie! Czy to mnie pogrubia?\nNie odpowiadaj.
+PUSH THE BLOCK|PRZESU~N BLOK
+FOUR BLOCKS|CZTERY BLOKI
+IMHO four blocks are in the\nwrong place in my PYRAMID.\nGive them a push.|Moim zdaniem cztery bloki w mojej\nPIRAMIDZIE stoj~a krzywo.\nPopchnij je.
+IMHO: better. Only two million\nblocks left to check.|Moim zdaniem: lepiej. Zosta~ly\njeszcze dwa miliony blok~ow.
+SPRING CLEANING|WIOSENNE PORZ~ADKI
+Those URNOLDS spill dust all\nover the TOMB! Mop up\neight of them.|Te URNOLDY sypi~a kurzem\npo ca~lym GROBOWCU! Sprz~atnij\no~smiu z nich.
+You could eat off this floor.\nPlease do not.|Z tej pod~logi mo~zna by je~s~c.\nAle prosz~e nie.
+LOST ARROW|ZGUBIONA STRZA~LA
+SPARE ARROWS|ZAPASOWE STRZA~LY
+I missed. Six times. The\narrows are somewhere in\nARCHERS' MEADOW.|Chybi~lem. Sze~s~c razy. Strza~ly\nle~z~a gdzie~s na ~L~ACE\n~LUCZNIK~OW.
+All six! I aimed at the\nfence. I hit the sky.|Wszystkie! Celowa~lem w p~lot.\nTrafi~lem w niebo.
+GOOSE CHASE|G~ESIA POGO~N
+Seven geese and not one sorry!\nChase them around MAYPOLE\nFAIR. I want my plate back.|Siedem g~esi i ani jednego\nprzepraszam! Przego~n je po MAJOWYM\nJARMARKU. Chc~e sw~oj talerz.
+They returned the plate!\nLicked clean. Good manners.|Odda~ly talerz! Wylizany.\nDobre wychowanie.
+HEAR YE, AGAIN|S~LUCHAJCIE ZNOWU
+SIR LOIN wants a rematch on\nTOURNAMENT GREEN. I already\nannounced it. Sorry.|SIR BEFSZTYK chce rewan~zu na\nTURNIEJOWYCH B~LONIACH. Ju~z\nto og~losi~lem. Wybacz.
+THE WINNER IS... you!\nI knew before I tooted.|ZWYCI~E~ZA... ty! Wiedzia~lem,\nzanim zatr~abi~lem.
+LOOSE PAGE|LU~XNA KARTKA
+LOOSE PAGES|LU~XNE KARTKI
+Six pages flew around THE\nSCRIPTORIUM. Page four is\nabout me. Do not read it.|Sze~s~c kartek lata po SKRYPTORIUM.\nCzwarta jest o mnie.\nNie czytaj.
+You read page four. I can see\nit in your ears.|Czwarta przeczytana. Widz~e\nto po twoich uszach.
+DIG HERE|KOP TUTAJ
+FOUR GOOD HOLES|CZTERY DOBRE DZIURY
+There is cheese under the\nABBEY. X marks four spots.\nTake my shovel. Dig!|Pod OPACTWEM jest ser.\nX w czterech miejscach.\nMasz moj~a ~lopat~e. Kop!
+No cheese. But four lovely\nholes. I am happy.|Sera nie ma. S~a cztery pi~ekne\ndziury. Jestem szcz~e~sliwy.
+THE BIG BELL|WIELKI DZWON
+RING IT LOUD|G~LO~SNO PROSZ~E
+I vowed silence. The bell did\nnot! Ring it in BELL YARD\nand keep it ringing.|~Slubowa~lem milczenie. Dzwon nie!\nRozko~lysz go na DZWONOWYM\nPLACU i pilnuj.
+I heard it from here!\nI mean... (nods quietly)|A~z tu by~lo s~lycha~c!\nTo znaczy... (cicho kiwa g~low~a)
+ROLLING POTION|TOCZ~ACA SI~E FIOLKA
+FIVE POTIONS|PI~E~C FIOLEK
+Five bottles rolled down\nALCHEMIST ROW. The green one\nsings. Ignore it.|Pi~e~c fiolek potoczy~lo si~e\npo ZAU~LKU ALCHEMIK~OW.\nZielona ~spiewa. Nie s~luchaj.
+Do not shake them... oh.\nYour ears are blue now.|Tylko nie potrz~asaj... oj.\nMasz teraz niebieskie uszy.
+LEAVE THE SOUP|ZOSTAW ZUP~E
+SOUP ROUND|OBCH~OD Z ZUP~A
+Five bowls of soup for\nQUARANTINE LANE. Put them by\nthe doors, knock and run.|Pi~e~c misek zupy na ULIC~E\nKWARANTANNY. Postaw pod drzwiami,\nzapukaj i w nogi.
+They feel better! One asked\nfor more. Twice.|Ju~z im lepiej! Jeden prosi~l\no dok~ladk~e. Dwa razy.
+HANG THE POSTER|POWIE~S PLAKAT
+VOTE PURRVIS|G~LOSUJ NA MRUCZYS~LAWA
+Five posters for RAVENGATE\nTOWN. Show my good side.\nI only have one.|Pi~e~c plakat~ow na miasteczko.\nPoka~z m~oj ~ladny profil.\nMam tylko jeden.
+I am winning! Nobody else is\nrunning. Still counts.|Wygrywam! Nikt inny nie\nstartuje. Ale si~e liczy.
+SPARE BOLT|ZAPASOWA ~SRUBA
+NOT SPARES|JEDNAK POTRZEBNE
+It fell apart. Those six bolts\nwere NOT spares. They rolled\ndown SIEGE PASS.|Rozpad~la si~e. Tych sze~s~c ~srub\nby~lo jednak potrzebnych.\nSpad~ly na PRZE~L~ECZ OBL~E~ZENIA.
+Forty-one parts! I counted\nforty-two. Hm.|Czterdzie~sci jeden cz~e~sci!\nNaliczy~lem czterdzie~sci dwie. Hm.
+ART CRITICS|KRYTYCY SZTUKI
+Pigeons sit on my art in\nSTONEFEATHER GULCH and review\nit. Six fewer, please.|Go~l~ebie siadaj~a na mojej sztuce\nw W~AWOZIE KAMIENNYCH PI~OR i j~a\noceniaj~a. Sze~s~c mniej, prosz~e.
+At last, a clean nose!\nOn the statue, I mean.|Nareszcie czysty nos!\nPos~agu, oczywi~scie.
+HANG THE BUCKET|POWIE~S WIADRO
+FIRE SAFETY|PRZEPISY PO~ZAROWE
+Hang four fire buckets in\nDRAGON'S CRAG. Then it is\nofficially not my fault.|Powie~s cztery wiadra na SMOCZYM\nURWISKU. Wtedy to oficjalnie\nnie moja wina.
+Safe! On paper.\nThe paper did burn.|Bezpiecznie! Na papierze.\nPapier si~e spali~l.
+WARM BREAD|CIEP~LY CHLEB
+FRESH BREAD|~SWIE~ZY CHLEB
+The king eats six loaves a day.\nRAVENGATE TOWN bakes the\nbest. Some of them bite.|Kr~ol zjada sze~s~c bochenk~ow dziennie.\nNajlepsze s~a w KRUCZEJ BRAMIE.\nNiekt~ore gryz~a.
+Still warm! This one growls.\nThat is sourdough.|Jeszcze ciep~ly! Ten warczy.\nTo na zakwasie.
+PRUNING DAY|DZIE~N STRZY~ZENIA
+Six royal hedges in the\nCOURTYARDS need a trim. They\nwill have opinions.|Sze~s~c ~zywop~lot~ow na DZIEDZI~NCACH\nczeka na strzy~zenie.\nB~ed~a mia~ly zdanie.
+Tidy! Next year they will be\nback. With friends.|R~owniutko! Za rok wr~oc~a.\nZ kolegami.
+SECRET LETTER|TAJNY LIST
+SECRET LETTERS|TAJNE LISTY
+Five letters about the wizard.\nI hid them in GRIMHOLD\nCELLARS. Hush!|Pi~e~c list~ow o czarodzieju.\nS~a w PIWNICACH PONURAKA.\nCicho sza!
+"Dear king, nice hat. I will\ntake it." Interesting.|"Drogi kr~olu, ~ladna czapka.\nBior~e j~a". Ciekawe.
+RARE LEAF|RZADKI LI~S~C
+LEAF COLLECTION|KOLEKCJA LI~SCI
+Six rare leaves in ANTHILL\nACRES! The ants are carrying\nthem home. Hurry!|Sze~s~c rzadkich li~sci na MR~OWCZYCH\nHEKTARACH! Mr~owki nios~a je\ndo domu. Szybko!
+Magnificent! One is a moth.\nAlso magnificent.|Wspania~le! Jeden to ~cma.\nTe~z wspania~la.
+WATER THE PLANT|PODLEJ RO~SLINK~E
+THIRSTY BABIES|SPRAGNIONE MALE~NSTWA
+Five seedlings are thirsty in\nPITCHER HOLLOW. Water them.\nThen count your paws.|Pi~e~c sadzonek w DOLINIE\nDZBANECZNIK~OW chce pi~c. Podlej je.\nPotem policz ~lapy.
+They grew! One asked about\nyou. With teeth.|Uros~ly! Jedna o ciebie pyta~la.\nZ~ebami.
+GRUMPY MASK|PONURA MASKA
+FIVE MASKS|PI~E~C MASEK
+Five stone masks sit in\nWHISPERLEAF JUNGLE. They look\ngrumpy. So do I.|W SZEPCZ~ACEJ D~ZUNGLI le~zy\npi~e~c kamiennych masek.\nMaj~a ponure miny. Ja te~z.
+The whole set! The sixth one\nwas my own face.|Ca~ly komplet! Sz~osta to by~la\nmoja w~lasna twarz.
+PLANT THE CORN|POSAD~X KUKURYDZ~E
+CORN ON WATER|KUKURYDZA NA WODZIE
+Five beds are empty in\nFLOATING GARDENS. Plant the\ncorn. Mind the gaps.|W P~LYWAJ~ACYCH OGRODACH pi~e~c\ngrz~adek stoi pustych. Posad~x\nkukurydz~e. Uwaga na dziury.
+It floats AND it grows!\nTake that, dry land.|P~lywa I ro~snie! Niech si~e\nsuchy l~ad uczy.
+LIGHT THE LANTERN|ZAPAL LAMPION
+FIVE LANTERNS|PI~E~C LAMPION~OW
+No light, no boat, no song!\nLight five lanterns at\nLANTERN DOCKS.|Nie ma ~swiat~la, nie ma ~l~odki,\nnie ma piosenki! Zapal pi~e~c\nlampion~ow na POMOSTACH.
+O SOLE MEOW! Sorry.\nIt just comes out.|O SOLE MIAU! Przepraszam.\nSamo wychodzi.
+THE BIG PUMP|WIELKA POMPA
+I will dive when there is no\nwater. Start the pump in\nTHE SUNKEN CENOTE. Guard it!|Zanurkuj~e, jak nie b~edzie wody.\nW~l~acz pomp~e w ZATOPIONEJ\nSTUDNI. I pilnuj jej!
+Bone dry! So I dived.\nOuch.|Sucho! No to skoczy~lem.\nAu~c.
+DIRTY DISHES|BRUDNE NACZYNIA
+Seven mugs in COCOA MARKET\nwalked out without a wash.\nThat is a crime.|Siedem kubk~ow z TARGU KAKAOWEGO\nwysz~lo bez mycia.\nTo przest~epstwo.
+Clean mugs! They smell of\ncocoa and regret.|Czyste kubki! Pachn~a kakao\ni ~zalem.
+HANG THE FEEDER|POWIE~S POIDE~LKO
+SUGAR WATER|WODA Z CUKREM
+Hang five feeders on PLUMED\nSTEPS. A full bird is\na quiet bird.|Powie~s pi~e~c poide~lek na\nPI~OROPUSZOWYCH SCHODACH. Najedzony\nptak to cichy ptak.
+He is asleep! Listen. Tiny,\ntiny snoring.|~Spi! S~luchaj. Malutkie,\nmalutkie chrapanie.
+EXTRA TIME|DOGRYWKA
+The coach wants extra time on\nTHE BALL COURT. Rule nine\nsays he may. Beat him.|Trener chce dogrywki na BOISKU.\nPunkt dziewi~aty m~owi, ~ze mo~ze.\nPokonaj go.
+Final whistle! I wrote it\ndown. With my flag.|Ostatni gwizdek! Zapisa~lem.\nChor~agiewk~a.
+LOST CANDY|ZGUBIONY CUKIEREK
+CANDY TRAIL|CUKIERKOWY ~SLAD
+She lost candy as she ran.\nSix pieces in AGAVE HILLS.\nShe wants them back.|Gubi~la cukierki, jak ucieka~la.\nSze~s~c sztuk na WZG~ORZACH AGAWY.\nChce je z powrotem.
+She feels whole again!\nRattle, rattle.|Znowu czuje si~e pe~lna!\nGrzech, grzech.
+BLACK GLASS|CZARNE SZK~LO
+SMOOTH STONES|G~LADKIE KAMIENIE
+Five smooth black stones from\nBLACK GLASS PASS. I saw you\nbringing them. Tomorrow.|Pi~e~c g~ladkich kamieni z PRZE~L~ECZY\nCZARNEGO SZK~LA. Widzia~lam, ~ze\nje przynosisz. Jutro.
+I knew it! I always do.\nSee you yesterday.|Wiedzia~lam! Zawsze wiem.\nDo zobaczenia wczoraj.
+STICK IN THE SENSOR|WBIJ CZUJNIK
+FOUR SENSORS|CZTERY CZUJNIKI
+Stick four sensors into\nSMOKING MOUNTAIN. If it\ngiggles, step back.|Wbij cztery czujniki w DYMI~AC~A\nG~OR~E. Jak zachichocze,\ncofnij si~e.
+Reading: calm. Reading: calm.\nReading: tickled.|Odczyt: spok~oj. Odczyt: spok~oj.\nOdczyt: ~laskocze.
+PLANT THE SUNFLOWER|POSAD~X S~LONECZNIK
+FLOWER FRIENDS|KWIATOWI PRZYJACIELE
+She needs friends. Plant five\nsunflowers on the\nSUN TERRACES.|Brakuje jej przyjaci~o~l.\nPosad~x pi~e~c s~lonecznik~ow\nna TARASACH S~LO~NCA.
+They gossip all day.\nMostly about the moon.|Plotkuj~a ca~ly dzie~n.\nG~l~ownie o ksi~e~zycu.
+SIGN THE BOOK|PODPIS W KSI~EDZE
+Six BIG SPENDERS in TURQUOISE\nVAULTS did not sign my book.\nAsk them. Politely.|Sze~sciu ROZRZUTNIK~OW w TURKUSOWYCH\nSKARBCACH nie podpisa~lo ksi~egi.\nPopro~s ich. Uprzejmie.
+Signed, stamped, sorted!\nI may cry. In columns.|Podpisane, podbite, pouk~ladane!\nZaraz si~e pop~lacz~e. W kolumnach.
+SUN STAND|PODSTAWKA NA S~LO~NCE
+HOLD THE SUN UP|PRZYPILNUJ S~LO~NCA
+Put the spare sun on its stand\nin TEMPLE OF THE SUN. Shadows\nwill come. Hold on!|Postaw zapasowe s~lo~nce w ~SWI~ATYNI\nS~LO~NCA. Przyjd~a cienie.\nWytrzymaj!
+It shines! I only dropped it\nonce. Twice.|~Swieci! Upu~sci~lem je tylko raz.\nDwa razy.
+OLD OAR|STARE WIOS~LO
+FIVE OARS|PI~E~C WIOSE~L
+Captain Quacksworth wants five\noars. They drift around SOUL\nRIVER. Do not ask why.|Kapitan Kwak chce pi~e~c wiose~l.\nDryfuj~a po RZECE DUSZ.\nNie pytaj czemu.
+Row, row, row... the boat is\nstill late. Gently.|Wios~luj, wios~luj... ~l~od~x dalej\nsp~o~xniona. Ale z wdzi~ekiem.
+NO CUTTING IN|BEZ WPYCHANIA
+Eight LINE CUTTERS in THE\nWAITING FIELDS! And I have\nwaited for 200 years.|O~smiu WPYCHACZY na POLACH\nCZEKANIA! A ja stoj~e w kolejce\nod 200 lat.
+Number four! It moved!\nPut the kettle on.|Numer czwarty! Ruszy~lo si~e!\nWstaw wod~e na herbat~e.
+LAY THE MAT|PO~L~O~Z WYCIERACZK~E
+WELCOME MATS|WYCIERACZKI
+Lay four mats in ASHEN GATES.\nIf they have to come in, then\nwith clean paws.|Po~l~o~z cztery wycieraczki\nu POPIELNYCH WR~OT. Jak ju~z musz~a\nwej~s~c, to z czystymi ~lapami.
+Wipe, wipe. Lovely. One of\nthem even said thank you.|Szur, szur. Pi~eknie. Jeden nawet\npowiedzia~l dzi~ekuj~e.
+OIL THE CHAIN|NAOLIW ~LA~NCUCH
+OIL THE CHAINS|NAOLIW ~LA~NCUCHY
+Clank, clank, SQUEAK! Oil five\nchains in THE CHAIN YARD.\nI beg you.|Brzd~ek, brzd~ek, PISK! Naoliw pi~e~c\n~la~ncuch~ow na PLACU ~LA~NCUCH~OW.\nB~lagam.
+So qui... zzz...|Jak cich... zzz...
+LOOSE SPARK|ZBIEG~LA ISKRA
+CATCH A SPARK|Z~LAP ISKR~E
+I let six good sparks out.\nThey fly around THE SPARK\nWORKS. Naturally.|Wypu~sci~lem sze~s~c dobrych iskier.\nLataj~a po FABRYCE ISKIER.\nTo by~lo do przewidzenia.
+Six! In a jar! Nobody sneeze.\nNOBODY.|Sze~s~c! W s~loiku! Niech nikt\nnie kicha. NIKT.
+SAFETY FIRST|BEZPIECZE~NSTWO
+Five warning signs for CINDER\nFORGES. They say: HOT. You\nwould be surprised.|Pi~e~c znak~ow do ~ZU~ZLOWYCH KU~XNI.\nJest na nich: GOR~ACE.\nNie ka~zdy zauwa~za.
+Days without accidents: one!\nOh. Zero.|Dni bez wypadku: jeden!\nOj. Zero.
+PERFECT SCORE|PE~LNA PUNKTACJA
+MADAME PIROUETTE says I wobble.\nBeat her at THE GRAND SLIP\nand say: so do you.|MADAME PIRUETA m~owi, ~ze si~e\nchwiej~e. Pokonaj j~a na WIELKIM\nPO~SLIZGU i powiedz: ty te~z.
+Nine point nine! From HER!\nI will frame it.|Dziewi~e~c i dziewi~e~c! Od NIEJ!\nOprawi~e w ramk~e.
+ICE HOLE|PRZER~EBEL
+SIT AND WAIT|USI~AD~X I CZEKAJ
+Sit by my ice hole in NO BITE\nLAKE. Just sit. They hate it\nwhen somebody sits.|Posied~x przy przer~eblu na JEZIORZE\nBEZ BRA~N. Tylko posied~x.\nNie znosz~a, jak kto~s siedzi.
+A bite! ...It was Wiggles.\nHe missed us.|Bierze! ...To by~l Kr~ecio~lek.\nSt~eskni~l si~e.
+LOST TOY|ZGUBIONA ZABAWKA
+TOYS FOR ALL|ZABAWKI DLA WSZYSTKICH
+That grump dropped six toys in\nTHE FROZEN PIT. We could give\nthem back to everybody!|Ten zrz~eda zgubi~l sze~s~c zabawek\nna LODOWYM DNIE. Mo~zemy je\nwszystkim odda~c!
+One for each! And one for him.\nHe looked so sad.|Ka~zdemu po jednej! I jedna dla\nniego. By~l taki smutny.
+TOUGH CROWD|TRUDNA PUBLICZNO~S~C
+SEVEN CLOWNS IN THE MIDWAY\nSTOLE MY PUNCHLINE!\nGET IT BACK!|SIEDMIU ~ZARTOWNISI~OW W ALEI\nBUDEK UKRAD~LO MI PUENT~E!\nODDAJCIE!
+IT WAS: TO GET TO THE OTHER\nSIDE! Oh. That one.|BRZMIA~LA: NA DRUG~A STRON~E\nULICY! Oj. Ta stara.
+LUCKY CLOVER|KONICZYNKA
+FOUR LEAVES|CZTERY LISTKI
+Four lucky clovers grow in BAD\nLUCK LANE. I would go, but...\nyou know. Me.|W ALEI PECHA rosn~a cztery\nkoniczynki. Poszed~lbym,\nale... no wiesz. Ja.
+I feel lucky! I only tripped\nonce. On you.|Czuj~e szcz~e~scie! Potkn~a~lem si~e\ntylko raz. O ciebie.
+PLACE THE... NOTHING?|POSTAW... NIC?
+NOTHING AT ALL|ZUPE~LNIE NIC
+(shows four invisible boxes.\nPoints at the CARNIVAL.\nPoints at you.)|(pokazuje cztery niewidzialne\npud~la. Pokazuje LUNAPARK.\nPokazuje ciebie.)
+(claps. Silently.\nVery, very loudly.)|(klaszcze. Bezg~lo~snie.\nBardzo, bardzo g~lo~sno.)
+LIT BRIDGES|JASNE MOSTY
+Five lamps on BRIDGE OF HISSES.\nIn the dark you step on\ntails. They mind.|Pi~e~c lamp na MO~SCIE SYK~OW.\nPo ciemku depcze si~e ogony.\nA one tego nie lubi~a.
+Light! Oh no. Now I can see\nhow deep it is.|Jasno! O nie. Teraz widz~e,\njak tu g~l~eboko.
+LEAVE A NOTE|ZOSTAW LI~SCIK
+THANK-YOU NOTES|PODZI~EKOWANIA
+The list says: leave five\nthank-you notes in THE NINTH\nLIFE. I am shy.|Na li~scie stoi: zostaw pi~e~c\npodzi~ekowa~n w DZIEWI~ATYM ~ZYCIU.\nA ja jestem nie~smia~ly.
+Done! Next on the list: live\na little. How much is that?|Odhaczone! Nast~epne: troch~e\npo~zy~c. Troch~e, czyli ile?
+PICKLE'S MUSIC BOX|POZYTYWKA PICKLE'A
+ONE MORE LULLABY|JESZCZE JEDNA KO~LYSANKA
+Play his old music box in THE\nLAST GATE. All three of him\nshould hear it.|Pu~s~c jego pozytywk~e przy\nOSTATNIEJ BRAMIE. Niech us~lysz~a\nj~a wszystkie trzy g~lowy.
+Did you hear? He hummed along.\nAll of him.|S~lycha~c by~lo? Nuci~l razem z nami.\nCa~ly on.
+DAY 1. I got one fish bone.\nIt was mine. I counted it\ntwice. Still one.|DZIE~N 1. Dosta~lem jedn~a o~s~c.\nW~lasn~a. Policzy~lem dwa razy.\nDalej jedna.
+DAY 3. I read a book today.\nIt read me back. It knows\nwhat I want.|DZIE~N 3. Czyta~lem dzi~s ksi~eg~e.\nOna czyta~la mnie. Wie,\nczego chc~e.
+DAY 4. The word works! I said\nit once and PICKLE growled.\nThen he licked my nose.|DZIE~N 4. S~lowo dzia~la! PICKLE\nod razu zawarcza~l. A potem\npoliza~l mnie w nos.
+DAY 9. He saw a butterfly.\nHe pulled me across\na whole field.|DZIE~N 9. Zobaczy~l motyla.\nPrzeci~agn~a~l mnie przez\nca~le pole.
+DAY 11. He loves mud. He is\nas big as me now. I am still\nthe boss. I think.|DZIE~N 11. Kocha b~loto. Jest ju~z\nmojego wzrostu. Dalej ja tu\nrz~adz~e. Chyba.
+DAY 14. CERBERUS, king of all\nhounds, is afraid of spiders.\nHe slept on my feet.|DZIE~N 14. CERBER, kr~ol ogar~ow,\nboi si~e paj~ak~ow. Spa~l mi\nna stopach.
+DAY 16. A mushroom asked why\nI am so angry. I am NOT\nangry! It glowed.|DZIE~N 16. Grzyb zapyta~l, czemu\njestem taki z~ly. NIE jestem\nz~ly! Za~swieci~l.
+DAY 19. I found the stone. The\ngate is real! Soon they will\nALL vote for me.|DZIE~N 19. Mam kamie~n. Brama\nistnieje! Nied~lugo WSZYSCY\nna mnie zag~losuj~a.
+DAY 24. Sand in the hat. Sand\nin the book. The dog dug up\na whole camel.|DZIE~N 24. Piasek w kapeluszu.\nPiasek w ksi~edze. Pies wykopa~l\nca~lego wielb~l~ada.
+DAY 26. A djinn gave me one\nwish. I asked for more votes.\nHe laughed.|DZIE~N 26. D~zinn da~l mi jedno\n~zyczenie. Chcia~lem wi~ecej g~los~ow.\n~Smia~l si~e.
+DAY 29. I shouted my name into\nthe canyon. It came back.\nNobody else did.|DZIE~N 29. Krzykn~a~lem swoje imi~e\nw w~aw~oz. Wr~oci~lo.\nNikt inny nie wr~oci~l.
+DAY 31. I saw the dog in the\nglass. In the glass he had\nthree heads.|DZIE~N 31. Widzia~lem psa w szybie.\nW szybie mia~l\ntrzy g~lowy.
+DAY 33. The gate opens tonight.\nHe would not eat. He only\nlooked at the stars.|DZIE~N 33. Dzi~s otworz~e bram~e.\nNie chcia~l je~s~c. Patrzy~l\ntylko w gwiazdy.
+DAY 34. Or year 1227. I fell\ninto a soup. He jumped after\nme. To help. Silly dog.|DZIE~N 34. Albo rok 1227. Wpad~lem\ndo zupy. Skoczy~l za mn~a.\nNa ratunek. G~lupi pies.
+DAY 36. They keep books here.\nI asked for one about friends.\nThey had none.|DZIE~N 36. Maj~a tu ksi~egi.\nPyta~lem o tak~a o przyjacio~lach.\nNie by~lo.
+DAY 38. He found a lost kitten\nand carried it home in his\nmouth. Gently. Why?|DZIE~N 38. Znalaz~l zgubione koci~e\ni zani~os~l je do domu w pysku.\nDelikatnie. Po co?
+DAY 41. He is bigger than me.\nHe still hides behind me when\nthe dragon coughs.|DZIE~N 41. Jest wi~ekszy ode mnie.\nA i tak chowa si~e za mn~a,\ngdy smok zakaszle.
+DAY 44. I have the crown now.\nIt does not fit. I gave it\nback. Loudly.|DZIE~N 44. Mam koron~e.\nNie pasuje. Odda~lem j~a.\nG~lo~sno.
+DAY 47. He does not bark any\nmore. He hums. The jungle\nhums with him.|DZIE~N 47. Ju~z nie szczeka.\nNuci. D~zungla nuci\nrazem z nim.
+DAY 49. He has two bumps on\nhis neck. One of them blinked.\nI said good night to it.|DZIE~N 49. Ma dwa guzy na karku.\nJeden mrugn~a~l. Powiedzia~lem\nmu dobranoc.
+DAY 51. I threw him a ball.\nHe did not run. I waited\na very long time.|DZIE~N 51. Rzuci~lem mu pi~lk~e.\nNie pobieg~l. Czeka~lem\nbardzo d~lugo.
+DAY 53. The leash gets thin.\nYarn is not for holding.\nYarn is for playing.|DZIE~N 53. Smycz robi si~e cienka.\nW~l~oczka nie jest do trzymania.\nJest do zabawy.
+DAY 55. The sun grants one wish.\nI practised it for weeks. Now\nI am not so sure.|DZIE~N 55. S~lo~nce spe~lnia jedno\n~zyczenie. ~Cwiczy~lem je tygodniami.\nTeraz ju~z nie wiem.
+DAY 57. I followed him down.\nNobody asked me to. He is my\nfault. And he is my dog.|DZIE~N 57. Zszed~lem za nim.\nNikt mnie nie prosi~l. To moja\nwina. I m~oj pies.
+DAY 58. I hear him above me.\nThree heads, one tail. The\ntail is still his.|DZIE~N 58. S~lysz~e go nad sob~a.\nTrzy g~lowy, jeden ogon.\nOgon dalej jest jego.
+DAY 60. A cat here fishes with\nno hook. He says: waiting is\nnot the same as lonely.|DZIE~N 60. Kot ~lowi tu bez haczyka.\nM~owi: czeka~c to nie to samo,\nco by~c samemu.
+DAY 62. They laughed at my\nstory. Then one of them gave\nme half a sandwich.|DZIE~N 62. ~Smiali si~e z mojej\nhistorii. A potem kto~s da~l mi\np~o~l kanapki.
+LAST DAY. His name is PICKLE.\nHe likes the spot behind his\nleft ear. Please tell him.|OSTATNI DZIE~N. On ma na imi~e\nPICKLE. Lubi drapanie za lewym\nuchem. Przeka~zcie mu.
+TAKE THE JOB|BIOR~E T~E ROBOT~E
+JOB DONE!|ROBOTA SKO~NCZONA!
+go back to {} for your reward|wr~o~c po nagrod~e, czeka {}
+GUARD IT!|PILNUJ!
+GUARD IT: {}|PILNUJ: {}
+stay close until it is done|zosta~n blisko, a~z si~e sko~nczy
+IT STOPPED|STAN~E~LO
+start it again when you are ready|mo~zesz w~l~aczy~c to jeszcze raz
+COME BACK!|WRACAJ!
+TORN PAGE|WYRWANA KARTKA
+GRIMALKIN'S DIARY|PAMI~ETNIK GRIMALKINA
+page {} of {}|kartka {} z {}
+KEEP IT|ZATRZYMAJ
+{} FRIENDS IN YOUR CAMPS!|{} PRZYJACI~O~L W OBOZACH!
+a gift from Grandpa Mog|prezent od dziadka Moga
+{} JOINED YOU!|{} DO~L~ACZA DO CIEBIE!
+look for your new friend in {}|nowy przyjaciel zamieszka~l tu: {}
+You are the best!\nIt is all on your list.|Jeste~s super!\nWszystko masz na li~scie.
+Knew I could count on you.\nI will wait right here.|Na ciebie zawsze mo~zna liczy~c.\nPoczekam tutaj.
+Be careful out there.\nAnd hurry. But be careful.|Uwa~zaj tam na siebie.\nI pospiesz si~e. Ale uwa~zaj.
+Your paws are full!\nFinish one of your {} jobs first.|Masz pe~lne ~lapy!\nNajpierw sko~ncz jedn~a z {} rob~ot.
+BOARD|TABLICA
+FRIENDS|PRZYJACIELE
+STORY|HISTORIA
+{} FOUND|{} ZNALEZIONYCH
+GO TO THE BOARD|PODEJD~X DO TABLICY
+SOMEBODY NEEDS HELP|KTO~S POTRZEBUJE POMOCY
+Look for a lantern in {}.|Szukaj latarni na mapie {}.
+Has a job for you. Go and talk in {}.|Ma dla ciebie robot~e. Pogadajcie tu: {}.
+Will have a job for you later.|P~o~xniej b~edzie mie~c dla ciebie robot~e.
+Job done. What a team!|Robota zrobiona. Ale z was dru~zyna!
+Done! Your reward is waiting in {}.|Gotowe! Nagroda czeka tu: {}.
+Where: {}|Gdzie: {}
+Defeat: {}|Pokonaj: {}
+Find: {}|Znajd~x: {}
+Guard: {}|Pilnuj: {}
+Do: {}|Zr~ob: {}
+NOT YET|JESZCZE NIE
+NOT FOUND YET|JESZCZE NIE ZNALEZIONA
+Torn pages lie on the maps, far from the path. Find them and read what he was up to.|Wyrwane kartki le~z~a na mapach, daleko od ~scie~zki. Znajd~x je i sprawd~x, co on knu~l.
+GRIMALKIN GOT AWAY!|GRIMALKIN UCIEK~L!
+GRIMALKIN GOT AWAY AGAIN!|GRIMALKIN ZNOWU UCIEK~L!
+follow the paw prints, then tell Grandpa Mog|id~x po ~sladach ~lapek, a potem powiedz dziadkowi Mogowi
+THE GATE SWALLOWED THEM!|BRAMA ICH PO~LKN~E~LA!
+go back and tell Grandpa Mog|wr~o~c i powiedz dziadkowi Mogowi
+CERBERUS IS LOOSE!|CERBER ZERWA~L SI~E ZE SMYCZY!
+PICKLE IS SAVED!|PICKLE URATOWANY!
+go home and tell Grandpa Mog|wr~o~c do domu i powiedz dziadkowi Mogowi
+Your new neighbour has a job for you.|Nowy s~asiad ma dla ciebie robot~e.
+The job is done! Go and take your reward.|Robota zrobiona! Id~x po nagrod~e.
+A job for {}.|Robota, kt~or~a zleca {}.
+The T-Rex is beaten, but Grimalkin ran away with the dog. Old Mog knows more.|T-Rex pokonany, ale Grimalkin uciek~l z psem. Stary Mog wie wi~ecej.
+The king of the woods is beaten, but Grimalkin is gone again. Tell old Mog!|Kr~ol lasu pokonany, ale Grimalkin znowu znikn~a~l. Powiedz Mogowi!
+Open the map at the gate and pick the next land.|Otw~orz map~e przy bramie i wybierz nast~epn~a krain~e.
+LET'S GO!|RUSZAMY!
+TELL THE STORY|OPOWIEDZ HISTORI~E
+ASK SOMETHING|ZAPYTAJ O CO~S
+One GREAT YARN used to run under this whole city.\nIt lit the lamps, moved the cars and filled every bowl.\nAnd at six sharp PICKLE the dog chased us. Good times.|Pod ca~lym miastem bieg~la kiedy~s WIELKA W~L~OCZKA.\nZapala~la latarnie, rusza~la auta i nape~lnia~la miski.\nA punkt sz~osta goni~l nas pies PICKLE. Dobre czasy.
+Then GRIMALKIN wanted to be the boss. He got one vote: his own.\nSo he opened a very bad book, tied PICKLE to the GREAT YARN\nand ran. Every light in the city went out.|Potem GRIMALKIN chcia~l zosta~c szefem. Dosta~l jeden g~los: sw~oj.\nOtworzy~l wi~ec bardzo z~l~a ksi~eg~e, uwi~aza~l PICKLE'A na W~L~OCZCE\ni uciek~l. W ca~lym mie~scie zgas~lo ~swiat~lo.
+His spilled magic woke up the rats, the scrap and the bones.\nSo we broke into the CITY MUSEUM. Swords! Bows! Wands!\nYarn sticks to old things like that and makes them stronger.|Rozlana magia obudzi~la szczury, z~lom i ko~sci.\nWeszli~smy wi~ec do MUZEUM. Miecze! ~Luki! R~o~zd~zki!\nW~l~oczka lgnie do takich staroci i robi je silniejszymi.
+He wants one word to work: CERBERUS. Say it right,\nand a small dog becomes a very big one. We said no.\nSo he runs, and we follow the paw prints.|On chce, ~zeby zadzia~la~lo jedno s~lowo: CERBER. Powiedz je dobrze,\na ma~ly pies zrobi si~e bardzo du~zy. My m~owimy: nie.\nWi~ec on ucieka, a my idziemy po ~sladach ~lapek.
+I went after him myself, with nine lives.\nI came back with one. And a bad knee.\nNow it is your turn. The taxi runs on fish oil, hop in.|Sam za nim poszed~lem, z dziewi~ecioma ~zyciami.\nWr~oci~lem z jednym. I z chorym kolanem.\nTeraz twoja kolej. Taks~owka je~xdzi na tranie, wsiadaj.
+He was in the MUSEUM, right behind the T-Rex! One tap of his cane,\nthe bones jumped at you, and he walked out the back door.\nThe paw prints lead to the woods.|By~l w MUZEUM, tu~z za T-Rexem! Stukn~a~l lask~a,\nko~sci rzuci~ly si~e na ciebie, a on wyszed~l tylnymi drzwiami.\n~Slady ~lapek prowadz~a do lasu.
+In the WILDWOOD he woke up the oldest tree there is\nand jumped into a hollow log. Did you see PICKLE?\nHe was never that big. And he never had red eyes.|W DZIKIM LESIE obudzi~l najstarsze drzewo ~swiata\ni wskoczy~l do pustego pnia. Wida~c by~lo PICKLE'A?\nNigdy nie by~l taki du~zy. I nie mia~l czerwonych oczu.
+In the DESERT he fed a riddle to the Sphinx and got a gate.\nPICKLE needs a whole rug to sleep on now.\nHe still wagged his tail at me. I saw it.|Na PUSTYNI nakarmi~l Sfinksa zagadk~a i dosta~l bram~e.\nPICKLE potrzebuje teraz do spania ca~lego dywanu.\nAle pomacha~l do mnie ogonem. Widzia~lem.
+In the OLD KINGDOM he got himself a crown and a castle.\nYou got him out of both. Then the portal again!\nPICKLE barely fit. Two of him nearly did not.|W STARYM KR~OLESTWIE zdoby~l sobie koron~e i zamek.\nStraci~l jedno i drugie. I znowu ten portal!\nPICKLE ledwo si~e zmie~sci~l. Jeszcze troch~e i by utkn~a~l.
+And in the SUN EMPIRE we finally caught him.\nBut PICKLE was not PICKLE any more. Three heads, no leash,\nand a hole in the ground all the way down.|A w CESARSTWIE S~LO~NCA wreszcie go z~lapali~smy.\nTylko ~ze PICKLE nie by~l ju~z PICKLE'EM. Trzy g~lowy, bez smyczy\ni dziura w ziemi a~z na samo dno.
+You followed a dog to the end of the world and brought him home.\nOne small head, three big bowls. At six sharp he chases us again.\nGood times.|Pies uciek~l na koniec ~swiata, a ty go stamt~ad przyprowadzasz.\nJedna ma~la g~lowa, trzy du~ze miski. Punkt sz~osta znowu nas goni.\nDobre czasy.
+He will crawl back, kings always do, and with better loot.\nBut the paw prints lead further, out to the old JUNKYARD.\nThe taxi knows the road. Mind the dog. He is... large.|On jeszcze wype~lznie, jak to kr~ol, i z lepszym ~lupem.\nAle ~slady ~lapek prowadz~a dalej, na stare Z~LOMOWISKO.\nTaks~owka zna drog~e. Uwa~zaj na tamtejszego psa. Jest... spory.
+You beat the T-REX?! And HE still got away. Typical Grimalkin.\nHe never could sit still. Or share.|T-REX pokonany?! A TEN i tak uciek~l. Ca~ly Grimalkin.\nNigdy nie umia~l usiedzie~c. Ani si~e podzieli~c.
+Two sets of prints lead out of the museum, straight to the woods.\nOne cat, one dog. And the dog ones are bigger than last week.\nI do not like that.|Z muzeum wychodz~a dwa rz~edy ~slad~ow, prosto do lasu.\nJeden kot, jeden pies. A psie s~a wi~eksze ni~z tydzie~n temu.\nNie podoba mi si~e to.
+There is a camp in the WILDWOOD and a taxi that goes there.\nReady? Say the word, or pick it on the map yourself.|W DZIKIM LESIE jest ob~oz, a taks~owka tam je~xdzi.\nRuszamy? Powiedz s~lowo albo wybierz las na mapie.
+The king of the woods is down! And HE jumped into a hollow log\nand never came out of it. I looked. Twice.|Kr~ol lasu le~zy! A TEN wskoczy~l do pustego pnia\ni ju~z z niego nie wyszed~l. Sprawdzi~lem. Dwa razy.
+You saw PICKLE? As big as YOU? With red eyes?\nOh, this is bad. That word is starting to work.|PICKLE jest tak du~zy jak TY? I ma czerwone oczy?\nOj, niedobrze. To s~lowo zaczyna dzia~la~c.
+He dropped this stone: a map to the LOST SANDS.\nCamels smell, but they are faster than my knee. Shall we?|Zgubi~l ten kamie~n: to mapa ZAGINIONYCH PIASK~OW.\nWielb~l~ady pachn~a, ale s~a szybsze ni~z moje kolano. To co?
+He tricked a SPHINX and opened a gate in TIME.\nWho builds a gate in time? And who leaves it open?|Oszuka~l SFINKSA i otworzy~l bram~e w CZASIE.\nKto w og~ole buduje bramy w czasie? I kto ich nie zamyka?
+And PICKLE looked back at you? Good.\nThen there is still a dog in there.|I PICKLE obejrza~l si~e na ciebie? Dobrze.\nCzyli w ~srodku dalej siedzi pies.
+The gate will not wait for us.\nHold my hat. We jump when you say so.|Brama na nas nie poczeka.\nTrzymaj mi czapk~e. Skaczemy na tw~oj znak.
+An advisor to a KING! He always wanted a big chair.\nI was a leader too. I got a cardboard box.|Doradca KR~OLA! Zawsze chcia~l mie~c du~ze krzes~lo.\nJa te~z by~lem szefem. Dosta~lem karton.
+He left through his portal again, and it still smells\nlike cocoa and hot stone. PICKLE hardly fit through.|Znowu uciek~l portalem, a tam dalej pachnie\nkakao i gor~acym kamieniem. PICKLE ledwo si~e przecisn~a~l.
+One more jump. This time he has nowhere left to run.\nSay when.|Jeszcze jeden skok. Tym razem nie ma ju~z dok~ad uciec.\nM~ow, kiedy.
+You beat HIM! Grimalkin himself!\nAnd he only wanted more than one fish bone. Silly cat.|Sam Grimalkin pokonany!\nA on tylko chcia~l wi~ecej ni~z jedn~a o~s~c. G~luptas.
+But the leash snapped, CERBERUS is loose and he dug a hole\nall the way down. If he opens the door there,\nit will rain cat demons.|Ale smycz p~ek~la, CERBER jest wolny i wykopa~l dziur~e\na~z na samo dno. Je~sli otworzy tam drzwi,\nz nieba polec~a kocie demony.
+We promised to bring that dog home.\nSo. Down we go. Ready?|Obiecali~smy przyprowadzi~c tego psa do domu.\nNo to w d~o~l. Ruszamy?
+You are back! All nine lives? Let me count them.|I ju~z z powrotem! Masz wszystkie dziewi~e~c ~zy~c? Policz~e.
+And who is that behind your leg? So small! So loud!\nSit down, kitten. I want to hear everything.\nThe part with the tail twice.|A kto to si~e chowa za twoj~a nog~a? Taki ma~ly! I g~lo~sny!\nSiadaj, kotku. Chc~e us~lysze~c wszystko.\nTo o ogonie dwa razy.
+You know what GRIMALKIN did. He has our light and our dog,\nand his spilled magic woke up the rats, the scrap and the bones.\nSo we broke into the CITY MUSEUM. Swords! Bows! Wands!|Wiesz ju~z, co zrobi~l GRIMALKIN. Ma nasze ~swiat~lo i naszego psa,\na jego rozlana magia obudzi~la szczury, z~lom i ko~sci.\nWeszli~smy wi~ec do MUZEUM. Miecze! ~Luki! R~o~zd~zki!
+THE ALLEY CATS|KOTY Z ZAU~LKA
+NINE LIVES EACH. ONE VERY SMALL DOG.|PO DZIEWI~E~C ~ZY~C NA KOTA. JEDEN MALUTKI PIESEK.
+This is our street. Every lamp, every box and every fish bone on it is ours.|To nasza ulica. Ka~zda latarnia, ka~zdy karton i ka~zda o~s~c s~a tu nasze.
+Evening, Mog!|Dobry wiecz~or, Mog!
+We play.|Bawimy si~e.
+MINE!|M~OJ!
+NO, MINE!|NIE, BO M~OJ!
+We nap. We are very good at both.|Drzemiemy. To te~z idzie nam ~swietnie.
+And every evening, at six o'clock...|A co wiecz~or, punkt sz~osta...
+ARF! ARF!|HAU! HAU!
+Nine cats. Nine lives each. One very small dog.|Dziewi~e~c kot~ow. Ka~zdy ma dziewi~e~c ~zy~c. I jeden malutki piesek.
+IT'S PICKLE! RUN!|TO PICKLE! W NOGI!
+He is wagging at us!|Macha do nas ogonem!
+THAT IS HOW IT STARTS!|OD TEGO SI~E ZACZYNA!
+Arf?|Hau?
+This can not go on. We need a leader.|Tak dalej by~c nie mo~ze. Potrzebny nam szef.
+Not me!|Tylko nie ja!
+Me! ME!|Ja! JA!
+So they had a vote.|By~lo wi~ec g~losowanie.
+VOTE|G~LOSY
+Can I eat my vote?|Mog~e zje~s~c sw~oj g~los?
+No. Next!|Nie. Nast~epny!
+MOG: eleven fish bones.|MOG: jedena~scie o~sci.
+GRIMALKIN: one.|GRIMALKIN: jedna.
+I voted for myself.|Sam na siebie g~losowa~lem.
+Rule one: everybody eats.\nRule two: everybody naps.|Zasada pierwsza: ka~zdy je.\nZasada druga: ka~zdy drzemie.
+One cat did not cheer.|Jeden kot si~e nie cieszy~l.
+ONE fish bone?!|JEDNA o~s~c?!
+He stopped coming to dinner. He found a book that nobody should open.|Przesta~l przychodzi~c na kolacj~e. Znalaz~l ksi~eg~e, kt~orej nikt nie powinien otwiera~c.
+'Do not open'? I will open it twice.|'Nie otwiera~c'? To otworz~e dwa razy.
+In that book there was a word.|W tej ksi~edze by~lo jedno s~lowo.
+Say it to a dog, and the dog grows.|Powiedz je psu, a pies uro~snie.
+Say it enough times, and the king of all hounds does what YOU want.|Powt~orz je do~s~c razy, a kr~ol wszystkich ps~ow zrobi, co TYLKO zechcesz.
+I know a dog.|Znam jednego psa.
+Six o'clock.|Sz~osta.
+Nobody barked. That was worse.|Nikt nie zaszczeka~l. To by~lo gorsze.
+He is never late.|On si~e nigdy nie sp~o~xnia.
+Only one thread can hold such a dog: the GREAT YARN, the one that lights our city.|Takiego psa utrzyma tylko jedna ni~c: ta z WIELKIEJ W~L~OCZKI, kt~ora o~swietla nasze miasto.
+SNIP!|CIACH!
+CERBERUS!|CERBER!
+...arf?|...hau?
+Give back the dog!|Oddawaj psa!
+You HATE that dog!|Przecie~z go NIE ZNOSICIE!
+Yes. But he is OUR dog.|No tak. Ale to NASZ pies.
+His magic spilled behind him. Everything it touched woke up angry.|Po drodze rozlewa~l magi~e. Czego dotkn~e~la, to budzi~lo si~e w~sciek~le.
+CLANG!|BRZD~EK!
+I chased him. It cost me eight lives and one good knee.|Goni~lem go. Kosztowa~lo mnie to osiem ~zy~c i jedno zdrowe kolano.
+Your turn, kitten.|Twoja kolej, kotku.
+Follow the paw prints. Bring back the light.|Id~x po ~sladach ~lap. Przynie~s nam ~swiat~lo.
+And bring back that silly dog.|I przyprowad~x tego g~lupiego psiaka.
+The T-Rex is down! But Grimalkin is already at the door.|T-Rex le~zy! Ale Grimalkin jest ju~z w drzwiach.
+RUN, PICKLE! RUN!|BIEGIEM, PICKLE! BIEGIEM!
+He lost a piece of the leash. Grandpa tied it to a lamp.|Zgubi~l kawa~lek smyczy. Dziadek przywi~aza~l go do latarni.
+It is only a piece. He has the rest.|To tylko kawa~lek. Reszt~e ma on.
+Cat paws. Dog paws.|Kocie ~lapki. Psie ~lapy.
+Were the dog paws this big yesterday?|Czy te psie wczoraj te~z by~ly takie du~ze?
+WILDWOOD 2 MILES|DZIKI LAS 2 MILE
+MONSTERS 1 MILE|POTWORY 1 MILA
+The paw prints left the city.|~Slady wysz~ly z miasta.
+Can we do the woods first?|Mo~zemy najpierw las?
+He has our yarn. He has our dog.|Ma nasz~a w~l~oczk~e. Ma naszego psa.
+Who will chase us at six o'clock?|To kto nas b~edzie goni~l o sz~ostej?
+One piece lights one street. We need the whole GREAT YARN.|Jeden kawa~lek to jedna ulica. Potrzebna nam ca~la WIELKA W~L~OCZKA.
+SO WE GO AND GET THEM!|NO TO IDZIEMY PO NICH!
+Yeah! Even the dog?|Tak! Po psa te~z?
+Wake up, Your Majesty. Somebody is scratching your trees.|Pobudka, Wasza Wysoko~s~c. Kto~s drapie twoje drzewa.
+Five more minutes...|Jeszcze pi~e~c minutek...
+So THAT is why he ran through the woods! This stone leads to THE GATE OF TIME. It sleeps under the desert.|To DLATEGO gna~l przez las! Ten kamie~n prowadzi do BRAMY CZASU. ~Spi pod pustyni~a.
+Grimalkin never liked how that story ends.|Grimalkin nigdy nie lubi~l zako~nczenia tej bajki.
+NO MORE LULLABIES!|KONIEC Z KO~LYSANKAMI!
+His plan: go back to the days when CERBERUS was awake, and pour all that power into PICKLE.|Jego plan: cofn~a~c si~e do dni, kiedy CERBER nie spa~l, i ca~l~a t~e moc wla~c w PICKLE.
+The cat paws are the same.|Kocie ~lapki s~a takie same.
+The dog paws are not.|Psie ~lapy nie.
+Faster, PICKLE! Soon you will have THREE heads!|Szybciej, PICKLE! Nied~lugo b~edziesz mie~c TRZY g~lowy!
+He looked back. Just once. His tail almost wagged.|Obejrza~l si~e. Tylko raz. Ogon prawie mu zamerda~l.
+Those are my cats.|To moje koty.
+If he wakes CERBERUS in that dog, there will be no PICKLE left.|Je~sli obudzi w tym psie CERBERA, z PICKLE nie zostanie nawet ogon.
+So we go after them.|Wi~ec idziemy za nimi.
+The dog had grown on the way down.|Pies ur~os~l, zanim dolecia~l na d~o~l.
+Now it was hard to say who was walking whom.|Trudno ju~z by~lo powiedzie~c, kto tu kogo wyprowadza.
+Heel! HEEL!|Do nogi! DO NOGI!
+I only wanted more than one fish bone.|Chcia~lem tylko wi~ecej ni~z jedn~a o~s~c.
+You could have just come to dinner.|Wystarczy~lo przyj~s~c na kolacj~e.
+The leash was too thin.|Smycz by~la za cienka.
+There was not much PICKLE left in him. Just a little bit, deep inside. Wagging.|Niewiele zosta~lo w nim z PICKLE. Tylko odrobinka, g~l~eboko w ~srodku. Merda~la ogonem.
+And when he woke up, he was PICKLE again. Very small. Very loud.|A kiedy si~e obudzi~l, zn~ow by~l to PICKLE. Bardzo ma~ly. Bardzo g~lo~sny.
+The Great Yarn is whole again. So is the city.|Wielka W~l~oczka jest znowu ca~la. Miasto te~z.
+AND THE TOASTER WORKS!|I TOSTER DZIA~LA!
+Rule one: everybody eats.|Zasada pierwsza: ka~zdy je.
+...Everybody?|...Ka~zdy?
+He got a job, too. He walks the dog.|Dosta~l te~z prac~e. Wyprowadza psa.
+Mostly the dog walks him.|Cz~e~sciej pies wyprowadza jego.
+Heel. Please?|Do nogi. Prosz~e?
+Six o'clock in the evening.|Sz~osta wieczorem.
+Nowhere to run,\nGrimalkin!|Nie masz dok~ad uciec,\nGrimalkinie!
+A dead end? Lovely.\nI have a bone to pick.|~Slepy zau~lek? Cudownie.\nRzuc~e wam ko~s~c niezgody.
+Wake up, Your Majesty!\nCats!|Pobudka, Wasza Wysoko~s~c!\nKoty!
+For my last trick...|A na koniec sztuczka...
+WILDWOOD|DZIKI LAS
+LOST SANDS|ZAGINIONE PIASKI
+OLD KINGDOM|STARE KR~OLESTWO
+SUN EMPIRE|CESARSTWO S~LO~NCA
+UNDERWORLD|PODZIEMIA
 ]==]

@@ -28,7 +28,7 @@ L.T = {
 }
 for k, v in Bo.T do L.T[k] = v end
 L.KTO = {
-	r = "s3zlod s3zlod s3zlod", t = "s3zlod s3zlod s3piek", o = "s3sowa s3sowa", s = "s3piek s3piek", e = "s3drzw", f = "s3sowa s3zlod s3zlod", g = "s3drzw s3zlod s3zlod", w = "s3wilk s3wilk", b = "s3wilk s3zlod s3zlod", u = "s3wilk s3sowa", c = "s3piek s3sowa", N = "s3krat",
+	r = "s3zlod s3zlod s3zlod", t = "s3zlod s3zlod s3piek", o = "s3sowa s3sowa", s = "s3piek s3piek", e = "s3drzw", f = "s3sowa s3zlod s3zlod", g = "s3drzw s3zlod s3zlod", w = "s3wilk s3wilk", b = "s3wilk s3zlod s3zlod", y = "s3wilk s3sowa", c = "s3piek s3sowa", N = "s3krat",
 }
 for k, f in M.POC do L.POC[k] = f end Bo.ILE.s3nuta = 4
 L.STANY = { "s3mija", "s3worek", "s3liczy", "s3dzga", "s3swie", "s3rzuc", "s3pala", "s3je", "s3wcia", "s3luzne", "s3gryz", "s3hear", "s3wyje", "s3skok", "s3kicha", "s3upada" }
@@ -174,7 +174,7 @@ function L.duszki(dodaj, duszek, czas) H.pylki(dodaj, duszek, czas, L.kot, "s3py
 -- kocie łby: kamienie w wachlarze, co jakiś czas jaśniejszy albo fioletowy
 local function bruk(x, y) local n = floor(x + 1.6 * sin(y * .55) + 200) * 3 + floor(y + 200) * 5 return n % 7 < 2 and "s3brukj" or n % 11 < 2 and "s3brukf" or "s3bruk" end
 L.bruk = bruk
-L.LOSUJ = { gr = { r = 4, t = 4, o = 3, s = 3, e = 3, f = 4, g = 3, w = 3, b = 4, u = 3, c = 3 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
+L.LOSUJ = { gr = { r = 4, t = 4, o = 3, s = 3, e = 3, f = 4, g = 3, w = 3, b = 4, y = 3, c = 3 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
 L.KRAJ = {
 	rozstaw = 4.4, prog = 5.6,
 	zie = function(x, y, q)

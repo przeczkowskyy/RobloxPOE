@@ -180,7 +180,9 @@ local poc, strefy, kal, fale = {}, {}, {}, {} -- pociski; koła, w które zaraz 
 Be.strefy = strefy
 local prom = {} -- promienie leżące na ziemi: najpierw ostrzeżenie, potem parzą; mogą się obracać
 Be.prom, Be.poc, Be.kal = prom, poc, kal
-function Be.czysc() table.clear(poc) table.clear(strefy) table.clear(kal) table.clear(fale) table.clear(prom) table.clear(Be.cia) for _, n in Las.N do Las.hak(n, "czysc") end end
+local lapki = {} -- bezpieczne miejsca przy atakach na całą salę
+Be.lapki = lapki
+function Be.czysc() table.clear(lapki) table.clear(poc) table.clear(strefy) table.clear(kal) table.clear(fale) table.clear(prom) table.clear(Be.cia) for _, n in Las.N do Las.hak(n, "czysc") end end
 -- q: x, y, a = kąt, da = obrót na sekundę, od..za = odcinek w klockach, uprz = ostrzeżenie, dl = jak długo parzy, sz = połowa szerokości, dmg, kto, ciag = z jaką siłą szarpie do źródła, kol = barwa (1 światło, 2 ogień, 3 magnes)
 function Be.promien(q) q.t = 0 table.insert(prom, q) return q end
 -- tarcza przeciwnika: cios od przodu prawie nic nie robi; dx, dy = kierunek ciosu
@@ -306,7 +308,62 @@ function RU.gniazdo(w, dt, dx, dy, d, gon)
 		przywolaj(w, 1, w.bt.rodzi or "szczur")
 	end
 end
+-- ---------- ataki na całą salę ----------
+-- Fala albo koło, które i tak zajmuje prawie całą salę bossa, sięga do samych ścian, więc stanie na brzegu nic nie daje. W zamian na podłodze zapalają się krążki z kocią łapką: kto na takim stoi, temu nic się nie stanie.
+-- Każdy gracz liczy to u siebie z samego ataku (miejsce i siła), więc wszyscy widzą łapki w tych samych miejscach.
+local RL = 1.9 -- promień krążka
+Be.CZEK = .6 -- o tyle później rusza taka fala: czas, żeby dobiec
+local cLA = { nil, nil, nil }
+local function naLapce()
+	for _, q in lapki do for _, p in q.l do if (kot.x - p.x) ^ 2 + (kot.y - p.y) ^ 2 < (RL + .15) ^ 2 then return p end end end
+	return nil
+end
+Be.naLapce = naLapce
+local function polozLapki(f, s, ile)
+	for _, q in lapki do if q.t < 6 then q.kon = max(q.kon, q.t + ile) return end end -- cała seria fal ma te same łapki
+	local r = Random.new(floor(abs(f.dmg) * 1000 + abs(f.x) * 370 + abs(f.y) * 910) % 2000000)
+	local kan, blis = {}, {}
+	for _, p in s.wol do local d = sqrt((p.x - f.x) ^ 2 + (p.y - f.y) ^ 2) if d > 5 then table.insert(kan, p) if d < 9 then table.insert(blis, p) end end end
+	if #kan < 3 then return end
+	local l = {}
+	-- z kilkunastu losowych miejsc bierze to, które leży najdalej od już wybranych; dwa pierwsze blisko środka fali, bo stamtąd jest najmniej czasu
+	for i = 1, math.clamp(floor(#s.p / 60 + .5), 3, 7) do
+		local z, naj, nd = i < 3 and #blis > 3 and blis or kan, nil, -1
+		for _ = 1, i == 1 and 1 or 24 do
+			local p = z[r:NextInteger(1, #z)]
+			local d = 1e9
+			for _, o in l do d = min(d, (o.x - p.x) ^ 2 + (o.y - p.y) ^ 2) end
+			if d > nd then naj, nd = p, d end
+		end
+		if nd > (RL * 2 + .6) ^ 2 then table.insert(l, { x = naj.x, y = naj.y }) end
+	end
+	table.insert(lapki, { t = 0, kon = ile, l = l, kto = f.kto })
+	if G.napis then for _, p in l do G.napis("SAFE!", p.x, p.y, PAL.oslonaj) end end
+	G.dzwiek("rzrozdzka", .6, 1.7)
+end
+-- raz na atak: czy bierze całą salę. Fala z przerwą, połówka i szeroki stożek przez całą salę też sięgają do ścian, ale łapek nie potrzebują: bezpiecznie jest obok
+local function calaSala(f, fala)
+	f.cala = false
+	if (f.dmg or 0) <= 0 or f.ro < 8 or f.ks == "pas" or not Be.sala or not f.kto or not (f.kto.bt and f.kto.bt.boss or f.kto.pan) then return end
+	local s = Be.sala()
+	if not s or not Be.wSali(f.x, f.y) then return end
+	if f.ks then if f.ro < 15.5 or f.od > 3 or f.luk < 20 or f.luk > 175 then return end -- pierścienie i pełne koła mają własne schronienia
+	elseif f.luk then if f.luk < 20 or f.ro < (f.luk < 80 and 15.5 or 12.5) then return end
+	elseif f.ro < 12.5 and pi * f.ro * f.ro < .45 * s.pole then return end
+	f.cala = true
+	local m = 0
+	for _, p in s.p do m = max(m, (p.x - f.x) ^ 2 + (p.y - f.y) ^ 2) end
+	f.ro = max(f.ro, sqrt(m) + 1.5)
+	if f.luk then return end
+	if fala then f.czek = Be.CZEK polozLapki(f, s, f.czek + (f.ro - f.r) / f.v) else polozLapki(f, s, f.dl - f.t + .15) end
+end
 function Be.start(x)
+	local boli, blys = x.boli, 0
+	function x.boli(...)
+		local p = #lapki > 0 and naLapce()
+		if not p then return boli(...) end
+		if x.czas() - blys > .25 then blys = x.czas() x.dzwiek("rzrozdzka", .4, 2) for i = 0, 7 do x.kostka(p.x + cos(i * pi / 4) * RL, p.y + sin(i * pi / 4) * RL, .3, PAL.oslonaj, 3) end end
+	end
 	G = x kot = x.kot Mz.start(x)
 	local N = { G = G, kot = kot, Be = Be, obrot = obrot, idz = idz, gonKota = gonKota, nowyStan = nowyStan, sila = sila, los = los, przywolaj = przywolaj, zamach = zamach, sypnij = sypnij, poc = poc, odlamki = odlamki, ZIEM = ZIEM, gniazdo = RU.gniazdo, dzieci = dzieci }
 	Z.start(N) Mu.start(N) Zd.start(N) Kn.start(N)
@@ -334,14 +391,14 @@ end
 -- boss wraca spać: znikają jego poddani i wszystko, co właśnie leci albo tyka
 function Be.odwolaj(w)
 	for _, v in G.wrogowie do if v.pan == w and v.hp > 0 then if G.znikl then G.znikl(v) end v.hp = 0 v.umar = true v.t = 0 sypnij(v.x, v.y, .6, 10, T[v.typ].kol) end end
-	for _, l in { strefy, prom, fale, poc, cia, kal } do for i = #l, 1, -1 do if l[i].kto == w then table.remove(l, i) end end end
+	for _, l in { strefy, prom, fale, poc, cia, kal, lapki } do for i = #l, 1, -1 do if l[i].kto == w then table.remove(l, i) end end end
 end
 -- co zostaje po stworze: szlam dzieli się na małe
 function Be.zginal(w)
 	if w.typ == "szlam" then przywolaj(w, 2, "szlamik") elseif w.typ == "szlamkrol" then przywolaj(w, 3, "szlam") end
 	for _, v in G.wrogowie do if v.pan == w and v.hp > 0 and T[w.typ].boss and w.typ ~= "szlamkrol" then if G.znikl then G.znikl(v) end v.hp = 0 v.umar = true v.t = 0 sypnij(v.x, v.y, .6, 10, T[v.typ].kol) end end
 	if w.typ == "mumia" and not w.bezl then przywolaj(w, 2, "skarab") end
-	for _, l in { strefy, prom, fale, cia } do for i = #l, 1, -1 do if l[i].kto == w then table.remove(l, i) end end end
+	for _, l in { strefy, prom, fale, cia, lapki } do for i = #l, 1, -1 do if l[i].kto == w then table.remove(l, i) end end end
 end
 -- czy kotek stoi w polu ostrzeżenia: koło, stożek albo pas; oddaje też kierunek odrzutu
 local function wPolu(s)
@@ -359,6 +416,7 @@ function Be.krok(dt)
 	for i = #strefy, 1, -1 do
 		local s = strefy[i]
 		if not s then continue end -- atak mógł w tej chwili skasować inne
+		if s.cala == nil then calaSala(s) end
 		s.t += dt
 		if s.t >= s.dl then
 			table.remove(strefy, i)
@@ -444,13 +502,16 @@ function Be.krok(dt)
 	for i = #fale, 1, -1 do
 		local f = fale[i]
 		if not f then continue end -- atak mógł w tej chwili skasować inne
+		if f.cala == nil then calaSala(f, true) end
+		if f.czek then f.czek -= dt if f.czek > 0 then continue end f.czek = nil end
 		f.r += f.v * dt
 		local d = sqrt((kot.x - f.x) ^ 2 + (kot.y - f.y) ^ 2)
-		if not f.traf and kot.hp > 0 and abs(d - f.r) < .55 and (not f.luk or abs((G.kat(kot.x - f.x, kot.y - f.y) - f.rot + 180) % 360 - 180) < f.luk) then
+		if not f.traf and kot.hp > 0 and abs(d - f.r) < .55 and (not f.cala or Be.wSali(kot.x, kot.y)) and (not f.luk or abs((G.kat(kot.x - f.x, kot.y - f.y) - f.rot + 180) % 360 - 180) < f.luk) then
 			if kot.niet <= 0 and kot.anim ~= "zryw" and kot.zz < .5 then f.traf = true G.boli(f.dmg, (kot.x - f.x) / max(d, .1), (kot.y - f.y) / max(d, .1), 9, f.kto, f.ef) end
 		end
 		if f.r > f.ro then table.remove(fale, i) end
 	end
+	for i = #lapki, 1, -1 do local q = lapki[i] q.t += dt if q.t > q.kon then table.remove(lapki, i) end end
 end
 -- ---------- rysowanie ----------
 local cSZ, cCZ = nil, nil
@@ -459,7 +520,14 @@ function Be.podloga(ekran, O)
 	cSZ = cSZ or O.c(PAL.szlamj) cCZ = cCZ or O.c(PAL.czer)
 	for _, k in kal do local X, Y = ekran(k.x, k.y) O.krag(X, Y, k.ro * min(1, k.t * 6) * min(1, (k.dl - k.t) * 2 + .3), 1, k.kolor or cSZ) end
 	for _, q in cia do local X, Y = ekran(q.x, q.y) for i = 0, 2 do local e = (q.t * 1.2 + i / 3) % 1 if q.sila > 0 then e = 1 - e end O.krag(X, Y, max(.3, q.ro * e), 0, O.c(PAL.papier)) end end
-	for _, f in fale do local X, Y = ekran(f.x, f.y) if f.luk then O.luk(X, Y, f.rot, f.luk, max(.3, f.r - .7), f.r, 1, f.kolor or cCZ) else O.krag(X, Y, f.r, 0, cCZ) O.krag(X, Y, max(.3, f.r - .35), 0, O.c(PAL.papier)) end end
+	if #lapki > 0 then
+		cLA[1] = cLA[1] or O.c(PAL.oslona) cLA[2] = cLA[2] or O.c(PAL.oslonaj) cLA[3] = cLA[3] or O.c(PAL.oslonac)
+		for _, q in lapki do
+			local e = min(1, q.t * 6, (q.kon - q.t) * 6) * (q.t < .3 and 1 + sin(q.t / .3 * pi) * .15 or 1)
+			for _, p in q.l do local X, Y = ekran(p.x, p.y) O.lapka(X, Y, RL * e, cLA[1], cLA[2], cLA[3]) if q.t > .3 then O.krag(X, Y, RL + .25 + (q.t * 1.3 % 1) * .7, 0, cLA[2]) end end
+		end
+	end
+	for _, f in fale do if f.czek and f.czek > 0 then local X, Y = ekran(f.x, f.y) local e = 1 - f.czek / Be.CZEK O.krag(X, Y, 1.2 + 2.6 * e, e, f.kolor or cCZ) continue end local X, Y = ekran(f.x, f.y) if f.luk then O.luk(X, Y, f.rot, f.luk, max(.3, f.r - .7), f.r, 1, f.kolor or cCZ) else O.krag(X, Y, f.r, 0, cCZ) O.krag(X, Y, max(.3, f.r - .35), 0, O.c(PAL.papier)) end end
 	for _, q in prom do if q.dz then
 		local X, Y = ekran(q.x, q.y)
 		local c, s = cos(q.a) * .7071, sin(q.a) * .7071

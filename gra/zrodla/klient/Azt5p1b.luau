@@ -15,7 +15,7 @@ local GRUZ, ISK, KONF = { K, KJ, KC, CY }, { ZL, ZJ, PAP }, { PAL.aztroz, KU, TJ
 local G_, Be_, N_, kot, T = nil, nil, nil, nil, nil
 local cK, cZ, cC, cT = O.c(KJ), O.c(ZJ), O.c(CY), O.c(TJ)
 -- ---------- pierścienie: granice, prędkości (stopnie na sekundę), ile płytek ----------
-local RB, OM, ILE = { 0, 8, 13.4, 23 }, { 19, -12, 8 }, { 8, 12, 16 }
+local RB, OM, ILE = { 0, 8, 13.4, 32 }, { 19, -12, 8 }, { 8, 12, 16 }
 local SRO = { 5.2, 10.7, 15.7 } -- promień, na którym leżą płytki
 local LUK = 12.5 -- połowa złotego sektora
 local ang, om, skok = { 20, 65, 10 }, { 0, 0, 0 }, { 0, 0, 0 }

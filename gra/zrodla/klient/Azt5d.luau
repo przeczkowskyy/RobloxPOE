@@ -4,8 +4,8 @@
 -- Pierwszy to ten sam kot mag co w komiksach (Pu.grimalkin): szata w zębach, wysoki kołnierz, krzywy kapelusz z księżycem i laska z głową psa. Drugi to on po zjedzeniu słońca: olbrzym z cienia, w brzuchu świeci mu przestraszone słońce, a za głową ma koronę z zaćmienia.
 local PAL = require(script.Parent.Paleta)
 local R, A = require(script.Parent.Rysik), require(script.Parent.Azt5m)
-local Pu = require(script.Parent.Pustynia)
-local M = { SK = 2.85, SB = 2.72, POC = {} }
+local Ps = require(script.Parent.Piesek)
+local M = { SK = 2.85, PSK = 1.1, SB = 2.72, POC = {} } -- SK = wielkość maga, PSK = mnożnik psa (stopień 5)
 local sin, cos, abs, pi, max, min, floor = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor
 local INK, PAP = PAL.tusz, PAL.papier
 local F, FJ, FC, Z, ZC, S_, SC, OK, BIA, NOS = PAL.pgrim, PAL.pgrimj, PAL.pnoc, PAL.zloto, PAL.zlotoc, PAL.popiel, PAL.popielp, PAL.pgrimb, PAL.bialyb, PAL.roz
@@ -121,6 +121,12 @@ function M.grim(rot, an, f, bez)
 	if p.gwi then for i = 0, 3 do local a = i * pi / 2 + p.gwi * .4 h:m(cos(a) * 6.4, sin(a) * 6.4, 8, 1.7, 1.7, 1.7, i % 2 == 0 and Z or OK) end end
 	return R.duszek(o, { prog = .6 })
 end
+-- gdzie jest jego lewa łapa, ta od smyczy: x, y, z w kaflach, licząc od miejsca maga
+function M.lapa(rot, an, f)
+	local p = POZ[an](f, f * pi / 2)
+	local b = R.model(rot, M.SK):at(0, p.lezy and p.lezy > 60 and .7 or p.lezy and -.7 or 0, .02 + (p.z or 0) * .1, p.tw or 0, 1, p.lezy or p.prze or 0, p.bok or 0)
+	local q = b:at(-.4, -.02, 1.22, 0, 1, -p.L[1], p.L[2]):at(0, 0, -.74).cf.Position return q.X, q.Y, q.Z
+end
 -- utknął: z pierścienia wystaje tylna połowa. Pod szatą ma gacie w rybki
 function M.tyl(rot, f)
 	local o = R.model(rot, M.SK) local w = f % 2 == 0 and 1 or -1
@@ -139,11 +145,10 @@ function M.przod(rot, f)
 	reka(b, 1, 120 + w * 34, 30) reka(b, -1, 120 - w * 34, 30)
 	return R.duszek(o, { prog = .6 })
 end
--- kapelusz, który przykrył psa: spod ronda widać oczy, nos i ogonek
+-- kapelusz: sam na ziemi albo na wielkiej głowie psa, wciśnięty aż na oczy
 function M.kappies(f, kto)
-	local o = R.model(45, M.SK)
-	if kto then o:m(0, -.6, 0, 6.6, 6, 1.8, PIES) for q = -1, 1, 2 do o:m(q * 1.5, -3.8, .5, 1.3, .4, f == 3 and .3 or 1, RU) o:m(q * 2.2, -4, 0, 1.8, 2.4, .9, PIESJ) end o:m(0, -4.2, .1, 1.3, .8, .8, INK) o:at(0, .5, .1, sin(f * pi / 2) * 30, 1, 50):m(0, 0, 0, 1, 1, 4, PIES) end
-	kapelusz(o:at(0, 0, kto and .16 + (f % 2) * .03 or 0, 0, 1, 0, kto and f % 2 * 3 or 4))
+	if kto then return Ps.rys(45, "siedzi", f, 5, true, M.PSK, function(h) kapelusz(h:at(.03, -.06, .47 + f % 2 * .03, 0, .92, -5, f % 2 * 3 - 7)) end) end
+	local o = R.model(45, M.SK) kapelusz(o:at(0, 0, 0, 0, 1, 0, 4))
 	return R.duszek(o, { prog = .6 })
 end
 function M.kaplec(f) local o = R.model(45, M.SK) kapelusz(o:at(0, 0, .5, 0, 1, f * 45, 14)) return R.duszek(o, { prog = .6 }) end
@@ -211,7 +216,7 @@ function M.krolik(rot, f)
 end
 function M.kij(f) local o = R.model(f * 45, M.SK) local l = o:at(0, .95, .3, 0, 1, 90) laska(l) return R.duszek(o, { prog = .6 }) end
 function M.kijst() local o = R.model(45, M.SK) laska(o:at(0, 0, -.2, 0, 1, 10, 8)) return R.duszek(o, { prog = .6 }) end
-function M.pies(rot, an, f) return Pu.pies(rot, an, f, nil, 2.1) end
+function M.pies(rot, an, f, k) return Ps.rys(rot, an, f, 5, true, k or M.PSK) end
 
 -- ---------- olbrzym z cienia ----------
 -- słońce z miną: k = skala, bez = bez promieni; mina: 0 zaspana, 1 przestraszona, 2 uśmiech

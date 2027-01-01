@@ -347,7 +347,7 @@ function Bo.krok(wrogowie, G, dt)
 			zn.b = true local x, y local P = PERM[floor(w.faza) % 8 + 1] for i = 1, 4 do if P[i] == ktory(w) then x, y = plyta(w, i - 1) end end
 			local a, b = kot.x - x, kot.y - y
 			if a * a + b * b < (RP + .35) ^ 2 then G.dzwiek("rzrozdzka", 1, 1.4) Bo.sypnij(kot.x, kot.y, 1, 10, { ZN, PAP }, 6)
-			elseif kot.hp > 0 and kot.niet <= 0 and (kot.x - w.dx) ^ 2 + (kot.y - w.dy) ^ 2 < 420 then G.boli(Bo.sila(w, 28, 34), 0, 0, 0, w) end
+			elseif kot.hp > 0 and kot.niet <= 0 and Bo.Be.wSali(kot.x, kot.y) then G.boli(Bo.sila(w, 28, 34), 0, 0, 0, w) end
 		end
 	else zn = nil end
 	if st == "l5porb" and s.t > .7 and s.t < 5 and kot.hp > 0 and kot.niet <= 0 and kot.anim ~= "zryw" then

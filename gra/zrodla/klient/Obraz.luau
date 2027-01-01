@@ -11,7 +11,7 @@ local Sf, Lo, Sl = require(script.Parent.Strefy), require(script.Parent.Losuj), 
 local O = {}
 O.J = J
 local floor, min, max, abs, sin = math.floor, math.min, math.max, math.abs, math.sin
-local ru32, wu32, ru8, wu8, copy = buffer.readu32, buffer.writeu32, buffer.readu8, buffer.writeu8, buffer.copy
+local ru32, wu32, ru8, wu8, copy, btest, band = buffer.readu32, buffer.writeu32, buffer.readu8, buffer.writeu8, buffer.copy, bit32.btest, bit32.band
 
 -- Obrazy krain nie jadą do gracza przy wejściu do gry: serwer (Zapis/Mapy) wyjmuje je z paczki startowej i dosyła krainę, gdy kotek do niej rusza.
 -- W makiecie i w próbach poza grą wszystko leży na miejscu.
@@ -256,6 +256,22 @@ function O.mapka(n)
 	if not MAPKI[n] then local m = require(script.Parent.dane:WaitForChild(n)).mapka MAPKI[n] = { w = m[1], h = m[2], col = wczytaj("mapka", n) } end
 	return MAPKI[n]
 end
+-- obrazek na kartę poziomu w oknie mapy: arena jego bossa (robi je narzedzia/karty.py), przycięta do w na h i z zaokrąglonymi rogami
+function O.karta(n, w, h)
+	local f = script.Parent.dane:WaitForChild("karty")
+	local m = f:FindFirstChild(n)
+	if not m then return nil end
+	local d, b = require(f), Enc:DecompressBuffer(Enc:Base64Decode(buffer.fromstring(require(m))), Enum.CompressionAlgorithm.Zstd)
+	w, h = min(w, d.w), min(h, d.h)
+	local s, x0, y0 = { w = w, h = h, col = buffer.create(w * h * 4) }, (d.w - w) // 2, (d.h - h) // 3
+	local pal = {}
+	for i = 0, d.barw - 1 do pal[i] = R.u32({ ru8(b, i * 3), ru8(b, i * 3 + 1), ru8(b, i * 3 + 2) }) end
+	for y = 0, h - 1 do
+		local r = min(y, h - 1 - y) local o = r == 0 and 3 or r < 3 and 1 or 0
+		for x = o, w - 1 - o do wu32(s.col, (y * w + x) * 4, pal[ru8(b, d.barw * 3 + (y + y0) * d.w + x + x0)]) end
+	end
+	return s
+end
 function O.miejsce(n)
 	local p = plansza(n)
 	MW, MH, kol, wys, znak, mapa, cie, cik, woda = p.w, p.h, p.kol, p.wys, p.znak, p.mapa, p.cie, p.cik, p.woda
@@ -323,19 +339,21 @@ function O.klatka(sx, sy, t)
 	end
 end
 -- odcinki niepustych pikseli w każdym rzędzie (rząd, początek, koniec): liczone raz na obraz, potem rysowanie omija puste miejsca
+-- s.zm = najwyższy piksel obrazu: od niego zależy, czy głębię można dodawać po cztery piksele naraz
 local function odcinki(s)
 	local o, n, w, col = {}, 0, s.w, s.col
+	local sz, zm = s.z, 0
 	for r = 0, s.h - 1 do
 		local q, j = 0, r * w
 		while q < w do
 			if ru32(col, (j + q) * 4) ~= 0 then
 				local p = q
-				repeat q += 1 until q >= w or ru32(col, (j + q) * 4) == 0
+				repeat local v = sz and ru8(sz, j + q) or 0 if v > zm then zm = v end q += 1 until q >= w or ru32(col, (j + q) * 4) == 0
 				o[n + 1], o[n + 2], o[n + 3] = r, p, q n += 3
 			else q += 1 end
 		end
 	end
-	s.odc = o
+	s.odc, s.zm = o, zm
 	return o
 end
 local function odcinkiCienia(s)
@@ -364,7 +382,27 @@ function O.cien(s, X, Y)
 		if y >= 0 and y < FH then
 			local f, m = y * FW + ox, (y + cy) * MW + ox + cx
 			local kr = ox + cx + y + cy
-			for x = max(o[i + 1], -ox), min(o[i + 2], FW - ox) - 1 do
+			local x0, x1 = max(o[i + 1], -ox), min(o[i + 2], FW - ox) - 1
+			-- po cztery piksele: najpierw do początku wzoru kresek, potem czwórkami, gdy pod cieniem jest sama goła ziemia
+			while x0 <= x1 and (kr + x0) % 4 ~= 0 do
+				local z = ru8(znak, m + x0)
+				if z == 1 or z == 5 then wu32(fb, (f + x0) * 4, ru32(cie, ru8(kol, m + x0) * 4)) end
+				x0 += 1
+			end
+			while x0 + 3 <= x1 do
+				local z4, p = ru32(znak, m + x0), (f + x0) * 4
+				if z4 == 0x01010101 or z4 == 0x05050505 then
+					local k4 = ru32(kol, m + x0)
+					wu32(fb, p, ru32(cik, k4 % 256 * 4)) wu32(fb, p + 4, ru32(cie, k4 // 256 % 256 * 4)) wu32(fb, p + 8, ru32(cie, k4 // 65536 % 256 * 4)) wu32(fb, p + 12, ru32(cie, k4 // 16777216 * 4))
+				elseif z4 ~= 0 then
+					for q = 0, 3 do
+						local z = ru8(znak, m + x0 + q)
+						if z == 1 or z == 5 then wu32(fb, p + q * 4, ru32(q == 0 and cik or cie, ru8(kol, m + x0 + q) * 4)) end
+					end
+				end
+				x0 += 4
+			end
+			for x = x0, x1 do
 				local z = ru8(znak, m + x)
 				if z == 1 or z == 5 then wu32(fb, (f + x) * 4, ru32((kr + x) % 4 == 0 and cik or cie, ru8(kol, m + x) * 4)) end
 			end
@@ -379,13 +417,36 @@ function O.duszek(s, X, Y, z, blysk, duch, ton, zam)
 	local col, sz = s.col, s.z
 	local o = s.odc or odcinki(s)
 	local zmiana = zam or ton or blysk
+	-- szybka droga: cztery głębie porównuje się jednym odejmowaniem, a farby całego widocznego kawałka kopiuje się naraz
+	local szybko, d4 = not zmiana and dz >= 0 and s.zm + dz < 128, dz * 0x01010101
 	for k = 1, #o, 3 do
 		local r = o[k]
 		local y = oy + r
 		if y >= 0 and y < FH then
 			local f, i = y * FW + ox, r * w
 			local slad = duch and y % 2 == 0
-			for x = max(o[k + 1], -ox), min(o[k + 2], FW - ox) - 1 do
+			local x0, x1 = max(o[k + 1], -ox), min(o[k + 2], FW - ox) - 1
+			if szybko then
+				while x0 + 3 <= x1 do
+					local p = x0
+					while p + 3 <= x1 do
+						local b4 = ru32(zb, f + p)
+						if btest(b4, 0x80808080) then break end
+						local q4 = ru32(sz, i + p) + d4
+						if band(q4 + 0x80808080 - b4, 0x80808080) ~= 0x80808080 then break end
+						wu32(zb, f + p, q4) p += 4
+					end
+					if p > x0 then copy(fb, (f + x0) * 4, col, (i + x0) * 4, (p - x0) * 4) x0 = p end
+					if x0 + 3 > x1 then break end
+					for x = x0, x0 + 3 do
+						local q = ru8(sz, i + x) + dz
+						if q >= ru8(zb, f + x) then wu32(fb, (f + x) * 4, ru32(col, (i + x) * 4)) wu8(zb, f + x, q)
+						elseif slad and (ox + x + y) % 2 == 0 then wu32(fb, (f + x) * 4, ru32(col, (i + x) * 4) == INK and INK or duch) end
+					end
+					x0 += 4
+				end
+			end
+			for x = x0, x1 do
 				local q = ru8(sz, i + x) + dz
 				if q >= ru8(zb, f + x) then
 					local c = ru32(col, (i + x) * 4)
@@ -437,6 +498,35 @@ function O.krag(X, Y, ro, f, kolor)
 				local m = cx - y - cy
 				for x = max(l, math.ceil(X - h - .5)), min(p, floor(X + h - .5)) do if (x + m) % 4 < 2 and ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, kolor) end end
 			end
+		end
+	end
+end
+-- bezpieczne miejsce na ziemi: jasny krążek z kocią łapką; maska liczona raz na rozmiar
+local LAPKI = {}
+function O.lapka(X, Y, ro, kob, tlo, kol)
+	local rx = floor(ro * 21.21)
+	local ry = floor(rx * .6) -- z rx, a nie z ro: zapamiętany obrazek zależy tylko od rx
+	if rx < 3 then return end
+	local m = LAPKI[rx]
+	if not m then
+		m = buffer.create((2 * rx + 1) * (2 * ry + 1)) LAPKI[rx] = m
+		for y = -ry, ry do for x = -rx, rx do
+			local u, v = x / rx, y / ry
+			local d = math.sqrt(u * u + v * v)
+			local k = d > 1 and 0 or d > 1 - 1.6 / ry and 1 or d > .8 and 2 or d > .8 - 1.2 / ry and 1 or 3
+			if k == 3 then
+				if (u / .31) ^ 2 + ((v - .24) / .27) ^ 2 < 1 then k = 4 end
+				for i = -1, 1, 2 do if ((u - i * .42) / .13) ^ 2 + ((v + .06) / .17) ^ 2 < 1 or ((u - i * .16) / .13) ^ 2 + ((v + .36) / .18) ^ 2 < 1 then k = 4 end end
+			end
+			wu8(m, (y + ry) * (2 * rx + 1) + x + rx, k)
+		end end
+	end
+	X, Y = floor(X - cx), floor(Y - cy)
+	for y = max(-ry, -Y), min(ry, FH - 1 - Y) do
+		local w, q = (Y + y) * FW + X, (y + ry) * (2 * rx + 1) + rx
+		for x = max(-rx, -X), min(rx, FW - 1 - X) do
+			local k = ru8(m, q + x)
+			if k > 0 and ru8(zb, w + x) < 21 then wu32(fb, (w + x) * 4, k == 1 and INK or k == 2 and kob or k == 3 and tlo or kol) end
 		end
 	end
 end
@@ -1058,7 +1148,7 @@ function O.kafel(m, nazwa, x, y, s, ik, kl, zost, brak, wc, tlo, sek)
 	end)
 end
 -- ta sama ikona przygaszona (heks jeszcze zamknięty)
-local PRZ, cMAP = {}, R.hx(PAL.mapa)
+local PRZ, cMAP = setmetatable({}, { __mode = "k" }), R.hx(PAL.mapa)
 function O.przygas(s)
 	local d = PRZ[s]
 	if not d then

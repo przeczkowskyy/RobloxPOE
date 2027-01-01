@@ -7,7 +7,7 @@
 -- Poza tym czkawka małymi słońcami, dwie łapy z pierścieni klaszczą w kotka, od 66 % korona, która się zaciska, od 33 % dokładka: wciąga wszystko, aż się zakrztusi. Wygląd jest w Azt5d.luau.
 local PAL = require(script.Parent.Paleta)
 local O = require(script.Parent.Obraz)
-local M, H = require(script.Parent.Azt5d), require(script.Parent.Azt4h)
+local M, H, Ps = require(script.Parent.Azt5d), require(script.Parent.Azt4h), require(script.Parent.Piesek)
 local B = { POC = M.POC, SCENKI = {}, SMIERC = {}, PRZEM = {} }
 local sin, cos, abs, pi, max, min, floor, ceil, sqrt = math.sin, math.cos, math.abs, math.pi, math.max, math.min, math.floor, math.ceil, math.sqrt
 local F, FJ, OK, Z, C, CJ, CB, FI, KO, KJ, TU, TJ, PAP, RU_, CY = PAL.pgrim, PAL.pgrimj, PAL.pgrimb, PAL.zloto, PAL.a5cie, PAL.a5ciej, PAL.a5cieb, PAL.a5fij, PAL.a5kor, PAL.a5korj, PAL.a5tu, PAL.a5tuj, PAL.papier, PAL.a5rub, PAL.aztcyn
@@ -16,7 +16,7 @@ B.T = {
 	a5grim2 = { n = "GRIMALKIN, EATER OF THE SUN", hp = 650000, bije = 3.6, exp = 680, zl = { 1250, 1600 }, r = 2.9, wys = 8.4, pas = 12.4, prog = 60, hoj = 9, od = 60, odr = 0, panc = 30, boss = true, dud = true, pierw = "a5grim", kol = { C, CJ, CB, KO } },
 }
 B.STANY = { "a5glaska", "a5gport", "a5gutkn", "a5gkap", "a5gwanna", "a5gcien", "a5gap1", "a5gap2", "a5glezy", "a5gsio", "a5gokno", "a5gprzest", "a5gpazL", "a5gpazP", "a5gpazO", "a5gzac", "a5ghik", "a5gklask", "a5gkorona", "a5gwciaga", "a5gkrztusi", "a5gblask", "a5gokno2", "a5gprzest2" }
-local MAG, ISK, CIEN, SLO, PIANA = { F, FJ, OK, Z }, { OK, FJ, PAP }, { C, CJ, CB, FI }, { KO, KJ, Z }, { PAP, TJ, PAL.a5per }
+local MAG, ZLOTO, ISK, CIEN, SLO, PIANA = { F, FJ, OK, Z }, { Z, PAL.blyskj, PAP }, { OK, FJ, PAP }, { C, CJ, CB, FI }, { KO, KJ, Z }, { PAP, TJ, PAL.a5per }
 local G_, Be_, N_, kot, T1, T2 = nil, nil, nil, nil, nil, nil
 local cF, cO, cZ, cT, cR, cC, cB = O.c(FJ), O.c(OK), O.c(KO), O.c(TJ), O.c(PAL.a5rubj), O.c(C), O.c(CB)
 local PSA = { -1.5, 12.5 } -- gdzie siedzi pies (od środka areny)
@@ -341,7 +341,8 @@ local FR = {
 }
 for i = 0, 3 do FR["a5gsm" .. i] = kreci(13, 8) end
 local P = M.POC
-P.a5gpudl, P.a5gkros = P.a5gpud, P.a5gkro P.a5gpsb = function(f) return M.pies(f // 4 * 22.5, "idzie", f % 4) end P.a5gpss = function(f) return M.pies(45, "siedzi", f) end P.a5gpsi = function(f) return M.psia(f // 2, f % 2) end
+P.a5gpudl, P.a5gkros = P.a5gpud, P.a5gkro P.a5gpsb = function(f) return M.pies(f // 4 * 22.5, "idzie", f % 4, .9) end P.a5gpss = function(f) return M.pies(45, "siedzi", f, .76) end -- w FETCH pies jest mniejszy, bo kotek musi stać tuż przy nim i być widoczny
+ P.a5gpsi = function(f) return M.psia(f // 2, f % 2) end
 for _, k in { "a5gwaz", "a5gzwoj", "a5gcien1", "a5gcien2", "a5gcien3", "a5gluk", "a5gzacm", "a5gkorm" } do P[k] = P.a5gnic end -- same znaczniki: rysuje je walka
 local bolP, bol, bolK = 0, 0, 0
 function B.krok(dt)
@@ -477,7 +478,9 @@ function B.podloga(ekran)
 	-- tarcza z kołnierza: z przodu nie przejdzie
 	if w1 and w1.tar then local X, Y = ekran(w1.x, w1.y) O.luk(X, Y, 45, 62, 2.3, 2.9, 1, cO) end
 	-- smycz
-	if w1 and w1.stan == "a5gap2" and w1.hp > 0 then for _, p in Be_.poc do if p.typ == "a5gpss" then local X, Y = ekran(p.x, p.y) local A, D = ekran(w1.x, w1.y) O.lamana({ { X - O.cx, Y - O.cy - 12 }, { (X + A) / 2 - O.cx, (Y + D) / 2 - O.cy - 4 }, { A - O.cx, D - O.cy - 10 - (w1.z or 0) * 16 } }, O.c(PAL.czer), 3) end end end
+	if w1 and w1.stan == "a5gap2" and w1.hp > 0 then for _, p in Be_.poc do if p.typ == "a5gpss" then local X, Y = ekran(p.x, p.y) local A, D = ekran(w1.x, w1.y) -- złota nić: tusz, złoto i światło, które biegnie od maga do psa
+		local x0, y0, x1, y1 = A - O.cx, D - O.cy - 14 - (w1.z or 0) * 16, X - O.cx, Y - O.cy - 24 local function pt(e) return { lin(x0, x1, e), lin(y0, y1, e) + sin(e * pi) * 7 } end
+		local l = {} for i = 0, 8 do l[i + 1] = pt(i / 8) end O.lamana(l, O.c(PAP), 6) O.lamana(l, O.c(PAL.zloto), 3) local e = w1.t * 3 % 1 * .86 O.lamana({ pt(e), pt(e + .07), pt(e + .14) }, O.c(PAP), 3) end end end
 	if SC then
 		if SC.dziura and SC.dziura > 0 then local r = SC.dziura local X, Y = ekran(SC.px, SC.py) for i = 3, 1, -1 do local l = {} for j = 0, 15 do local a = j * pi / 8 local q = r * (.55 + i * .18) + (j % 2 == 0 and i == 3 and .25 or 0) table.insert(l, { cos(a) * q, sin(a) * q }) end plama(ekran, SC.px, SC.py, 45, l, i == 3 and O.c(PAL.czer) or i == 2 and cZ or cC, 3) end end
 		if SC.trzy and SC.trzy > 0 then plama(ekran, SC.px, SC.py, 225, TRZY, cC, 3, SC.trzy) local u, v = G_.kier(225) local s = SC.trzy if s > .7 then for _, q in { { 0, 6.6 }, { -3.9, 4 }, { 3.9, 4 } } do for i = -1, 1, 2 do local a, b = (q[1] + i * .5) * s, q[2] * s local X, Y = ekran(SC.px + u * b - v * a, SC.py + v * b + u * a) O.pkt(floor(X - O.cx) - 3, floor(Y - O.cy) - 2, 6, 3, O.c(PAL.czer)) end end end end
@@ -521,13 +524,18 @@ function B.rysuj(w, duszek, czas, r)
 	local k = w.stan == "scena" and w.ros or 1
 	return bezc(duszek(`a5golb{an}{r}{f}{ok}{k}`, M.olbrzym, r * 22.5, an, f, ok, k))
 end
+-- złota smycz między psem a punktem (bx, by, bz): klucz, miejsce i obrazek nici
+local function smycz(x, y, z, rot, an, f, bx, by, bz, luz, cz) local a, b, c = Ps.obroza(rot, an, f, 5, M.PSK) return Ps.smyczk(bx, by, bz, x + a, y + b, z + c, luz, cz * 8) end
+-- w walce nikt jej nie trzyma: leży przy psie i świeci
+local function luzem(x, y, f, cz, rot, an) return Ps.luznak(x, y, rot or 45, an or "siedzi", f, 5, M.PSK, cz * 6) end
+local function lezy(dodaj, duszek, x, y, f, cz) local function po(k, a, b, c, fn, ...) dodaj(duszek(k, fn, ...), { x = a, y = b }, c) end po(luzem(x, y, f, cz)) end
 function B.duszki(dodaj, duszek, czas)
 	if not G_ then return end
 	if SC then for _, q in SC.l do dodaj(duszek(q[1], q[2], table.unpack(q[3])), { x = q[4], y = q[5] }, q[6] or 0) end return end
 	local w1, w2 = H.szukaj(G_, "a5grim"), H.szukaj(G_, "a5grim2") local w = w1 or w2 if not w or w.hp <= 0 or w.umar then return end
 	local X, Y = w.dx + PSA[1], w.dy + PSA[2] local f = floor(czas * 5) % 4
 	-- pies pilnuje swojego miejsca; w drugim etapie siedzi pod kapeluszem, który na niego spadł
-	if w2 then dodaj(bezc(duszek("a5gkpi" .. f, M.kappies, f, true)), { x = X, y = Y }, 0) else local jest = false for _, p in Be_.poc do if p.typ == "a5gpsb" or p.typ == "a5gpss" then jest = true end end if jest then X = nil end local wes = w1.stan == "a5gutkn" or w1.stan == "a5gwanna" if X then dodaj(duszek(`a5gpi{wes}{f}`, M.pies, 45, wes and "wyje" or "siedzi", f), { x = X, y = Y }, wes and abs(sin(czas * 9)) * .3 or 0) end end
+	if w2 then dodaj(bezc(duszek("a5gkpi" .. f, M.kappies, f, true)), { x = X, y = Y }, 0) lezy(dodaj, duszek, X, Y, f, czas) else local jest = false for _, p in Be_.poc do if p.typ == "a5gpsb" or p.typ == "a5gpss" then jest = true end end if jest then X = nil end local wes = w1.stan == "a5gutkn" or w1.stan == "a5gwanna" if X then dodaj(duszek(`a5gpi{wes}{f}`, M.pies, 45, wes and "wyje" or "siedzi", f), { x = X, y = Y }, wes and abs(sin(czas * 9)) * .3 or 0) lezy(dodaj, duszek, X, Y, f, czas) end end
 	for _, p in Be_.poc do
 		if p.typ == "a5gwaz" and p.kto then
 			-- pełznie dopiero wtedy, gdy zaczyna bić; wcześniej z ziemi wystaje sam pysk
@@ -547,6 +555,7 @@ end
 local function rekw(t0) SC = { zyje = .35, l = {}, t = t0 } return SC end
 local function daj(k, f, a, x, y, z) table.insert(SC.l, { k, f, a, x, y, z }) end
 local function piesek(an, f, x, y, z, rot) rot = rot or 45 daj(`a5gpi{an}{rot}{f}`, M.pies, { rot, an, f }, x, y, z) end
+local function nic(...) local k, x, y, z, f = ... daj(k, f, { select(6, ...) }, x, y, z) end
 local function obrecz(f, x, y, z, r, zl) r = r or 2 daj(`a5gpr{r}{f}{zl}`, M.port, { r, f, zl or false }, x, y, z) end
 local function ob(t, a, b) return t < a + .1 and 0 or t < a + .2 and 1 or t < a + .3 and 2 or t > b - .1 and 8 or t > b - .2 and 7 or 3 + floor(t * 9) % 4 end
 -- Stoi tyłem i podziwia świątynię, pies obok. Odwraca się, ogłasza życzenie i wchodzi w pierścień. Wychodzi z drugiego, ale bez kapelusza: rondo się nie zmieściło. Sięga po niego z powrotem.
@@ -554,8 +563,8 @@ B.SCENKI.a5grim = { dl = 8, im = 6.3, f = function(w, t, N)
 	local G = N.G
 	w.x, w.y, w.z, w.rot, w.fazaB, w.wol, w.stan, w.bezk = w.dx, w.dy, 0, 45, 1, nil, "scena", false rekw(t)
 	local LX, LY, PX, PY = w.dx - 4, w.dy - 4, w.dx + 3.4, w.dy + 3.4
-	local px, py = w.dx + PSA[1], w.dy + PSA[2] if t < 6.4 then px, py = w.dx + 1.4, w.dy + 4.6 else local e = gl((t - 6.4) / 1.3) px, py = lin(w.dx + 1.4, px, e), lin(w.dy + 4.6, py, e) end
-	piesek(t > 6.4 and t < 7.7 and "idzie" or "siedzi", floor(t * (t > 6.4 and 10 or 5)) % 4, px, py, 0, t > 6.4 and t < 7.7 and 180 or 45)
+	local px, py = w.dx + PSA[1], w.dy + PSA[2] local DX, DY = w.dx + 8.4, w.dy + 4 local bieg = t > 6.4 and t < 7.7 local pr = bieg and strona(G.kat(px - DX, py - DY)) * 22.5 or 45 if t < 6.4 then px, py = DX, DY else local e = gl((t - 6.4) / 1.3) px, py = lin(DX, px, e), lin(DY, py, e) end
+	local ps, pf = bieg and "idzie" or "siedzi", floor(t * (t > 6.4 and 10 or 5)) % 4 piesek(ps, pf, px, py, 0, pr)
 	if t < 1.1 then w.rot, w.an, w.fr = 225, "stoi", floor(t * 4) % 4
 	elseif t < 2.9 then w.rot = 45 + 180 * max(0, 1 - (t - 1.1) / .35) w.an, w.fr = "mowi", floor(t * 6) % 4 if N.raz("mow") then G.dzwiek("g_smiechM", .8, 1.2) end
 	elseif t < 3.5 then w.an, w.fr = "czaruje", floor(t * 9) % 4 if N.raz("cz") then G.dzwiek("g_portal", 1, .8) N.pyl(LX, LY, 1.2, 16, MAG, 6) N.pyl(PX, PY, 1.2, 16, MAG, 6) end
@@ -566,6 +575,8 @@ B.SCENKI.a5grim = { dl = 8, im = 6.3, f = function(w, t, N)
 		if N.raz("wy") then G.dzwiek("g_portal", 1, 1.5) N.pyl(PX, PY, 1, 18, ISK, 6) end if t > 4.95 and t < 5.3 then w.an, w.fr = "mowi", 0 if N.raz("oj") then G.dzwiek("g_p5klep", .8, 1.5) end end
 	end
 	w.pod = t >= 4.1 and t < 4.5 or nil
+	-- trzyma psa na złotej smyczy, a gdy idzie do pierścienia, puszcza ją na ziemię
+	if t < 3.5 then local a, b, c = M.lapa(strona(w.rot) * 22.5, w.an, w.fr) nic(smycz(px, py, 0, pr, ps, pf, w.x + a, w.y + b, c, .9, t)) else nic(luzem(px, py, pf, t, pr, ps)) end
 	if t > 3 and t < 6 then obrecz(ob(t, 3, 6), LX - .8, LY - .8, 0, 2, true) obrecz(ob(t, 3, 6), PX + .8, PY + .8, 0, 2) end
 	-- kapelusz zostaje przed pierścieniem, aż wyciągnie się po niego łapa
 	if t > 4.1 and t < 5.85 then local e = t < 5.5 and 0 or (t - 5.5) / .35 daj("a5gkapz", M.kappies, { 0, false }, LX + 1 - 1.4 * e, LY - .6 - .2 * e, t < 4.4 and max(0, 2 - (t - 4.1) * 7) or e * 1.2) end
@@ -580,7 +591,8 @@ B.PRZEM.a5grim = { dl = 9.4, zm = 6, im = 7.6, pod = "he did not even chew", f =
 	w.x, w.y, w.rot, w.z, w.stan, w.bezk, w.tar = w.sx, w.sy, 45, 0, "scena", true, nil rekw(t)
 	local X, Y = w.dx + PSA[1], w.dy + PSA[2]
 	-- kapelusz spada prosto na psa
-	if t < .9 then local e = t / .9 daj("a5gkapl" .. floor(t * 12) % 8, M.kaplec, { floor(t * 12) % 8 }, lin(w.x, X, e), lin(w.y, Y, e), 5 * (1 - e) + sin(e * pi) * 3) piesek("siedzi", floor(t * 6) % 4, X, Y) else if N.raz("hop") then G.dzwiek("szmata", .9, .9) G.dzwiek("g_wilk", .7, 1.6) N.pyl(X, Y, .8, 10, MAG, 4) end local f = floor(t * 5) % 4 daj("a5gkpi" .. f, M.kappies, { f, true }, X, Y, 0) end
+	if t < .9 then local e = t / .9 daj("a5gkapl" .. floor(t * 12) % 8, M.kaplec, { floor(t * 12) % 8 }, lin(w.x, X, e), lin(w.y, Y, e), 5 * (1 - e) + sin(e * pi) * 3) piesek("siedzi", floor(t * 5) % 4, X, Y) else if N.raz("hop") then G.dzwiek("szmata", .9, .9) G.dzwiek("g_wilk", .7, 1.6) N.pyl(X, Y, .8, 10, MAG, 4) end local f = floor(t * 5) % 4 daj("a5gkpi" .. f, M.kappies, { f, true }, X, Y, 0) end
+	nic(luzem(X, Y, floor(t * 5) % 4, t))
 	if w.typ == "a5grim" then
 		if t < 1.7 then w.an, w.fr = "kleczy", t < 1 and 0 or 1 if N.raz("kl") then G.dzwiek("przewrot", 1, .7) G.dzwiek("rozpad", .7, 1) N.pyl(w.x, w.y, 1.4, 20, MAG, 6) end
 		elseif t < 3.4 then w.an, w.fr = "czaruje", floor(t * 9) % 4 if N.raz("ot") then G.dzwiek("g_portal", 1.2, .5) G.dzwiek("g_smiechM", 1, .7) G.wstrzas(5) end
@@ -606,7 +618,7 @@ B.SMIERC.a5grim2 = { dl = 11.6, tempo = .4, cicho = true, f = function(w, t, N)
 	local G = N.G
 	w.x, w.y, w.z, w.pod, w.stan, w.rot, w.ros, w.mag = w.sx, w.sy, 0, nil, "scena", 45, 1, nil rekw(t)
 	local X0, Y0 = w.dx + PSA[1], w.dy + PSA[2] -- stąd rusza pies
-	local PX, PY = w.x + 5.6, w.y + 3 -- a tu siada, z prawej strony maga
+	local PX, PY = w.x + 10, w.y + 4.6 -- a tu siada, z prawej strony maga
 	SC.px, SC.py = PX, PY
 	if t < 1.5 then w.an, w.fr = "puchnie", min(3, floor(t / .4)) w.x += sin(t * 70) * .1 SC.noc = 0 if N.raz("p" .. floor(t * 6)) then G.dzwiek("g_brzuch", 1, .6 + t * .4) G.wstrzas(3 + t * 4) N.pyl(w.x, w.y, 3, 7, SLO, 7, 3) end
 	elseif t < 2.7 then w.an, w.fr = "bek", floor(t * 9) % 2 SC.noc = (t - 1.5) * 14 if N.raz("bek") then G.dzwiek("g_lew", 1.5, .4) G.dzwiek("g_brzuch", 1.4, .4) G.dzwiek("g_p5blask", 1, .8) G.wstrzas(16) H.krzyk("BUUUUURP!", "and the sun is back", cZ) for i = 1, 4 do G.krag(w.x, w.y, 4 + i * 4, .4 + i * .1, cZ) end N.pyl(w.x, w.y, 3, 60, SLO, 13, 5) end
@@ -620,18 +632,27 @@ B.SMIERC.a5grim2 = { dl = 11.6, tempo = .4, cicho = true, f = function(w, t, N)
 	if t > 1.5 and t < 4.6 then local e = (t - 1.5) / 3.1 local f = floor(t * 9) % 4 local k = t < 1.7 and 3 or t < 1.95 and 2 or 1 daj(`a5gsl{k}2{f}`, M.slonce, { f, W3[k], 2 }, w.sx - e * 2, w.sy + e * 2, 5 + e * 3 + e * e * 26) end
 	-- pies: spod kapelusza, do pana, siada
 	local ps, pf, px, py, pz, pr = "siedzi", floor(t * 5) % 4, X0, Y0, 0, 45
-	if t < 3.9 then local f = floor(t * 5) % 4 daj("a5gkpi" .. f, M.kappies, { f, true }, X0, Y0, 0)
+	if t < 3.9 then local f = floor(t * 5) % 4 daj("a5gkpi" .. f, M.kappies, { f, true }, X0, Y0, 0) nic(luzem(X0, Y0, f, t))
 	else
 		if t < 5.4 then local e = (t - 3.9) / 1.5 px, py = lin(X0, PX, e), lin(Y0, PY, e) ps, pf = "idzie", floor(t * 11) % 4 pr = floor(G.kat(PX - X0, PY - Y0) / 22.5 + .5) % 16 * 22.5 if N.raz("tup" .. floor(t * 4)) then G.dzwiek("g_nozki", .4, 1.2) end
-		else px, py = PX, PY if t < 6.3 then pr, ps, pf = 315, "stoi", floor(t * 8) % 4 if N.raz("wa") then G.dzwiek("g_p5kaszel", .4, 1.7) end elseif t > 9 and t < 9.8 then ps = "wyje" end end
+		else px, py = PX, PY if t < 6.2 then pr, ps, pf = 315, "stoi", floor(t * 8) % 4 if N.raz("wa") then G.dzwiek("g_p5kaszel", .4, 1.7) end elseif t < 7 then ps, pf = "warczy", floor(t * 14) % 4 px += sin(t * 46) * .12 elseif t > 9 and t < 9.8 then ps = "wyje" end end
 		if t < 10.8 then
 			if t > 9.8 then local e = (t - 9.8) / 1 pz = -5.4 * e * e end piesek(ps, pf, px, py, pz, pr)
+		end
+		-- złota smycz wlecze się za psem, sama owija się magowi na łapie, napina i pęka: teraz nikt go już nie trzyma
+		local a, b, c = M.lapa(strona(w.rot) * 22.5, w.an, w.fr) a, b, c = w.x + a, w.y + b, c + w.z
+		if t < 7 then
+			local l = sqrt((PX - X0) ^ 2 + (PY - Y0) ^ 2) + .01 local e = gl((t - 5.4) / .5) nic(smycz(px, py, pz, pr, ps, pf, lin(px - (PX - X0) / l * 4, a, e), lin(py - (PY - Y0) / l * 4, b, e), lin(.1, c, e), t > 6.2 and .05 or .6, t))
+			if t > 6.2 and N.raz("na" .. floor(t * 8)) then G.dzwiek("g_grzechot", .5, 1.2 + (t - 6.2) * .6) G.wstrzas(1 + (t - 6.2) * 4) N.pyl(lin(a, PX, .5), lin(b, PY, .5), 1.2, 4, ZLOTO, 4, 2) end
+		else
+			if N.raz("pek") then G.dzwiek("g_trzask", 1.3, 1.5) G.dzwiek("g_p5blask", .9, 1.5) G.wstrzas(10) G.krag(lin(a, PX, .5), lin(b, PY, .5), 3.4, .4, cZ) for i = 0, 8 do N.pyl(lin(a, PX, i / 8), lin(b, PY, i / 8), 1.3, 6, ZLOTO, 5, 3) end end
+			if t < 7.7 then local e = (t - 7) / .7 local f = floor(t * 14) % 4 local z = sin(min(1, e * 1.2) * pi * .8) * 1.6 daj("a5gstr" .. f, Ps.strzep, { f }, a + e * .8, b + e * .4, max(0, c + z - e)) daj("a5gstr" .. (f + 2) % 4, Ps.strzep, { (f + 2) % 4 }, PX - 1 - e, PY - .6 - e * .6, max(0, 2.2 + z - e * 2)) end
 		end
 		daj("a5gkapz", M.kappies, { 0, false }, X0 + .9, Y0 - .9, 0)
 	end
 	-- cień rośnie, przybywa mu głów
-	if t > 7 and t < 9.9 then SC.trzy = t < 9.7 and gl((t - 7) / 1.4) * 1.2 * (1 + sin(t * 9) * .02) or 0 if N.raz("cie") then G.dzwiek("g_upior", 1, .5) end if t > 7.9 and N.raz("trz") then G.dzwiek("g_wilk", 1.2, .45) G.wstrzas(5) end end
-	if t > 9 then SC.dziura = 2.6 * (t < 11 and gl((t - 9) / .6) or max(0, 1 - (t - 11) / .4)) if N.raz("dz") then G.dzwiek("grzeb", 1, .5) G.dzwiek("g_kruk", .6, .5) G.dzwiek("wielkie", .9, .5) G.wstrzas(8) end if t < 11 and N.raz("is" .. floor(t * 8)) then N.pyl(PX, PY, 1.6, 5, { PAL.czer, KO, C }, 6) G.wstrzas(2) end if t > 11.2 and N.raz("zam") then G.dzwiek("g_kamien", 1, .6) G.wstrzas(5) N.pyl(PX, PY, 1.2, 16, CIEN, 6) end end
+	if t > 7 and t < 9.9 then SC.trzy = t < 9.7 and gl((t - 7.1) / 1.4) * 1.75 * (1 + sin(t * 9) * .02) or 0 if N.raz("cie") then G.dzwiek("g_upior", 1, .5) end if t > 7.9 and N.raz("trz") then G.dzwiek("g_wilk", 1.2, .45) G.wstrzas(5) end end
+	if t > 9 then SC.dziura = 4 * (t < 11 and gl((t - 9) / .6) or max(0, 1 - (t - 11) / .4)) if N.raz("dz") then G.dzwiek("grzeb", 1, .5) G.dzwiek("g_kruk", .6, .5) G.dzwiek("wielkie", .9, .5) G.wstrzas(8) end if t < 11 and N.raz("is" .. floor(t * 8)) then N.pyl(PX, PY, 1.6, 5, { PAL.czer, KO, C }, 6) G.wstrzas(2) end if t > 11.2 and N.raz("zam") then G.dzwiek("g_kamien", 1, .6) G.wstrzas(5) N.pyl(PX, PY, 1.2, 16, CIEN, 6) end end
 end }
 
 -- obrazki liczone zawczasu

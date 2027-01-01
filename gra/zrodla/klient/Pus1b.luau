@@ -34,7 +34,7 @@ local function zacisk(p)
 	return r, t
 end
 Bo.zacisk = zacisk
-local ODDECH = 21 -- zasięg dmuchnięcia
+local ODDECH = 44 -- zasięg dmuchnięcia
 -- czy punkt leży w cieniu któregoś kopczyka, patrząc od głowy w wx, wy
 local function wCieniu(poc, wx, wy, x, y)
 	for _, p in poc do

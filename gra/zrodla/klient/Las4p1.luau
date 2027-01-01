@@ -10,7 +10,7 @@ local sin, cos, abs, floor = math.sin, math.cos, math.abs, math.floor
 local INK, PAP, kr = PAL.tusz, PAL.papier, W.kr
 
 L.KTO = {
-	g = "l4pgasien l4pgasien l4pgasien", h = "l4pgasien l4pgasien l4pufek l4pufek l4pufek", c = "l4cma l4cma l4pgasien", p = "l4plujka l4plujka l4pgasien", n = "l4nornica l4nornica l4nornica", s = "l4slimak l4pgasien", r = "l4pufek l4pufek l4pufek l4pufek", N = "l4grzybnia",
+	g = "l4pgasien l4pgasien l4pgasien", y = "l4pgasien l4pgasien l4pufek l4pufek l4pufek", c = "l4cma l4cma l4pgasien", p = "l4plujka l4plujka l4pgasien", n = "l4nornica l4nornica l4nornica", s = "l4slimak l4pgasien", r = "l4pufek l4pufek l4pufek l4pufek", N = "l4grzybnia",
 }
 L.N = "GLIMMER BALLROOM"
 L.BOSS, L.WEJ, L.SCENKI = "l4pcma", "you are late. the last guest is still dancing", { l4pcma = Bo.SCENKA }
@@ -33,7 +33,7 @@ end
 
 -- ---------- mapa ----------
 L.ODC = { PAL.fioletj, .1 }
-L.LOSUJ = { gr = { g = 6, h = 4, c = 3, p = 3, n = 3, s = 3, r = 3 }, ile = 34, N = 2, staw = 1 }
+L.LOSUJ = { gr = { g = 6, y = 4, c = 3, p = 3, n = 3, s = 3, r = 3 }, ile = 34, N = 2, staw = 1 }
 L.KRAJ = {
 	-- parkiet wychodzi z lasu: jasne płyty w karo, na arenie wielka gwiazda z rozetą
 	zie = function(x, y, q)

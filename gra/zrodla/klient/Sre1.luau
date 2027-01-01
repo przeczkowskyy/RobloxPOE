@@ -28,7 +28,7 @@ L.T = {
 }
 for k, v in Bo.T do L.T[k] = v end
 L.KTO = {
-	r = "s1mysz s1mysz s1mysz", t = "s1mysz s1mysz s1mysz s1mysz", o = "s1kogut s1kogut", s = "s1bard s1mysz s1mysz", e = "s1namiot", f = "s1kogut s1bard", g = "s1namiot s1mysz s1mysz", p = "s1bard s1bard s1kogut", b = "s1kogut s1mysz s1mysz", u = "s1kukla s1kukla", c = "s1kukla s1bard s1mysz", N = "s1kurnik",
+	r = "s1mysz s1mysz s1mysz", t = "s1mysz s1mysz s1mysz s1mysz", o = "s1kogut s1kogut", s = "s1bard s1mysz s1mysz", e = "s1namiot", f = "s1kogut s1bard", g = "s1namiot s1mysz s1mysz", p = "s1bard s1bard s1kogut", b = "s1kogut s1mysz s1mysz", y = "s1kukla s1kukla", c = "s1kukla s1bard s1mysz", N = "s1kurnik",
 }
 for k, f in { s1nutka = M.nutka } do L.POC[k] = f end
 L.STANY = { "s1tnie", "s1slepy", "s1mierzy", "s1gal", "s1wbity", "s1gra", "s1hop", "s1piesc", "s1sapie", "s1dziob", "s1krec", "s1chwieje" }
@@ -185,7 +185,7 @@ L.pasy = pasy
 -- szachownica z herbu: pola 2 na 2 klocki
 local function szach(dx, dy, k) return (floor(dx / k + 200) + floor(dy / k + 200)) % 2 == 0 end
 L.szach = szach
-L.LOSUJ = { gr = { r = 4, t = 3, o = 4, s = 3, e = 3, f = 4, g = 3, p = 2, b = 3, u = 5, c = 3 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
+L.LOSUJ = { gr = { r = 4, t = 3, o = 4, s = 3, e = 3, f = 4, g = 3, p = 2, b = 3, y = 5, c = 3 }, ile = 35, N = 2, boss = "M", duze = "EAE", staw = 0 }
 L.KRAJ = {
 	rozstaw = 5.2, prog = 6.8,
 	zie = function(x, y, q)

@@ -123,7 +123,7 @@ local function dymek(t, rodz, tx, ty, mw)
 	local z = floor(max(a * 1.25, abs(tx or 0)) + 8)
 	local zy = floor(max(b * 1.3, abs(ty or 0)) + 8)
 	local ink, pap, lit = zly and c(PAL.pgrimj) or INK, zly and c(PAL.mapac) or PAP, zly and c(PAL.pgrimb) or INK
-	return obraz(2 * z, 2 * zy, function()
+	local ob = obraz(2 * z, 2 * zy, function()
 		local function w(q, r, d)
 			-- 1 = na brzegu; krzyk ma kolce, reszta to miękki prostokąt
 			local x, y = q - z + .5, r - zy + .5
@@ -150,6 +150,8 @@ local function dymek(t, rodz, tx, ty, mw)
 		ogon(0, pap)
 		for i, q in l do O.tekst(q, z, zy + floor((i - 1 - (#l - 1) / 2) * 16) - 5, lit, 1) end
 	end)
+	ob.pw, ob.ph = 2 * a * (krz and 1.1 or 1) + 4, 2 * b * (krz and 1.1 or 1) + 4 -- sam dymek, bez ogonka
+	return ob
 end
 -- ramka z opowieścią
 local function ramka(t, mw)
@@ -189,6 +191,13 @@ local function rozmiar(p)
 	for _, q in p do x0, y0, x1, y1 = min(x0, q[1]), min(y0, q[2]), max(x1, q[1]), max(y1, q[2]) end
 	return floor(x0), floor(y0), math.ceil(x1), math.ceil(y1)
 end
+-- lewy górny róg zajmują przyciski Robloxa: do x i do y (w pikselach gry); ramki, dymki i logo ich unikają
+local function rog() local T = G.gorny() return math.ceil(T.Min.X / O.sk) + 4, math.ceil(T.Max.Y / O.sk) + 3 end
+-- o ile odsunąć coś, co stoi w kadrze od (x, y): w prawo, w dół; zero, gdy nic tam nie zasłania
+local function zRogu(k, x, y)
+	if x >= k.rx or y >= k.ry then return 0, 0 end
+	return k.rx - x, k.ry - y
+end
 local function nowyKadr(d, u)
 	local mx, my = st.tel and 5 or 14, st.tel and 5 or 12
 	local W, H = O.FW - 2 * mx, O.FH - my - st.dol
@@ -199,8 +208,9 @@ local function nowyKadr(d, u)
 	local w, h = x1 - x0, y1 - y0
 	local k = { d = d, p = p, wn = wsun(p, 4), x = x0, y = y0, w = w, h = h, s = { col = buffer.create(w * h * 4), w = w, h = h } }
 	k.s.odc = przytnij(k.wn, x0, y0, w, h)
-	-- P widzą funkcje rysujące: rozmiar, czas, k = skala postaci
-	k.P = { w = w, h = h, t = 0, k = math.clamp(min(h / 330, w / 420), .7, 1.3), tel = st.tel, O = O }
+	k.rx, k.ry = rog() k.rx -= x0 k.ry -= y0
+	-- P widzą funkcje rysujące: rozmiar, czas, k = skala postaci, rog = ile wysokości zajmują w lewym rogu przyciski Robloxa
+	k.P = { w = w, h = h, t = 0, k = math.clamp(min(h / 330, w / 420), .7, 1.3), tel = st.tel, O = O, rog = k.rx > 20 and max(0, k.ry) or 0 }
 	k.dl = .3
 	for _, q in d.dym or {} do k.dl = max(k.dl, (q.od or .25) + .15) end
 	for _, q in d.zz or {} do k.dl = max(k.dl, (q.od or .1) + .15) end
@@ -211,6 +221,26 @@ local function wolne(k, y0, y1)
 	local l, r = 0, k.w
 	for y = floor(max(4, y0)), floor(min(k.h - 5, y1)), 3 do local a, b = rzad(k.wn, k.y + y) if a then l, r = max(l, a - k.x), min(r, b - k.x) end end
 	return l, r
+end
+-- najbliższe miejsce, w którym dymek w * h mieści się w kadrze i nie wchodzi na ramki, inne dymki ani na przyciski Robloxa; gdy takiego nie ma, zostaje, gdzie był
+local function luz(k, X, Y, w, h)
+	local function zle(a, b)
+		a -= w / 2 b -= h / 2
+		if a < k.rx and b < k.ry then return true end
+		for _, q in k.zaj do if min(a + w, q[1] + q[3]) - max(a, q[1]) > 4 and min(b + h, q[2] + q[4]) - max(b, q[2]) > 3 then return true end end
+		return false
+	end
+	local ile, NX, NY = 1e9, X, Y
+	for dy = -90, 150, 6 do
+		local y = Y + dy
+		if dy ~= 0 and (y - h / 2 < 4 or y + h / 2 > k.h - 4) then continue end
+		local l, r = wolne(k, y - h * .36, y + h * .36)
+		for dx = -280, 280, 7 do
+			local x, c_ = X + dx, abs(dx) + 1.6 * abs(dy)
+			if c_ < ile and x - w / 2 >= l + 2 and x + w / 2 <= r - 2 and not zle(x, y) then ile, NX, NY = c_, x, y end
+		end
+	end
+	return NX, NY
 end
 local function malujKadr(k, t)
 	local d, P = k.d, k.P
@@ -223,7 +253,7 @@ local function malujKadr(k, t)
 	O.naBuforze(k.s.col, k.w, k.h, function()
 		if d.rys then d.rys(P) end
 		-- ramki z tekstem: róg "gl", "gp", "dl", "dp"
-		k.ram = k.ram or {}
+		k.ram, k.zaj = k.ram or {}, k.zaj or {}
 		for i, q in d.pod or {} do
 			local s = k.ram[i]
 			if not s then
@@ -235,6 +265,9 @@ local function malujKadr(k, t)
 				for i = 0, 26 do local a, b = wolne(k, y + i * zn, y + s.h + i * zn) pe = max(pe, b - a) end
 				for i = 0, 26 do l, r = wolne(k, y + i * zn, y + s.h + i * zn) if r - l >= pe - 14 then y += i * zn break end end
 				s.x, s.y = q[2]:sub(2, 2) == "l" and l + 8 or r - s.w - 8, y
+				local dx, dy = zRogu(k, s.x, s.y)
+				if dx > 0 then if s.x + dx + s.w <= r - 8 then s.x += dx else s.y += dy end end
+				table.insert(k.zaj, { s.x, s.y, s.w, s.h })
 			end
 			local e = 1 - min(1, max(0, t - (q.od or .05)) / .18)
 			if t >= (q.od or .05) then O.plat(s, s.x + (q[2]:sub(2, 2) == "l" and -1 or 1) * floor(e * e * 60), s.y) end
@@ -242,11 +275,14 @@ local function malujKadr(k, t)
 		k.huk = k.huk or {}
 		for i, q in d.zz or {} do
 			local s = k.huk[i]
-			if not s then s = huk(q[1], max(2, (q[4] or 5) - (st.tel and 1 or 0)), c(q[5] or PAL.czer)) k.huk[i] = s end
+			if not s then
+				s = huk(q[1], max(2, (q[4] or 5) - (st.tel and 1 or 0)), c(q[5] or PAL.czer)) k.huk[i] = s
+				s.X, s.Y = luz(k, q[2] * k.w, q[3] * k.h, s.w, s.h) -- nie zasłania ramek z opowieścią
+			end
 			local od = q.od or .1
 			if t >= od then
 				local e = min(1, (t - od) / .13)
-				local x, y = floor(q[2] * k.w + sin(t * 31 + i) * max(0, 1 - (t - od)) * 3), floor(q[3] * k.h + cos(t * 27 + i) * max(0, 1 - (t - od)) * 3)
+				local x, y = floor(s.X + sin(t * 31 + i) * max(0, 1 - (t - od)) * 3), floor(s.Y + cos(t * 27 + i) * max(0, 1 - (t - od)) * 3)
 				if e < 1 then O.ikonaSk(s, x, y, 1.7 - .7 * e) else O.plat(s, x - s.w // 2, y - s.h // 2) end
 			end
 		end
@@ -258,9 +294,9 @@ local function malujKadr(k, t)
 				local mw = min(q.mw or 200, k.w * .56)
 				local pr = dymek(q[1], q.r, nil, nil, mw)
 				local X, Y = q[2] * k.w, math.clamp(q[3] * k.h, pr.h / 2 - 2, k.h - pr.h / 2 + 2)
-				local l, r = wolne(k, Y - pr.h * .4, Y + pr.h * .4)
-				X = r - l > pr.w * .86 and math.clamp(X, l + pr.w * .43, r - pr.w * .43) or (l + r) / 2
+				X, Y = luz(k, X, Y, pr.pw, pr.ph)
 				X, Y = floor(X), floor(Y)
+				table.insert(k.zaj, { X - pr.pw / 2, Y - pr.ph / 2, pr.pw, pr.ph })
 				s = q[4] and dymek(q[1], q.r, q[4] * k.w - X, q[5] * k.h - Y, mw) or pr
 				s.X, s.Y = X, Y
 				k.dymki[i] = s
@@ -343,7 +379,7 @@ function Kx.dalej()
 	st.kart, st.stara = 0, stara
 	G.dzwiek("ksiega", 1, 1.1)
 end
-function Kx.stan() return st and { nr = st.nr, ile = st.ile, kadr = #st.kad, stron = #st.lista } end -- do prób
+function Kx.stan() return st and { nr = st.nr, ile = st.ile, kadr = #st.kad, stron = #st.lista, kadry = st.kad } end -- do prób
 local guz = nil
 function Kx.wcisk(x, y)
 	if not st then return false end
@@ -383,9 +419,15 @@ function Kx.rysuj(czas, mx, my)
 	-- dół strony: tytuł, numer i pominięcie
 	local y = O.FH - st.dol // 2
 	O.pkt(0, O.FH - st.dol + 2, O.FW, st.dol, KART) O.pkt(0, O.FH - st.dol + 4, O.FW, 2, INK)
-	O.napisSr(`{op.tyt}  {st.nr}/{#st.lista}`, 14, y + 2, PAP, 2, true)
-	if got and st.ile >= #st.kad and not st.kart and czas % .9 < .62 then O.napisSr(st.nr >= #st.lista and (G.dotyk and "TAP TO GO" or "CLICK TO GO") or G.dotyk and "TAP TO TURN THE PAGE" or "CLICK TO TURN THE PAGE", O.FW // 2, y + 2, c(PAL.zloto), 2) end
+	local nr = `{op.tyt}  {st.nr}/{#st.lista}`
+	O.napisSr(nr, 14, y + 2, PAP, 2, true)
 	local gw = O.dlN("SKIP", 2) + 26
+	if got and st.ile >= #st.kad and not st.kart and czas % .9 < .62 then
+		local t = st.nr >= #st.lista and (G.dotyk and "TAP TO GO" or "CLICK TO GO") or G.dotyk and "TAP TO TURN THE PAGE" or "CLICK TO TURN THE PAGE"
+		-- na środku, a gdy tytuł jest długi, w połowie wolnego miejsca
+		local a, b, w = 14 + O.dlN(nr, 2) + 12, O.FW - gw - 22, O.dlN(t, 2)
+		O.napisSr(t, O.FW // 2 - w // 2 >= a and O.FW // 2 or (a + b) // 2, y + 2, c(PAL.zloto), 2)
+	end
 	guz = { O.FW - gw - 10, O.FH - st.dol + 8, gw, st.dol - 11 }
 	local nad = mx and mx >= guz[1] and mx < guz[1] + gw and my >= guz[2]
 	O.owal(guz[1], guz[2], gw, guz[4], 5, INK) O.owal(guz[1] + 2, guz[2] + 2, gw - 4, guz[4] - 4, 3, c(nad and PAL.czer or PAL.guzik)) O.napisSr("SKIP", guz[1] + gw // 2, guz[2] + guz[4] // 2 - 1, PAP, 2)

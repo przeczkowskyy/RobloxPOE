@@ -614,8 +614,8 @@ function Ra.duszki(L, ekran, dodaj, duszek, szes)
 				if s then table.insert(L, { s, X, Y, k.zz, k.bl > 0 and 1, cSIL, (k.ef or 0) > 0 and Ef.ton(k.ef) or nil }) end
 				if k.anim == "tnie" then
 					local C, x = K.CIOSY[k.nrc], k.t
-					if not C.moc and x > C.z and x < C.s + .13 and k.st.p.ostrze then local q = R.luk(k.rotp + C.a0, k.rotp + k.st.p.ostrze, .82, max(0, (x - C.s) / .13), k.dlugi and 1.28 or 1, k.wyglad.prawa and k.wyglad.prawa.zyw) if q then table.insert(L, { q, X, Y + 1, 0 }) end end
-				elseif k.anim == "skill" and k.Cz then local q = k.Cz.wstega(k.dlugi and 1.28 or 1) if q then table.insert(L, { q, X, Y + 1, 0 }) end end
+					if not C.moc and x > C.z and x < C.s + .13 and k.st.p.ostrze then local q = R.luk(k.rotp + C.a0, k.rotp + k.st.p.ostrze, .82, max(0, (x - C.s) / .13), k.dlugi and 1.28 or 1, Rz.smuga(k.wyglad.prawa)) if q then table.insert(L, { q, X, Y + 1, 0 }) end end
+				elseif k.anim == "skill" and k.Cz then local q = k.Cz.wstega(k.dlugi and 1.28 or 1, Rz.smuga(k.wyglad.prawa)) if q then table.insert(L, { q, X, Y + 1, 0 }) end end
 			end
 		end
 	end

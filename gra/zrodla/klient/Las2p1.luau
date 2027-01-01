@@ -54,7 +54,7 @@ for k, v in Bo.T do L.T[k] = v end
 L.STANY = { "l2pmie", "l2pdzio", "l2putk", "l2prtac" }
 for _, s in Bo.STANY do table.insert(L.STANY, s) end
 L.KTO = {
-	c = "l2pczapla l2kijanka l2kijanka l2kijanka", d = "l2pczapla l2pczapla", r = "l2kijanka l2kijanka l2kijanka l2kijanka", s = "l2komar l2komar l2komar", o = "l2zaba l2pczapla", p = "l2waz l2waz",
+	c = "l2pczapla l2kijanka l2kijanka l2kijanka", y = "l2pczapla l2pczapla", r = "l2kijanka l2kijanka l2kijanka l2kijanka", s = "l2komar l2komar l2komar", o = "l2zaba l2pczapla", p = "l2waz l2waz",
 	b = "l2mul l2kijanka l2kijanka", e = "l2zaba l2zaba", f = "l2waz l2pczapla", g = "l2kloda", N = "l2skrzek",
 }
 L.N = "LILYPAD MANOR"
@@ -114,7 +114,7 @@ L.podloga, L.duszki, L.czysc = Bo.podloga, Bo.duszki, Bo.czysc
 
 -- ---------- mapa ----------
 L.ODC = { PAL.fioletj, .08 }
-L.LOSUJ = { gr = { c = 5, d = 3, r = 4, s = 3, o = 3, p = 3, b = 2, e = 2, f = 3, g = 1 }, ile = 35, N = 2, staw = 4, jez = 1, bagno = 4 }
+L.LOSUJ = { gr = { c = 5, y = 3, r = 4, s = 3, o = 3, p = 3, b = 2, e = 2, f = 3, g = 1 }, ile = 35, N = 2, staw = 4, jez = 1, bagno = 4 }
 L.KRAJ = {
 	-- alejki z jasnych płyt, strzyżona trawa w kratkę; arena to staw z wielkimi liśćmi lilii
 	zie = function(x, y, q)

@@ -12,7 +12,7 @@ local PAP, CZ, CZJ, ISK, FI, FIJ, FIC, MU, MUJ, MUC, LA, LAJ, DU, DUJ, FU = PAL.
 L.N, L.MO, L.MAPA, L.WAGA = "THE LAST GATE", 9, "i5zie", { 7.6, 3.8 }
 
 -- ---------- krajobraz ----------
-L.LOSUJ = { gr = { r = 4, p = 3, b = 3, o = 3, s = 2, e = 2, f = 4, g = 2, j = 3, y = 2, c = 5, d = 3 }, ile = 36, N = 3, boss = "B", duze = "EAE", staw = 3, jez = 1 }
+L.LOSUJ = { gr = { r = 4, p = 3, b = 3, o = 3, s = 2, e = 2, f = 4, g = 2, j = 3, y = 2, c = 5, v = 3 }, ile = 36, N = 3, boss = "B", duze = "EAE", staw = 3, jez = 1 }
 L.ODC = { PAL.i5fio, .1, 1 }
 -- bruk twierdzy, a gdzie świat pękł, wyrasta trawa z tamtej strony
 function L.ziemia(q) if q.s > .8 then return q.k == 1 and "i5tra" or "i5trac", 0 elseif q.s > .46 then return q.k == 1 and "i5ziej" or "i5zie", 0 elseif q.s < -.6 then return q.k == 1 and "i5murc" or "i5ziec", 0 end return q.k == 1 and "i5zie" or "i5ziec", 0 end
@@ -73,7 +73,7 @@ L.T = {
 	i5brat = { n = "BRAT OUT OF HELL", hp = 44, exp = 15, zl = { 8, 15 }, r = .5, wys = 2, pas = 2.8, prog = 5, hoj = 0, od = 24, go = 42, re = .1, glos = { "g_piskK", .4, 1.9 }, kol = { FU, PAL.i5futj, FI } },
 }
 L.KTO = {
-	r = "i5kic i5kic i5kic", p = "i5zjawa i5kic", b = "i5straz i5kic i5kic", o = "i5garg i5kic i5kic", s = "i5garg i5zjawa", e = "i5straz i5garg", f = "i5kic i5zjawa i5garg", g = "i5straz i5zjawa", j = "i5garg i5kic", y = "i5zjawa i5zjawa", c = "i5boks i5kic", d = "i5boks i5zjawa", N = "i5klapa",
+	r = "i5kic i5kic i5kic", p = "i5zjawa i5kic", b = "i5straz i5kic i5kic", o = "i5garg i5kic i5kic", s = "i5garg i5zjawa", e = "i5straz i5garg", f = "i5kic i5zjawa i5garg", g = "i5straz i5zjawa", j = "i5garg i5kic", y = "i5zjawa i5zjawa", c = "i5boks i5kic", v = "i5boks i5zjawa", N = "i5klapa",
 }
 L.STANY = { "i5gwizd", "i5mierzy", "i5dzgie", "i5smieje", "i5zamach", "i5rab", "i5utknal", "i5wyje", "i5smark", "i5gulgo", "i5pluje", "i5wzbija", "i5sunie", "i5kamien", "i5czai", "i5pik" }
 for k, f in M.POC do L.POC[k] = f end

@@ -17,7 +17,7 @@ local SZANSA = { { .05, .012, .085 }, { .013, .0055, .028 } }
 local ZYCIE = { 1.8, 3.2 } -- ile razy więcej życia
 local SILA = { 1.1, 1.2 } -- ile razy mocniejsze ciosy
 El.EXP, El.ZLOTO = { 2, 4 }, { 2, 4.5 } -- ile razy więcej doświadczenia i złota
-local LUP = { rzecz = .4, druga = .3, wlo = .3 } -- niebieski: szansa na rzecz i na włóczkę; złoty: rzecz zawsze, druga z taką szansą, włóczka zawsze
+local LUP = { rzecz = .2, druga = .1, wlo = .15 } -- niebieski: szansa na rzecz i na włóczkę; złoty: rzecz zawsze, druga z taką szansą, włóczka w sześciu na dziesięć
 local ODPOR, OGIEN_RO, KAPITAN_RO = 45, 2.4, 7.5 -- ile procent dokłada skóra z kamienia i runy; zasięg ognistej aury poza ciałem; zasięg kapitana
 
 -- moce: id, n = napis, k = barwa. Kolejność wchodzi w skład kodu wysyłanego gościom, więc nowe dopisywać na końcu.
@@ -217,7 +217,7 @@ function El.lup(w)
 			if a.jak < 2 then b = Rz.los(6, luck) if b.jak > a.jak then a = b end end
 			table.insert(l, a)
 		end
-		table.insert(l, Rz.nowy(g:NextNumber() < .55 and "wl2" or g:NextNumber() < .8 and "wl3" or "wl4", 1))
+		if g:NextNumber() < .6 then table.insert(l, Rz.nowy(g:NextNumber() < .55 and "wl2" or g:NextNumber() < .8 and "wl3" or "wl4", 1)) end
 		for _, id in Rz.losWlo(2, luck) do table.insert(l, Rz.nowy(id, 1)) end
 		if g:NextNumber() < .12 then table.insert(l, Um.rzecz(Um.los(g, 2))) end
 	end

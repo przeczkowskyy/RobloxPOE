@@ -17,7 +17,7 @@ local SK, SKC, PA, PAC, WE, WEJ, RO = PAL.i2sko, PAL.i2skoc, PAL.i2par, PAL.i2pa
 L.N, L.MO, L.MAPA, L.WAGA = "CINDER FORGES", 8.5, "i2sad", { 9, 4.6 }
 
 -- ---------- krajobraz ----------
-L.LOSUJ = { gr = { r = 5, p = 4, b = 3, o = 3, s = 3, e = 2, f = 3, g = 3, d = 4 }, ile = 35, N = 3, boss = "M", duze = "EAE", staw = 4, jez = 1 }
+L.LOSUJ = { gr = { r = 5, p = 4, b = 3, o = 3, s = 3, e = 2, f = 3, g = 3, y = 4 }, ile = 35, N = 3, boss = "M", duze = "EAE", staw = 4, jez = 1 }
 L.ODC = { PAL.i2lawc, .08, 1.01 }
 -- żużel: rdzawe łaty, gdzieniegdzie sadza
 function L.zuzel(q) if q.s > .46 then return q.k == 1 and "i2zuzj" or "i2zuz", 0 elseif q.s < -.56 then return q.k == 1 and "i2sad" or "i2zuzc", 0 end return q.k == 1 and "i2zuz" or "i2zuzc", 0 end
@@ -220,7 +220,7 @@ L.T = {
 	i2magn = { n = "OPPOSITES ATTRACT", hp = 210, exp = 112, zl = { 48, 74 }, r = .9, wys = 3, pas = 4.3, prog = 10, hoj = 1, od = 23, go = 40, re = .35, glos = { "g_prad", .4, 1.3 }, odr = .4, kol = { FI, LA, PAL.i2wod, BLK } },
 }
 L.KTO = {
-	r = "i2iskr i2iskr i2iskr", p = "i2miech i2miech", b = "i2kow i2iskr i2iskr", o = "i2wozek i2iskr", s = "i2wozek i2miech", e = "i2kow i2miech", f = "i2iskr i2miech i2iskr", g = "i2kow i2wozek", d = "i2magn i2iskr i2iskr", N = "i2hut",
+	r = "i2iskr i2iskr i2iskr", p = "i2miech i2miech", b = "i2kow i2iskr i2iskr", o = "i2wozek i2iskr", s = "i2wozek i2miech", e = "i2kow i2miech", f = "i2iskr i2miech i2iskr", g = "i2kow i2wozek", y = "i2magn i2iskr i2iskr", N = "i2hut",
 }
 L.STANY = { "i2obieg", "i2stopy", "i2wdech", "i2dmie", "i2flak", "i2chor", "i2plecy", "i2tory", "i2pedzi", "i2hamuj", "i2oszol", "i2hop", "i2wola", "i2pcha" }
 

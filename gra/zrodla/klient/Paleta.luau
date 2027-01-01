@@ -25,6 +25,8 @@ return {
 	popiel = "918ea1", popielp = "69657f", popielb = "e6dcd6", czarny = "4f465c", czarnyp = "382f48", czarnyb = "bdb2c6", bialy = "efe6d8", bialyp = "b3987e", bialyb = "fffaf0", bury = "8c6e54", buryp = "644a3a", buryb = "dfcbab",
 	-- potężne stwory (leśne golemy): ciemna kora, oliwkowy mech (inny niż zieleń drzew, żeby było je widać), czerwone ślepia
 	wrog = "5d463b", wrogj = "7d6250", wrogc = "3d2e2b", mech = "7b7a35", mechj = "a39c49", slepia = "f0402c", pazur = "e4d8bf",
+	-- PICKLE, pies Grimalkina: futro na kolejnych stopniach (Piesek.luau); pikop = oczy, zanim się rozpalą
+	pik0 = "c9a67c", pik0c = "94704f", pik1 = "b08a66", pik1c = "5e4638", pik2 = "755440", pik2c = "45332f", pik2j = "96705a", pik5 = "3b2542", pik5c = "281b36", pik5j = "6d3350", pikop = "b3402f",
 	-- króliki: zaczepne jasnoszare, spokojne w naturalnych futerkach
 	krolik = "e6e2f2", futro2 = "b48e6c", futro3 = "d6bf98",
 	-- przedmioty

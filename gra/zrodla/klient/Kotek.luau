@@ -264,14 +264,14 @@ function K.rysuj(st, rot, wy, k, bezC)
 		-- kusza i armatka: przed kotkiem, w obu łapach, równolegle do ziemi
 		local w = b:at(0, -.9 + p.odr, .36 + .1 * p.mier + .006 * p.cela, 0, .92, 7 * (1 - p.mier) - p.poch - p.cela)
 		MO[pr.m](w, pr, p.lad)
-		if pr.zyw then MO.zywiol(w, pr, p.t) end
+		if pr.zyw then MO.zywiol(w, pr, p.t) end if pr.runy then MO.runy(w, pr, p.t) end
 		pr = nil
 	elseif pr and pr.typ == "luk" then
 		-- łuk siedzi w lewej łapie na ukos; przy strzale wychodzi przed kotka, lekko położony, żeby głowa nie zasłaniała ramion i cięciwy
 		local w = l:at(0, -.06, -.5, 0, 1, p.lpit + 52)
 		w.cf = w.cf:Lerp(b:at(0, 0, .3, -p.skr, 1, -p.poch - p.cela):at(-.1, -1.08, .1, 0, 1, 0, -38).cf, clamp(p.mier, 0, 1))
 		MO[pr.m](w, pr, p.nac)
-		if pr.zyw then MO.zywiol(w, pr, p.t) end
+		if pr.zyw then MO.zywiol(w, pr, p.t) end if pr.runy then MO.runy(w, pr, p.t) end
 		pr = nil
 	end
 	if lw and lw.tarcza then
@@ -287,7 +287,7 @@ function K.rysuj(st, rot, wy, k, bezC)
 	elseif lw then
 		local w = l:at(0, 0, -.5, 0, 1, 84 + p.lpit * .8)
 		MO[lw.m](w, lw)
-		if lw.zyw then MO.zywiol(w, lw, p.t + .4) end
+		if lw.zyw then MO.zywiol(w, lw, p.t + .4) end if lw.runy then MO.runy(w, lw, p.t + .4) end
 	end
 	-- prawa łapa z mieczem
 	local r = b:at(.5, -.04, .62, p.yaw, 1, -p.pit)
@@ -297,7 +297,7 @@ function K.rysuj(st, rot, wy, k, bezC)
 		local w = r:at(0, 0, -.5, 0, 1, p.wri)
 		if abs(p.pch) > .02 then w = w:at(0, 0, p.pch) end
 		MO[pr.m](w, pr)
-		if pr.zyw then MO.zywiol(w, pr, p.t) end
+		if pr.zyw then MO.zywiol(w, pr, p.t) end if pr.runy then MO.runy(w, pr, p.t) end
 	end
 	-- głowa
 	local h = b:at(0, 0, .74, p.gl - p.skr * .8, 1, p.glp + 62 * p.kul, p.glb)

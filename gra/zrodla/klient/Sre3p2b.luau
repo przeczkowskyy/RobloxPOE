@@ -192,6 +192,7 @@ function B.podloga(ekran, O)
 	end
 end
 function B.duszki(dodaj, duszek, czas)
+	if B.pad and not (B.padW and B.padW.kona) then B.pad = nil end -- po scenie śmierci ucieka z areny, więc nie może na niej zostać
 	if B.pad then local p = B.pad dodaj(duszek(`s3goly{p[4]}/{p[3]}`, M.goly, p[4], p[3]), { x = p[1], y = p[2] }, 0) end
 	if B.lot then local l = B.lot for i = 0, 8 do local a = i * .7 + l[3] * 3.4 local r = max(0, 13 - l[3] * 7.4 + i * .5) local x, y = l[1] + cos(a) * r, l[2] + sin(a) * r local k = floor((math.deg(a) + 90) / 45 + .5) % 8 dodaj(duszek("s3kl" .. k .. "/" .. floor(czas * 11 + i) % 4, M.POC["s3kr" .. (6 - k) % 8], floor(czas * 11 + i) % 4), { x = x, y = y }, 1 + r * .25) end end
 	if not G then return end local w = kwar() if not w then return end
@@ -209,7 +210,7 @@ B.SCENKI.s3dok = { dl = 5, im = 3.5, f = function(w, t, N)
 end }
 -- Bada sobie puls, kręci go w dziobie i kicha: pióra i płaszcz lecą we wszystkie strony. Zostaje różowy ptak w bokserkach w kropki.
 B.SMIERC = { s3dok = { dl = 5, tempo = .35, cicho = true, f = function(w, t, N)
-	local G_ = N.G w.x, w.y, w.z, w.pod, w.stan, w.rot = w.sx, w.sy, 0, nil, "scena", 45 B.pad = nil
+	local G_ = N.G w.x, w.y, w.z, w.pod, w.stan, w.rot = w.sx, w.sy, 0, nil, "scena", 45 B.pad, B.padW = nil, w if t > 4.8 and N.raz("znik") then N.pyl(w.x - 7, w.y + 1.4, 1, 20, PIO, 5, 1) end
 	if t < .7 then w.an, w.fr = "oglusz", floor(t * 7) % 4
 	elseif t < 1.7 then w.an, w.fr = "klania", 1 if N.raz("p") then G_.dzwiek("g_wdech", .8, 1.4) H.napis("ah...", PAP) end
 	elseif t < 2.2 then w.an, w.fr = "klania", t < 1.95 and 2 or 1 if N.raz("a") then G_.dzwiek("g_wdech", 1, 1.2) H.napis("AAH...", PAP) end

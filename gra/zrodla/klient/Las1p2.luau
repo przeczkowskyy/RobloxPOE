@@ -9,7 +9,7 @@ local L = { POC = Bo.POC, T = Bo.T, RU = Bo.RU, STANY = Bo.STANY, rysuj = Bo.rys
 local sin, cos, abs, floor = math.sin, math.cos, math.abs, math.floor
 
 L.KTO = {
-	t = "l1ptruten l1ptruten l1ptruten", d = "l1ptruten l1ptruten l1pszczola l1pszczola", r = "l1pszczola l1pszczola l1pszczola l1pszczola", p = "l1zajac l1zajac",
+	t = "l1ptruten l1ptruten l1ptruten", y = "l1ptruten l1ptruten l1pszczola l1pszczola", r = "l1pszczola l1pszczola l1pszczola l1pszczola", p = "l1zajac l1zajac",
 	b = "l1baran l1ptruten l1ptruten", o = "l1suslik l1suslik", s = "l1swierszcz l1pszczola l1pszczola", e = "l1skunks l1ptruten", f = "l1swierszcz l1ptruten l1zajac", g = "l1baran l1skunks", N = "l1ul",
 }
 L.N = "HONEY GARDENS"
@@ -32,7 +32,7 @@ end
 
 -- ---------- mapa ----------
 L.ODC = { PAL.roz, .07 }
-L.LOSUJ = { gr = { t = 5, d = 4, r = 4, p = 2, b = 3, s = 3, f = 3, o = 2, e = 2, g = 1 }, ile = 35, N = 3, staw = 1 }
+L.LOSUJ = { gr = { t = 5, y = 4, r = 4, p = 2, b = 3, s = 3, f = 3, o = 2, e = 2, g = 1 }, ile = 35, N = 3, staw = 1 }
 L.KRAJ = {
 	areny = "kuku",
 	-- arena i ścieżki z plastrów miodu; dalej strzyżony trawnik w pasy i rabaty lawendy

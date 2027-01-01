@@ -195,7 +195,7 @@ local function probuj(n, g)
 		return d_
 	end
 	local function sciezkaObok(q, r) for _, l in szlak do for i = 1, #l - 1 do if odc(q % 100, q // 100, l[i], l[i + 1]) < r then return true end end end return false end
-	-- woda: stawy przy brzegach polan, jezioro na środku jednej z nich, a na bagnie także rozlewiska między drzewami
+	-- woda: stawy przy brzegach polan, jezioro na jednej z nich (ścieżka zawsze przechodzi przez nie suchą groblą), a na bagnie także rozlewiska między drzewami
 	local male = {}
 	for _, s in sale do if s.rodz == "mala" and not s.nie and s ~= przed then male[#male + 1] = s end end
 	for i = #male, 2, -1 do local j = g:NextInteger(1, i) male[i], male[j] = male[j], male[i] end
@@ -210,7 +210,7 @@ local function probuj(n, g)
 	local jez, stawy = kr.jez or 0, kr.staw
 	for _, s in male do
 		if jez > 0 and s.r > 2.75 and #s.st < 3 then
-			if nalej(function(x, y) local a, b = x - s[1], y - s[2] return a * a + b * b < (s.r - 1.35) ^ 2 end) > 3 then jez -= 1 s.jez = true end
+			if nalej(function(x, y, q) local a, b = x - s[1], y - s[2] return p[q] == s.l and a * a + b * b < (s.r - .9) ^ 2 and not sciezkaObok(q, 1.25) end) > 3 then jez -= 1 s.jez = true end
 		elseif stawy > 0 and s.r > 2.4 then
 			local k = KIER[g:NextInteger(1, 4)][1]
 			local kx, ky = abs(k) == 1 and k or 0, abs(k) == 100 and k // 100 or 0
@@ -256,7 +256,9 @@ local function probuj(n, g)
 		if c then daj("C", c) ileC += 1 end
 	end
 	for _ = ileC + 1, 3 do local c = znajdz(function(q) return sciana(q) and not duza[p[q]] and daleko(q, 5) and not sciezkaObok(q, 1.1) end) if c then daj("C", c) end end
-	local mQ = znajdz(function(q) return sciana(q) and not duza[p[q]] and d1[q] > 5 and daleko(q, 3) and not sciezkaObok(q, 1) end, function(q) return -d1[q] end)
+	-- kot rozbija postój przy samej ścieżce, ale poza nią: kto idzie drogą, na pewno go minie
+	local mQ = znajdz(function(q) return sciana(q) and not duza[p[q]] and d1[q] > 5 and daleko(q, 3) and not sciezkaObok(q, 1) and sciezkaObok(q, 2.7) end, function(q) return -d1[q] end)
+		or znajdz(function(q) return sciana(q) and not duza[p[q]] and d1[q] > 5 and daleko(q, 3) and not sciezkaObok(q, 1) end, function(q) return -d1[q] end)
 	if not mQ then return nil end
 	daj("Q", mQ)
 	local mk = znajdz(function(q) return not duza[p[q]] and daleko(q, 3) and d1[q] > 12 end, function(q) return max(abs(q % 100 - mQ % 100), abs(q // 100 - mQ // 100)) end)
@@ -302,5 +304,12 @@ function Lo.uklad(n, ziarno)
 	for i = 1, 400 do local u = probuj(n, g) if u then u.proby, u.ziarno = i, ziarno return u end end
 	return nil
 end
+-- czy kratka układu u leży bliżej niż r kratek od ścieżki: tam nie stawia się niczego, co zagradza drogę
+function Lo.naSzlaku(u, i, j, r)
+	for _, l in u.szlak or {} do for k = 1, #l - 1 do if odc(i, j, l[k], l[k + 1]) < r then return true end end end
+	return false
+end
+-- litery, które na mapie już coś znaczą (Losuj, Kampania, Skarby, Zejscia): grupa potworów nie może się tak nazywać
+Lo.ZAJETE = "SXCHQkPLEAhMBDUduZGN"
 function Lo.jest(n) return Lo.KR[n] ~= nil end
 return Lo

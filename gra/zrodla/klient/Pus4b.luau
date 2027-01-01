@@ -40,7 +40,7 @@ function B.start(N, RU)
 	-- iskry wzdłuż godziny, na którą spadł cień
 	local function smuga(w, rot, kol, n) local x, y = G.kier(rot) for i = 1, n or 5 do sypnij(w.x + x * (2 + i * 2.8), w.y + y * (2 + i * 2.8), .8 + i * .2, 3, kol, 6) end end
 	-- cień wskazówki pada pasem, nie wycinkiem: O.luk przy każdym wąskim wycinku przegląda cały ekran, a tu bywa ich naraz dziewięć
-	local function klin(w, rot, dl, a, b, f, k, sz) return Be.pas(w.x, w.y, rot, 19, sz or 2.3, dl, sila(w, a, b), w, f, { od = 1.5, kolor = k }) end
+	local function klin(w, rot, dl, a, b, f, k, sz) return Be.pas(w.x, w.y, rot, 26, sz or 2.3, dl, sila(w, a, b), w, f, { od = 1.5, kolor = k }) end
 	-- pas równoległy do kierunku rot, odsunięty o bok w prawo od środka tarczy
 	local function plat(w, rot, bok, od, za, sz, dl, dmg, f, op) local x, y = G.kier(rot + 90) op.od = od return Be.pas(w.x + x * bok, w.y + y * bok, rot, za, sz, dl, dmg, w, f, op) end
 	-- zatrzymane tryby: linie pokazują, dokąd polecą; po chwili ruszają wszystkie naraz
@@ -91,7 +91,7 @@ function B.start(N, RU)
 			local dl = q.ile == 0 and 1.75 or fa == 3 and .9 or 1.05
 			q.ile += 1 q.nas = w.t + dl + .12 local o = q.kat q.cienie = o q.kat += q.str * (26 / (n - 1))
 			-- cztery kwadratowe płaty słońca, między nimi pasy cienia od kolumn; środek tarczy pali się krzyżem
-			local dmg, h, l = sila(w, 27, 33), 2.4, 8.2
+			local dmg, h, l = sila(w, 27, 33), 2.4, 10
 			for k = 0, 3 do plat(w, k * 90 + o, h + l, h, h + l * 2, l, dl, dmg, k == 0 and function()
 				G.wstrzas(5) G.dzwiek("wybuch", .8, 1.3) G.krag(w.x, w.y, 18, .4, cZLO) for _ = 1, 22 do local a, r = los(0, 2 * pi), los(4, 18) sypnij(w.x + cos(a) * r, w.y + sin(a) * r, .8, 2, { PAL.p4zlb, PAP, ZLO }, 7) end
 			end or nil, { kolor = cZLO, ef = "ogien" }) end
@@ -113,9 +113,9 @@ function B.start(N, RU)
 		local n = fa == 1 and 1 or 2
 		if q.ile < n and w.t > .3 + q.ile * (ile + 1.1) then
 			q.ile += 1 local s, up = q.ile == 1 and q.str or -q.str, q.ile == 1 and 1.05 or .8
-			q.pm = Be.promien({ x = w.x, y = w.y, a = q.m, da = s * (fa == 3 and 1.25 or 1.05), od = 2.6, za = 19, uprz = up, dl = ile, sz = .55, dmg = sila(w, 20, 25), kto = w, dluga = true })
+			q.pm = Be.promien({ x = w.x, y = w.y, a = q.m, da = s * (fa == 3 and 1.25 or 1.05), od = 2.6, za = 30, uprz = up, dl = ile, sz = .55, dmg = sila(w, 20, 25), kto = w, dluga = true })
 			q.pg = Be.promien({ x = w.x, y = w.y, a = q.g, da = s * .34, od = 2.6, za = 13, uprz = up, dl = ile, sz = 1, dmg = sila(w, 25, 30), kto = w }) if q.ile == 2 then G.dzwiek("g_p4tryby", 1, 1.4) end
-			if q.ile == 1 then local a, da = q.m, s pamietaj(q, function() Be.promien({ x = w.x, y = w.y, a = a, da = da * 1.1, od = 2.6, za = 19, uprz = 1.1, dl = 1.5, sz = .6, dmg = sila(w, 18, 23), kto = w }) end) end
+			if q.ile == 1 then local a, da = q.m, s pamietaj(q, function() Be.promien({ x = w.x, y = w.y, a = a, da = da * 1.1, od = 2.6, za = 30, uprz = 1.1, dl = 1.5, sz = .6, dmg = sila(w, 18, 23), kto = w }) end) end
 		end
 		if q.pm then q.m = q.pm.a q.g = q.pg.a obrot(w, math.deg(q.m) + 90, 400 * dt) if floor(w.t / .3) ~= floor((w.t - dt) / .3) then G.dzwiek("g_p4tik", .6, 1.2) end end
 		if w.t > .3 + n * (ile + 1.1) + .1 then q.pm = nil okno(w, 1.8) end
@@ -158,8 +158,8 @@ function B.start(N, RU)
 		while q.ile >= 3 and q.ile < 6 and w.t > od + (q.ile - 3) * co do
 			q.ile += 1 local r = rotG(q.lg[q.ile - 3]) q.rz = r
 			local dmg, dl, h = sila(w, 27, 33), co * .84, 2.9
-			for k = -1, 1, 2 do plat(w, r, k * (h + 8.2), -18, 19, 8.2, dl, dmg, nil, {}) end
-			plat(w, r + 180, 0, -2.4, 19, h, dl, dmg, function() q.bam = w.t G.dzwiek("g_p4gong", 1.2, .7) G.wstrzas(6) G.krag(w.x, w.y, 17, .35) for i = 1, 11 do if i % 2 == 1 then smuga(w, r + i * 30, TRYBY, 4) end end end, {})
+			for k = -1, 1, 2 do plat(w, r, k * (h + 8.2), -30, 30, 8.2, dl, dmg, nil, {}) end
+			plat(w, r + 180, 0, -2.4, 30, h, dl, dmg, function() q.bam = w.t G.dzwiek("g_p4gong", 1.2, .7) G.wstrzas(6) G.krag(w.x, w.y, 17, .35) for i = 1, 11 do if i % 2 == 1 then smuga(w, r + i * 30, TRYBY, 4) end end end, {})
 		end
 		if q.ile > 3 then obrot(w, q.rz, 700 * dt) end
 		if w.t > od + 3 * co + .2 then local l = q.lg pamietaj(q, function(k) for _, h in l do klin(w, rotG(h), 1.1, 18, 23, function() smuga(w, rotG(h), SZKLO) end, k) end end) okno(w, 1.9) end
@@ -176,15 +176,15 @@ function B.start(N, RU)
 		local v = q.szk
 		if v and (v.hp <= 0 or v.umar) then
 			q.szk = nil G.dzwiek("g_p4szklo", 1.2, .8) G.wstrzas(7) sypnij(q.sx, q.sy, 2, 30, SZKLO, 9) for i = #Be.strefy, 1, -1 do if Be.strefy[i].piach == w then table.remove(Be.strefy, i) end end
-			pamietaj(q, function(k) Be.stozek(w.x, w.y, 0, 180, 21, 1.1, sila(w, 18, 23), w, nil, { od = 10, kolor = k, ef = "lep" }) end) okno(w, 3.6) return
+			pamietaj(q, function(k) Be.stozek(w.x, w.y, 0, 180, 32, 1.1, sila(w, 18, 23), w, nil, { od = 10, kolor = k, ef = "lep" }) end) okno(w, 3.6) return
 		end
 		if w.t > q.nas and q.ile < 8 then
 			q.ile += 1 q.nas += 1.15 local ro = q.R q.R = max(10.6, q.R - 1.4)
-			local s = Be.stozek(w.x, w.y, 0, 180, 21, .95, sila(w, 14, 18), w, function() for _ = 1, 16 do local a, r = los(0, 2 * pi), los(ro, 20) sypnij(w.x + cos(a) * r, w.y + sin(a) * r, .8, 2, PIA, 5) end G.dzwiek("g_p4piasek", .7, 1.2) end, { od = ro, kolor = cPIA, ef = "lep" }) s.piach = w
+			local s = Be.stozek(w.x, w.y, 0, 180, 32, .95, sila(w, 14, 18), w, function() for _ = 1, 16 do local a, r = los(0, 2 * pi), los(ro, 20) sypnij(w.x + cos(a) * r, w.y + sin(a) * r, .8, 2, PIA, 5) end G.dzwiek("g_p4piasek", .7, 1.2) end, { od = ro, kolor = cPIA, ef = "lep" }) s.piach = w
 			-- pilnuje klepsydry: co drugi raz wskazuje kotka cieniem
 			if q.ile % 2 == 0 then q.h = godz(G.cel(w, dx, dy)) local r = rotG(q.h) klin(w, r, .75, 18, 23, function() smuga(w, r, TRYBY) G.dzwiek("uderzenie", .7, .9) end) end
 		end
-		if q.ile == 8 and w.t > q.nas then q.ile = 9 Be.stozek(w.x, w.y, 0, 180, 21, 1.2, sila(w, 38, 44), w, function() G.wstrzas(9) G.dzwiek("wielkie", 1, .7) G.dzwiek("g_p4gong", 1.2, .5) kasuj(w) q.szk = nil end) end
+		if q.ile == 8 and w.t > q.nas then q.ile = 9 Be.stozek(w.x, w.y, 0, 180, 32, 1.2, sila(w, 38, 44), w, function() G.wstrzas(9) G.dzwiek("wielkie", 1, .7) G.dzwiek("g_p4gong", 1.2, .5) kasuj(w) q.szk = nil end) end
 		if q.ile == 9 and w.t > q.nas + 1.5 then wolny(w, .8) end
 	end
 	-- REWIND: cofa czas. Duchy trzech ostatnich ataków wracają naraz w te same miejsca

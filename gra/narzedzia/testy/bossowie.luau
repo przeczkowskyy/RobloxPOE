@@ -1,6 +1,6 @@
 -- walka z bossem krainy: gra bot. Wypełnia sucho/bossowie.py: KRAJ_ kraina, LV_ poziom kotka, BLAD_ jaką część zagrożeń przegapia, REAK_ po ilu sekundach reaguje, UM_ czy używa umiejętności
 local KRAJ_, LV_, BLAD, REAK, UM_ = "@KRAJ", @LV, @BLAD, @REAK, @UM
-przenies(KRAJ_) Mi.wszedl() trybProbny()
+przenies(KRAJ_) Mi.wszedl() trybProbny() kot.lvl, kot.exp, Po.lvl = 1, 0, 1
 while kot.lvl < LV_ do kot.exp = math.max(kot.exp, potrzeba()) awans() end
 -- drzewko: klasa miecza i wszystkie punkty po kolei tam, gdzie doradza gra
 Po.punkty = @DRZ and LV_ or 0

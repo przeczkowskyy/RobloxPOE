@@ -29,7 +29,7 @@ function Te.rozloz(p)
 	p.u = Mm.uklad(n, p.w - 2 * MX, p.h - MY - 8 - (tel and 18 or 24), tel)
 	local st = Mi.START[n]
 	local l = { { x = st[1], y = st[2], akt = true, start = true } }
-	for _, o in Dr.lista(n) do if o.akt or O.mgla[n].odk[o.q] then table.insert(l, { x = o.st[1], y = o.st[2], ox = o.x, oy = o.y, akt = o.akt == true, nr = o.nr }) end end
+	for _, o in Dr.lista(n) do if o.akt or O.mgla[n].odk[o.q] then table.insert(l, { x = o.st[1], y = o.st[2], ox = o.x, oy = o.y, akt = o.akt == true, nr = not o.przyB and o.nr or nil, przyB = o.przyB }) end end
 	p.cele = l
 	for i, e in l do
 		local sx, sy = Mm.rzut(p.u, n, e.ox or e.x, e.oy or e.y)
@@ -60,10 +60,10 @@ function Te.wcisk(s, prawy)
 	if e.akt then Dr.jedz(e.x, e.y) else H.nie("WALK UP TO IT FIRST", PAN.teren) end
 	return true
 end
-local function znaczek(x, y, akt, start, nr, tel)
+local function znaczek(x, y, akt, start, nr, tel, przyB)
 	local r = tel and 13 or 16
-	O.owal(x - r, y - r - 3, 2 * r + 1, 2 * r + 1, 7, akt and PAP or cSZ) O.owal(x - r + 1, y - r - 2, 2 * r - 1, 2 * r - 1, 7, INK) O.owal(x - r + 3, y - r, 2 * r - 5, 2 * r - 5, 5, akt and (start and c(PAL.niebc) or cZIE) or cMAPC)
-	O.ikonaSk(O.znakS(start and "mp_dom" or akt and "mp_drap" or "mp_drap0"), x, y - 3, tel and 1.5 or 2)
+	O.owal(x - r, y - r - 3, 2 * r + 1, 2 * r + 1, 7, akt and PAP or cSZ) O.owal(x - r + 1, y - r - 2, 2 * r - 1, 2 * r - 1, 7, INK) O.owal(x - r + 3, y - r, 2 * r - 5, 2 * r - 5, 5, akt and (start and c(PAL.niebc) or przyB and c(PAL.czerc) or cZIE) or cMAPC)
+	O.ikonaSk(O.znakS(start and "mp_dom" or akt and (przyB and "mp_drapb" or "mp_drap") or "mp_drap0"), x, y - 3, tel and 1.5 or 2)
 	if nr and akt then O.napisSr(tostring(nr), x + r - 1, y + r - 7, cZOL, 2) end
 end
 function Te.rys(p)
@@ -75,12 +75,12 @@ function Te.rys(p)
 	O.wz(MX, MY, w, h, function(q, r) return (q % 16 == 0 and r % 16 == 0 or (q + 8) % 16 == 0 and (r + 8) % 16 == 0) and cMAPJ or cMAPC end)
 	if ob and klU == p.u.kl then O.plat(ob, MX, MY) end
 	for _, e in Mm.znaczki() do
-		if e[1] ~= "mp_drap" and e[1] ~= "mp_drap0" and e[1] ~= "mp_dom" then
+		if e[1] ~= "mp_drap" and e[1] ~= "mp_drapb" and e[1] ~= "mp_drap0" and e[1] ~= "mp_dom" then
 			local x, y = Mm.rzut(p.u, n, e[2], e[3])
 			O.ikonaSk(O.znakS(e[1]), x + MX, y + MY - 2, p.tel and 1 or e[1] == "mp_sch" and 1.5 or 2)
 		end
 	end
-	for _, e in p.cele do znaczek(e.sx, e.sy, e.akt, e.start, e.nr, p.tel) end
+	for _, e in p.cele do znaczek(e.sx, e.sy, e.akt, e.start, e.nr, p.tel, e.przyB) end
 	-- pasek na dole: co tu można zrobić
 	local y, ile, z = p.h - (p.tel and 17 or 21), 0, Dr.lista(n)
 	for _, o in z do if o.akt then ile += 1 end end
@@ -111,7 +111,7 @@ function Te.karta(s, p)
 	local e = p.cele[s.id]
 	if not e then return end
 	O.obrys(p.x + s.x, p.y + s.y, s.w, s.h, 2, e.akt and cZOL or cSZ)
-	local t = not e.akt and "NOT LIT YET" or e.start and "GO TO THE START" or `GO TO CHECKPOINT {e.nr}`
+	local t = not e.akt and "NOT LIT YET" or e.start and "GO TO THE START" or e.przyB and "GO TO THE BOSS CHECKPOINT" or `GO TO CHECKPOINT {e.nr}`
 	local w = O.dlN(t, 2) + 14
 	local x, y = math.clamp(p.x + e.sx - w // 2, p.x + 6, p.x + p.w - w - 6), p.y + e.sy + 20
 	if y + 22 > p.y + p.h - 28 then y = p.y + e.sy - 60 end

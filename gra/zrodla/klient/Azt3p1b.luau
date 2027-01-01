@@ -106,7 +106,7 @@ function B.start(N, RU)
 	-- fala gorąca: idzie powoli od niego; pierwsze ziarno, do którego dojdzie, zapala się, a reszta od niego
 	function A.a3zar(w, dt, dx, dy, d, fa, m)
 		if w.kro == 0 then w.kro = 1 G.dzwiek("g_p4para", .9, .8) local l = ziarna(w) if #l < 3 then stan(w, "a3salwa") return end if not m.info then m.info = true napis(G, "HIT A KERNEL! SEND IT TO HIM!", ZL, 2.8) end end
-		if w.kro == 1 and w.t > .75 then w.kro = 2 G.wstrzas(5) G.dzwiek("ogien", 1, .8) sypnij(w.x, w.y, 1.6, 18, { PA, ZL, PAP }, 8) Be.fala(w.x, w.y, 1.6, 17, 7.5, sila(w, 18, 23), w, { ef = "ogien", kolor = cPA }) m.zar = { x = w.x, y = w.y, r = 1.6, n = fa > 2 and 2 or 1 } end
+		if w.kro == 1 and w.t > .75 then w.kro = 2 G.wstrzas(5) G.dzwiek("ogien", 1, .8) sypnij(w.x, w.y, 1.6, 18, { PA, ZL, PAP }, 8) local f = Be.fala(w.x, w.y, 1.6, 17, 7.5, sila(w, 18, 23), w, { ef = "ogien", kolor = cPA }) m.zar = { f = f, x = w.x, y = w.y, r = 1.6, n = fa > 2 and 2 or 1 } end
 		if w.t > 1.5 then stan(w, "stoi") w.odp = .5 end
 	end
 	-- wybuch: sam pęcznieje i strzela prażoną na całe pole; kopy leżą kilka sekund i zasłaniają ziarna
@@ -165,7 +165,7 @@ function B.start(N, RU)
 	RU.a3pulk = Na.boss({ N = N, A = A, TALIA = TALIA, rykT = 1.3, ogl = 2,
 		zawsze = function(w, dt, dx, dy, d, fa, m)
 			slizg() if gosc() then return end
-			local q = m.zar if q then q.r += 7.5 * dt if q.n > 0 then local b, br = nil, 1e9 for _, v in ziarna(w) do local r = sqrt((v.x - q.x) ^ 2 + (v.y - q.y) ^ 2) if r < q.r and r < br and v.stan ~= "a3plonie" then b, br = v, r end end if b then q.n -= 1 zapal(b) end end if q.r > 19 then m.zar = nil end end
+			local q = m.zar if q then q.r = q.f.r if q.n > 0 then local b, br = nil, 1e9 for _, v in ziarna(w) do local r = sqrt((v.x - q.x) ^ 2 + (v.y - q.y) ^ 2) if r < q.r and r < br and v.stan ~= "a3plonie" then b, br = v, r end end if b then q.n -= 1 zapal(b) end end if q.r > 19 or q.r >= q.f.ro then m.zar = nil end end
 		end,
 		czysc = function(w, fa, m) Na.posprzataj(Be, w) m.zar = nil w.z = 0 end,
 		wstal = function(w, fa, m) G.dzwiek("g_pop", .8, .7) sypnij(w.x, w.y, 1, 10, { NI, ZL }, 6) end,

@@ -125,7 +125,7 @@ local function komplet()
 	for _, q in { { "wl2", 2 }, { "wl3", 2 }, { "wl4", 2 }, { "wlt", 2 }, { "wlc", 4 }, { "igla", 3 }, { "kosc", 3 } } do Po.dodaj(Rz.nowy(q[1], q[2])) end
 	for _, lv in { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10 } do Um.znajdz(lv) end
 	kot.lvl = max(kot.lvl, 12) Po.lvl = kot.lvl -- żeby dało się przeczytać każdy tom i założyć prawie każdą rzecz
-	Po.punkty, kot.zl, Ka.st.sam, Ka.st.lek, Ka.st.wszedl = max(Po.punkty, 60), max(kot.zl, 20000), true, 2, true
+	Po.punkty, kot.zl, Ka.st.sam, Ka.st.lek, Ka.st.wszedl = max(Po.punkty, kot.lvl - 1), max(kot.zl, 20000), true, 2, true
 end
 if Run:IsStudio() and workspace:GetAttribute("Pelno") then komplet() end
 local S
@@ -147,7 +147,7 @@ local function bestia(typ, x, y, mo)
 	local T = Be.T[typ]
 	x, y = wolne(x, y) mo = mo or 1
 	local po = Ka.POZ[O.gdzie]
-	local h = floor(T.hp * (not T.boss and po and po.zy or 1))
+	local h = max(1, floor(T.hp * (po and (T.boss and po.bz or not T.boss and po.zy) or 1)))
 	local w = { bt = T, mo = mo, typ = typ, k = T.boss and 1.3 or 1, x = x, y = y, dx = x, dy = y, hp = h, mhp = h, r = T.r, rot = T.stoi and 45 or g:NextInteger(0, 15) * 22.5, stan = "stoi", t = g:NextNumber(0, 1), bl = 0, kx = 0, ky = 0, z = 0, pasek = 0, faza = g:NextNumber(0, 8) }
 	table.insert(wrogowie, w)
 	return w
@@ -160,7 +160,7 @@ local function zmienTyp(w, typ)
 	w.mhp = floor(w.mhp * k + .5) if w.mhp0 then w.mhp0 = floor(w.mhp0 * k + .5) end
 end
 local function trwaPrzemiana(w) return w.przem ~= nil and czas < w.przem end
-local function ozyw(w) if w.bt and w.bt.pierw then zmienTyp(w, w.bt.pierw) end w.przem = nil w.hp, w.x, w.y, w.stan, w.t, w.zly, w.kx, w.ky, w.z, w.umar, w.bum, w.pod, w.sto, w.gl, w.fazaB, w.lic = w.mhp, w.dx, w.dy, "stoi", 0, false, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil w.worek, w.ucieka, w.susy, w.hau, w.ileS, w.wol, w.cel = nil, nil, nil, nil, nil, nil, nil Ra.ozyl(w) end
+local function ozyw(w) Ka.swiezy(w) if w.bt and w.bt.pierw then zmienTyp(w, w.bt.pierw) end w.przem = nil w.hp, w.x, w.y, w.stan, w.t, w.zly, w.kx, w.ky, w.z, w.umar, w.bum, w.pod, w.sto, w.gl, w.fazaB, w.lic = w.mhp, w.dx, w.dy, "stoi", 0, false, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil w.worek, w.ucieka, w.susy, w.hau, w.ileS, w.wol, w.cel = nil, nil, nil, nil, nil, nil, nil Ra.ozyl(w) end
 -- potwór przejęty po graczu, który wyszedł: stoi spokojnie, ale zostaje tam, gdzie był, z tym samym życiem
 local function uspokoj(w) w.stan, w.t, w.kx, w.ky, w.z, w.bum, w.pod, w.sto, w.gl, w.fazaB, w.wol, w.cel, w.bez, w.tar, w.kt, w.odp = "stoi", 0, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, .5 end
 local function wrog(typ, s, t, k)
@@ -189,7 +189,7 @@ local function zaludnij()
 end
 
 local function kostka(x, y, z, c, sila, k)
-	if #kostki > 160 then table.remove(kostki, 1) end
+	if #kostki > (O.ileK or 160) then table.remove(kostki, 1) end
 	local a = g:NextNumber(0, 2 * pi)
 	local v = g:NextNumber(.4, 1) * sila
 	table.insert(kostki, { x = x, y = y, z = z, vx = cos(a) * v, vy = sin(a) * v, vz = g:NextNumber(3, 9), c = c, k = k or ({ .28, .36, .46 })[g:NextInteger(1, 3)], r = g:NextInteger(0, 5), t = g:NextNumber(.7, 1.3) })
@@ -381,7 +381,7 @@ function smierc(w)
 		if czas - (kot.ostn or -9) < .8 then kot.pietro = ((kot.pietro or 0) + 1) % 4 else kot.pietro = 0 end
 		kot.ostn = czas
 		local wn = wys + kot.pietro * 2.1 -- kilka nagród naraz układa się piętrami
-		local xp, zl = floor(RE[w.typ].exp * duzy * (w.bt and Ka.POZ[O.gdzie] and Ka.POZ[O.gdzie].xp or w.mo and 1 + (w.mo - 1) * 2 or 1) * (w.el and El.EXP[w.el.rz] or 1)), floor(g:NextInteger(RE[w.typ].zl[1], RE[w.typ].zl[2]) * duzy * (1 + S.zl / 100) * (w.el and El.ZLOTO[w.el.rz] or 1) + .5)
+		local xp, zl = max(RE[w.typ].exp > 0 and 1 or 0, floor((Ka.exp(w, kot.lvl) or RE[w.typ].exp * duzy) * (w.el and El.EXP[w.el.rz] or 1) + .5)), floor(g:NextInteger(RE[w.typ].zl[1], RE[w.typ].zl[2]) * duzy * (1 + S.zl / 100) * (w.el and El.ZLOTO[w.el.rz] or 1) + .5)
 		nagroda("+" .. xp .. " EXP", w.x, w.y, wn + .9, cEXP, w.k > 1 and 3 or 2, 0)
 		nagroda("+" .. zl .. " GOLD", w.x, w.y, wn - .1, cGOLD, w.k > 1 and 3 or 2, .14)
 		local function sypnij(typ, suma, n)
@@ -394,15 +394,15 @@ function smierc(w)
 		sypnij("hp", w.k > 1 and 20 or 5, w.k > 1 and 4 or 1) if hoj > 1 then sypnij("mp", w.k > 1 and 32 or 8, w.k > 1 and 4 or 1) end
 		wstrzas = max(wstrzas, w.k > 1 and 7 or 2.5)
 		if not lod then dzwiek((w.typ == "golem" or w.typ == "gniazdo") and "rozpad" or "pyk", 1, w.k > 1 and .8 or 1) end
-		-- łup: słabe stwory rzadko, silne co trzeci raz, wielkie dwie rzeczy; ma cieszyć, a nie zasypywać
+		-- łup: słabe stwory rzadko, silne trochę częściej, boss zawsze jedną, a główny dwie rzeczy; ma cieszyć, a nie zasypywać
 		if hoj < 1 or w.pan and w.pan.bt and w.pan.bt.stoi and g:NextNumber() < .7 then return end -- małe szlamy nic nie dają, a szczury z gniazda rzadko
 		if w.el then for _, it in El.lup(w) or {} do upusc(it, w.x, w.y) end end
-		for _ = 1, hoj > 5 and 2 or g:NextNumber() < (hoj > 1 and .3 or .06) and 1 or 0 do upusc(Rz.los(hoj, S.luck), w.x, w.y) end
-		if S.spec.skarb and g:NextNumber() < .3 then upusc(Rz.los(hoj, S.luck), w.x, w.y) end
+		for _ = 1, hoj > 5 and 2 or hoj > 4 and 1 or g:NextNumber() < (hoj > 1 and Rz.SZ.silny or Rz.SZ.slaby) and 1 or 0 do upusc(Rz.los(hoj, S.luck), w.x, w.y) end
+		if S.spec.skarb and g:NextNumber() < Rz.SZ.skarb then upusc(Rz.los(hoj, S.luck), w.x, w.y) end
 		-- włóczki do ulepszania: im groźniejszy stwór, tym lepsze
 		for _, id in Rz.losWlo(hoj, S.luck) do upusc(Rz.nowy(id, 1), w.x, w.y) end
 		-- tom umiejętności: rzadko z królika, częściej z golema, na pewno z dużego; im groźniejszy przeciwnik, tym wyższy poziom tomu
-		if g:NextNumber() < (hoj > 5 and 1 or hoj > 1 and .1 or .015) then upusc(Um.rzecz(Um.los(g, hoj)), w.x, w.y) end
+		if g:NextNumber() < (hoj > 5 and 1 or hoj > 4 and .5 or hoj > 1 and Rz.SZ.tomS or Rz.SZ.tomL) then upusc(Um.rzecz(Um.los(g, hoj)), w.x, w.y) end
 	end)
 end
 -- ef = efekt, który zostaje na kotku (Efekty.luau), moc = jak groźny
@@ -665,7 +665,7 @@ local function krag_(x, y, ro, dl, c) table.insert(kregi, { x = x, y = y, ro = r
 local function mocniej(v) wstrzas = max(wstrzas, v) end
 local function zabierz(n) n = min(n, kot.zl) kot.zl -= n if n > 0 then nagroda(`-{n} GOLD`, kot.x, kot.y, 3, O.c(PAL.czerj), 2, 0) dzwiek("kasa", .6, .8) end return n end
 Be.start({ kot = Ra.KOT, wrogowie = wrogowie, boli = Ra.boli, kostka = kostka, dzwiek = Ra.dzwiek, krag = Ra.krag, wstrzas = Ra.wstrzas, gosc = Ra.gosc, znikl = Ra.znikl, moc = Ra.moc, tu = Ra.tu, rusz = rusz, zajete = zajete, wysokie = wysokie, wolne = wolne, nowy = bestia, kat = kat, kier = kier, smierc = smierc, czas = function() return czas end,
-	zabierz = Ra.zabierz })
+	zabierz = Ra.zabierz, napis = function(t, x, y, k) table.insert(liczby, { t = t, x = x, y = y, z = 1.6, c = O.c(k), k = 1, w = 0, dl = 1.1, st = true }) end })
 -- ---------- przejście do innego miejsca ----------
 -- kraina, do której kotek pewnie zaraz ruszy, dojeżdża z serwera, kiedy gra jest już spokojna
 local function naZapas()
@@ -740,19 +740,24 @@ Sa.start({ krok = Ko.zdarzenie, kot = kot, wrogowie = wrogowie, nowy = bestia, d
 		table.insert(wrogowie, { typ = "kulka", k = .62, x = x, y = y, dx = x, dy = y, hp = RE.kulka.hp, mhp = RE.kulka.hp, r = RE.kulka.r, rot = 45, stan = "stoi", t = 0, bl = 0, kx = 0, ky = 0, z = 0, pasek = 0, faza = 0, px = x, py = y, toc = .3, vz = 0, sq = 0 })
 	end })
 Ko.start({ kot = kot, mik = MIK })
-if not (Run:IsStudio() and workspace:GetAttribute("Miejsce")) then Ty.wlacz({ dzwiek = dzwiek, nowy = function() return not Ka.st.sam and kot.lvl < 2 end, start = function(co) if co == "ust" then Pa.otworz("ust") end end }) end
+if not (Run:IsStudio() and workspace:GetAttribute("Miejsce")) then Ty.wlacz({ dzwiek = dzwiek, nowy = function() return not Ka.st.sam and kot.lvl < 2 end, start = function(co) if co == "ust" then Pa.otworz("ust") else Sa.poczatek() end end }) end
 if Ko.dane then Ko.zastosuj(Ko.dane, { kot = kot, mik = MIK }) end
 Ra.start({ ja = ja and ja.UserId or 1, jest = function() return kot.x ~= nil end, kot = kot, wrogowie = wrogowie, nowy = bestia, ozyw = ozyw, uspokoj = uspokoj, smierc = smierc, przemien = przemien, trwaPrzemiana = trwaPrzemiana, boli = boli, zabierz = zabierz, kostka = kostka, dzwiek = dzwiek, krag = krag_, wstrzas = mocniej,
 	kragR = function(x, y, ro, dl, c, ros) table.insert(kregi, { x = x, y = y, ro = ro, t = 0, dl = dl, c = c, ros = ros }) end, zajete = zajete, wysokie = wysokie, wolne = wolne, kat = kat, kier = kier, czas = function() return czas end,
 	napis = function(t, k) nagroda(t, kot.x, kot.y, 5.2, k, 2, 0) end })
--- tryb próbny dla ekipy studia: wszystkie krainy, 38. poziom i dobry sprzęt; od tej chwili do wyjścia z gry nic się nie zapisuje, więc zwykły postęp zostaje bez zmian
+-- tryb próbny dla ekipy studia: wszystkie krainy, poziom jak po mieście i dobry sprzęt; od tej chwili do wyjścia z gry nic się nie zapisuje, więc zwykły postęp zostaje bez zmian
 local function trybProbny()
 	Ko.zapis = false
 	local s = Ka.st
 	Sa.nr, s.sam, s.lek, s.wszedl, s.naj, s.zlo, s.muz, s.krol, s.brutus, s.magnus, s.trex, s.las = nil, true, 2, true, 3, 3, 3, max(s.krol, 1), max(s.brutus or 0, 1), max(s.magnus or 0, 1), max(s.trex or 0, 1), (#Sf.L - 1) * 5
 	for _, n in require(script.Las).N do s.mini[n] = s.mini[n] or Ka.POZ[n].poz < 3 or nil end
-	s.komiks = {} for i, id in { "las", "pustynia", "brama", "ruiny", "pieklo" } do if Sf.L[i + 1] then s.komiks[id] = true end end -- w próbie komiksy czyta się u dziadka z listy COMICS
-	while kot.lvl < 38 do kot.exp = max(kot.exp, potrzeba()) awans() end
+	s.komiks = {} for i, id in { "las", "pustynia", "brama", "ruiny", "pieklo" } do if Sf.L[i + 1] then s.komiks[id] = true end end Sa.proba = true -- w próbie wszystkie komiksy są do czytania w oknie QUESTS, zakładka STORY
+	do -- dwie trzecie kotów już mieszka w bazach i ma swoje roboty, reszta czeka na mapach
+		local Zl = require(script.Zlecenia)
+		for i, n in Zl.KOLEJ do if i % 3 ~= 0 then s.zad[n] = "koniec" end end
+		s.dar = s.dar or 0 for i, q in Zl.DARY do if q[1] <= Zl.ilu() then s.dar = max(s.dar, i) end end
+	end
+	while kot.lvl < Ka.CEL[1] do kot.exp = max(kot.exp, potrzeba()) awans() end
 	kot.zl += 20000
 	for _, id in { S.typ == "luk" and "luk" or S.typ == "rozdzka" and "rozdzka" or "miecz", "helms", "zbrojas", "spodnies", "reces", "butys", "amus", "piere", "pierr" } do
 		local it = Rz.nowy(Rz.odmiana(id), 3)
@@ -827,7 +832,7 @@ Pa.start({ gorny = function() return Gui.TopbarInset end, sprzedano = function()
 	local jest = zMyszy()
 	upusc(it, kot.x, kot.y, true, jest and x - kot.x or nil, jest and y - kot.y or nil)
 end })
-Dz.start({ dzwiek = dzwiek, dotyk = dotyk, ciosy = function() return S.tempo * Rz.CIOSY[S.typ] end }, Pa.H)
+Dz.start({ gorny = function() return Gui.TopbarInset end, dzwiek = dzwiek, dotyk = dotyk, ciosy = function() return S.tempo * Rz.CIOSY[S.typ] end }, Pa.H)
 Pa.zadania(kolejka)
 -- punkt dotyku lub kliknięcia w pikselach obrazu
 local function gdzie(e) local q = Gui:GetGuiInset() return (e.Position.X + q.X) / O.sk, (e.Position.Y + q.Y) / O.sk end
@@ -849,7 +854,7 @@ for _, n in { "atak", 1, 2, 3, 4, 5, "zryw", "hp", "mp", "tar" } do
 	end)
 	przyc[n] = b
 end
-local KLAW = { [Enum.KeyCode.Tab] = "ekw", [Enum.KeyCode.C] = "postac", [Enum.KeyCode.K] = "drzewo", [Enum.KeyCode.B] = "um", [Enum.KeyCode.O] = "ust", [Enum.KeyCode.M] = "teren" }
+local KLAW = { [Enum.KeyCode.Tab] = "ekw", [Enum.KeyCode.C] = "postac", [Enum.KeyCode.K] = "drzewo", [Enum.KeyCode.B] = "um", [Enum.KeyCode.O] = "ust", [Enum.KeyCode.M] = "teren", [Enum.KeyCode.J] = "quest" }
 local KLAU = { [Enum.KeyCode.Q] = 1, [Enum.KeyCode.E] = 2, [Enum.KeyCode.R] = 3, [Enum.KeyCode.F] = 4, [Enum.KeyCode.G] = 5 }
 UIS.InputBegan:Connect(function(e, gui)
 	if gui then return end
@@ -1093,6 +1098,7 @@ end
 local wolno = { sr = 0, k = 0, g = 0, s = nil, w = nil } -- średni czas klatki i to, co na wolnym urządzeniu rysuje się rzadziej
 local function rysuj(dt)
 	if Pa.pelne() and kot.hp > 0 and not Ty.jest() and not Sc.jest() and not Mi.zajety() then return rysujPelne(dt) end
+	if Mi.pelna() and not Ty.jest() and not Sc.jest() then Mi.zaslona() O.wyslij() return end -- ekran podróży zakrywa świat
 	Pa.nauka = Sa.nr ~= nil
 	local kxf, kyf = O.MW / 2 + (kot.x + kot.y) * R.KX, O.MH / 2 - (kot.y - kot.x) * R.KY
 	kot.kxf = kxf
@@ -1112,6 +1118,7 @@ local function rysuj(dt)
 		local X, Y = ekran(o.x, o.y)
 		if X > O.cx - 160 and X < O.cx + O.FW + 160 and Y > O.cy - 60 and Y < O.cy + O.FH + 190 then L[#L + 1] = { s, X, Y, z, bl, duch, ton, zam } end
 	end
+	Kl.zuz = 0
 	Be.podloga(ekran, O)
 	Cz.podloga(ekran, duszek)
 	Ra.podloga(ekran, duszek)
@@ -1123,7 +1130,12 @@ local function rysuj(dt)
 			St.podloga(w, ekran, czas)
 			if w.el and w.hp > 0 then El.podloga(w, ekran, czas) end
 			local s
-			if w.bt then s = Be.rysuj(w, Kl.obraz, czas, klatkaSkoku) if w.el then s = El.obrazek(w, s) end
+			if w.bt then
+				Kl.kto, Kl.brak = not w.bt.boss and w or nil, false
+				s = Be.rysuj(w, Kl.obraz, czas, klatkaSkoku)
+				if Kl.brak then s = w.ostS else w.ostS = s end
+				Kl.kto = nil
+				if w.el then s = El.obrazek(w, s) end
 			elseif w.typ == "krolik" then s = dkro(szes(w.rot), klatkaSkoku(w), PAL.krolik, true)
 			elseif w.typ == "kulka" then
 				local r = szes(w.rot)
@@ -1156,13 +1168,13 @@ local function rysuj(dt)
 		local s = Ef.obrazek(wolno.s)
 		if kot.anim == "skill" and kot.sid == "szarza" and (#kot.slad == 0 or czas - kot.slad[#kot.slad].t > .035) then table.insert(kot.slad, { s = s, X = KX_, Y = KY_, t = czas }) end
 		if s and not (kot.scena and kot.scena.ukr) and (kot.mig <= 0 or kot.mig > .8 or kot.anim == "zryw" or kot.anim == "skill" or czas % .16 < .11) then L[#L + 1] = { s, KX_, KY_, kot.zz, (kot.bl or 0) > 0 and 1, cSIL, Ef.ton() } end
-		if kot.anim == "skill" then local q = Cz.wstega(S.dlugi and 1.28 or 1) if q then L[#L + 1] = { q, KX_, KY_ + 1, 0 } end end
+		if kot.anim == "skill" then local q = Cz.wstega(S.dlugi and 1.28 or 1, S.smuga) if q then L[#L + 1] = { q, KX_, KY_ + 1, 0 } end end
 		if kot.anim == "tnie" or kot.poCiosie then
 			-- wstęgi biegną dokładnie za ostrzem i gasną po cięciu
 			local C, x = K.CIOSY[kot.nrc], kot.anim == "tnie" and kot.t or 9
 			if not C.moc and x > C.z and x < C.s + .13 then
 				local a = kot.st.p.ostrze
-				local q = R.luk(kot.rotp + C.a0, kot.rotp + a, .82 + (kot.nrc == 3 and kot.st.p.z or 0), max(0, (x - C.s) / .13), S.dlugi and 1.28 or 1, kot.nabC and kot.nabC.el or S.dom)
+				local q = R.luk(kot.rotp + C.a0, kot.rotp + a, .82 + (kot.nrc == 3 and kot.st.p.z or 0), max(0, (x - C.s) / .13), S.dlugi and 1.28 or 1, kot.nabC and kot.nabC.el or S.smuga)
 				if q then L[#L + 1] = { q, KX_, KY_ + 1, 0 } end
 			end
 		end
@@ -1463,7 +1475,7 @@ Run.RenderStepped:Connect(function(dtp)
 					local ox, oy = kot.x, kot.y -- skąd liczy się zasięg: od kotka, a przy młocie od miejsca uderzenia w ziemię
 					if C.wali then
 						ox += dx * C.od oy += dy * C.od
-						for i = 0, 1 do table.insert(kregi, { x = ox, y = oy, ro = C.wali + .5 - i * 1.2, t = -i * .05, dl = .32, c = i == 1 and cPAP or S.dom and St.KOL[S.dom] or cYE }) end
+						for i = 0, 1 do table.insert(kregi, { x = ox, y = oy, ro = C.wali + .5 - i * 1.2, t = -i * .05, dl = .32, c = i == 1 and cPAP or R.barwaSmugi(S.smuga) }) end
 						for i = 0, 13 do local a = i * pi / 7 kostka(ox + cos(a) * 1.3, oy + sin(a) * 1.3, .1, ({ PAL.piasek, PAL.skala, PAL.stal })[i % 3 + 1], 5) end
 						wstrzas = max(wstrzas, 3.5) dzwiek("uderzenie", .8)
 					end
@@ -1599,6 +1611,7 @@ Run.RenderStepped:Connect(function(dtp)
 	-- wolny czas klatki idzie na przygotowanie kolejnych duszków
 	local tr = os.clock() - t0
 	wolno.sr += (tr - wolno.sr) * .03 -- średni czas rysowania klatki
+	O.ileK = wolno.sr > .012 and 70 or 160 -- w tłoku, który i tak wszystko zasłania, mniej okruchów naraz
 	-- na wolnym telefonie sama klatka trwa dłużej niż ten limit: kolejka i tak idzie po jednym obrazku co czwartą klatkę, żeby nie rysował się dopiero w walce
 	wolno.g += 1
 	if nk <= #kolejka and tr >= .009 and not laduje and wolno.g % 4 == 0 then zKolejki() end

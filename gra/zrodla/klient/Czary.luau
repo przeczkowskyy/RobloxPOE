@@ -495,8 +495,8 @@ function Cz.poza(i)
 	return i
 end
 -- wstęgi za ostrzem
-function Cz.wstega(zas)
-	if kot.sid == "wir" then return R.luk(kot.wirA - 300, kot.wirA, .85, 0, zas)
+function Cz.wstega(zas, el)
+	if kot.sid == "wir" then return R.luk(kot.wirA - 300, kot.wirA, .85, 0, zas, el)
 	elseif kot.sid == "fala" and kot.st.p.ostrze then
 		local q, x = K.CIOSY[1], kot.t
 		if x > q.z and x < q.s + .13 then return R.luk(kot.rotp + q.a0, kot.rotp + kot.st.p.ostrze, .82, max(0, (x - q.s) / .13), zas, "ogien") end

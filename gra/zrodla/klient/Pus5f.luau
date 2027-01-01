@@ -93,7 +93,7 @@ end
 -- ---------- dymek z tekstem ----------
 local function dymek(t, zly)
 	silnik()
-	local l = t:upper():split("\n") local sw = 0 for _, q in l do sw = max(sw, O.szer(q)) end
+	local l = O.J.gora(O.J.t(t)):split("\n") local sw = 0 for i, q in l do l[i] = O.J.got(q) sw = max(sw, O.szer(l[i])) end
 	local w, h = sw + 30, #l * 18 + 20
 	local ink, pap, lit = kol(zly and PAL.pgrimj or PAL.tusz), kol(zly and PAL.mapac or PAL.papier), kol(zly and PAL.pgrimb or PAL.tusz)
 	local s = { w = w, h = h + 12, col = buffer.create(w * (h + 12) * 4), z = buffer.create(w * (h + 12)), ox = -(w // 2), oy = -(h + 12) }
@@ -146,7 +146,7 @@ function F.scena(o)
 		if t > CZ.sfinks - .35 then local e = ryba((t - CZ.sfinks + .35) / .7) - ryba((t - CZ.wraca + .3) / .8) x, y = x + (SX - x) * e, y + (SY - y) * e end
 		q.dx, q.dy, q.x, q.y = x, y, x, y
 		-- 2. Grimalkin i pies
-		if t > CZ.arena and t < CZ.stoja then if N.raz("l" .. floor(t / .55)) then G.dzwiek("g_p5lancuch", .7, los(.9, 1.15)) end if N.raz("s" .. floor(t / 1.1)) then G.dzwiek("g_p5skom", .7, los(1, 1.2)) end if g:NextNumber() < .3 then local a, b = sciezka(ryba((t - CZ.arena) / (CZ.stoja - CZ.arena)) * .8) N.pyl(a + 2.4, b, .4, 1, { PAL.ppiasek, PAL.p5posc }, 3) end end
+		if t > CZ.arena and t < CZ.stoja then if N.raz("l" .. floor(t / .55)) then G.dzwiek("g_dzwon", .3, los(1.7, 2)) end if N.raz("s" .. floor(t / 1.1)) then G.dzwiek("g_p5skom", .7, los(1, 1.2)) end if g:NextNumber() < .3 then local a, b = sciezka(ryba((t - CZ.arena) / (CZ.stoja - CZ.arena)) * .8) N.pyl(a + 2.4, b, .4, 1, { PAL.ppiasek, PAL.p5posc }, 3) end end
 		if raz("t1", CZ.t1) then G.dzwiek("g_p5smiech", .9, 1.05) end
 		if raz("t2", CZ.t2) then G.dzwiek("g_p5smiech", .8, .85) end
 		if raz("cz", CZ.czar) then G.dzwiek("g_p5czar", 1, 1) for i = 0, 8 do N.pyl(TX + (SX - TX) * i / 9, TY + (SY - TY) * i / 9, .4, 2, { PAL.pgrimb, PAL.fiolet, PAP }, 3, 3 + sin(i / 9 * pi) * 3) end end
@@ -341,7 +341,6 @@ function F.podloga(ekran, O_)
 	elseif q.faza == "toczy" and (k.x - q.x) ^ 2 + (k.y - q.y) ^ 2 < 1600 then local X, Y = ekran(q.x, q.y) O_.tor(X, Y, 0, 2, max(2.2, q.y - GY1 + 2), 2.5, 0, cCZ) end
 end
 
-local function ogniwo(f) local o = R.model(45, 1.5) if f == 0 then o:m(0, 0, 0, 2.6, 1, 1.4, PAL.stalj) o:m(0, -.6, .4, 1.2, .3, .6, INK) else o:m(0, 0, 0, 1.2, 1.4, 1.6, PAL.stal) end return R.duszek(o, { prog = .5, cien = false }) end
 -- ---------- rysowanie ----------
 function F.duszki(dodaj, duszek, czas)
 	silnik()
@@ -362,7 +361,7 @@ function F.duszki(dodaj, duszek, czas)
 		dodaj(pam("sf" .. oc, D.sfinks, 45, "lezy", oc), { x = w.x, y = w.y }, 0)
 	end end
 	if t and t > CZ.arena - .9 then
-		local Pu = require(script.Parent.Pustynia)
+		local Ps = require(script.Parent.Piesek)
 		local e, an, rot, fa = 1, "ciagnie", nil, floor(t * 6) % 4
 		local pan, prot, pf = "zapiera", nil, floor(t * 9) % 4
 		local wej = G.kat(TX - PX, TY - PY)
@@ -373,19 +372,18 @@ function F.duszki(dodaj, duszek, czas)
 			elseif t < CZ.wraca then an, rot = "czaruje", G.kat(SX - TX, SY - TY) fa = floor(t * 10) % 4 pan, prot = "siedzi", 90
 			else an, rot, fa = "smieje", 20, floor(t * 9) % 4 pan, prot = "wyje", 45 end
 		end
-		local x, y = sciezka(e) local lx, ly = PX - TX, PY - TY local l = sqrt(lx * lx + ly * ly) local px, py = x + lx / l * 4.1, y + ly / l * 4.1
-		if t >= CZ.wraca + .9 then -- do bramy: on pierwszy, pies na końcu łańcucha
+		local x, y = sciezka(e) local lx, ly = PX - TX, PY - TY local l = sqrt(lx * lx + ly * ly) local px, py = x + lx / l * 5, y + ly / l * 5
+		if t >= CZ.wraca + .9 then -- do bramy: on pierwszy, pies na końcu smyczy
 			local h = min(1, (t - CZ.wraca - .9) / (CZ.znika - CZ.wraca - .9)) an, rot, pan = "ciagnie", 225, "zapiera" prot = 90 fa = floor(t * 7) % 4
 			x, y = TX + (CX - TX) * min(1, h * 1.5), TY + (CY - TY) * min(1, h * 1.5) px, py = px + (CX - px) * max(0, h * 1.25 - .25), py + (CY - py) * max(0, h * 1.25 - .25)
 			if h * 1.5 >= 1 then an = nil end if h >= 1 then pan = nil end
 		end
-		if an then dodaj(pam(`gr{an}{floor(rot)}{fa}`, Pu.grimalkin, rot, an, fa), { x = x, y = y }, t > CZ.wraca + 1.3 and .9 or 0) end
-		if pan then dodaj(pam(`pi{pan}{floor(prot)}{pf}`, Pu.pies, prot, pan, pf), { x = px, y = py }, t > CZ.znika - .4 and .9 or 0) end
-		if an and pan then -- łańcuch zwisa między nimi
-			for i = 0, 7 do local e = (i + .5) / 8 dodaj(pam("ogn" .. i % 2, ogniwo, i % 2), { x = x + (px - x) * (.12 + e * .74), y = y + (py - y) * (.12 + e * .74) }, 2.3 - e * 1.1 - sin(e * pi) * (pan == "zapiera" and .25 or 1) + (t > CZ.wraca + 1.3 and .5 or 0)) end
-		end
+		-- pies jest tu już czarny (stopień 3), a trzyma go złota nić
+		Ps.para(function(_, klucz, qx, qy, qz, fn, ...) dodaj(pam(klucz, fn, ...), { x = qx, y = qy }, qz) end,
+			an and { x = x, y = y, z = t > CZ.wraca + 1.3 and .9 or 0, rot = rot, an = an, f = fa } or nil,
+			pan and { x = px, y = py, z = t > CZ.znika - .4 and .9 or 0, rot = prot, an = pan, f = pf, st = 3 } or nil, pan == "zapiera" and .15 or .7, t)
 		local tx = t > CZ.t1 and t < CZ.t1 + 2.6 and 1 or t > CZ.t2 and t < CZ.t2 + 2.5 and 2 or nil
-		if tx then dodaj(pam("dym" .. tx, dymek, F.TEKST[tx], true), { x = x, y = y }, 5.1) end
+		if tx then dodaj(pam(`dym{tx}{O.J.pl}`, dymek, F.TEKST[tx], true), { x = x, y = y }, 5.1) end
 	end
 end
 return F

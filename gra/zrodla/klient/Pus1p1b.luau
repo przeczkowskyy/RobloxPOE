@@ -48,8 +48,8 @@ function Bo.krok(dt)
 	for _, w in G_.wrogowie do if w.typ == "p1sir" and w.hp > 0 then boss = w end end
 	-- fala po klapnięciu kruszy murki po drodze
 	if boss and boss.stan == "p1siedzi" then
-		local r = boss.t * FALA_V + 2
-		for _, p in Be_.poc do if p.typ == "p1mur" and p.t > SCHN and (p.x - boss.x) ^ 2 + (p.y - boss.y) ^ 2 < r * r and r < FALA_R then kruszy(p) end end
+		local r = 0 for _, f in Be_.fale do if f.kto == boss then r = f.r end end
+		for _, p in Be_.poc do if p.typ == "p1mur" and p.t > SCHN and (p.x - boss.x) ^ 2 + (p.y - boss.y) ^ 2 < r * r then kruszy(p) end end
 	end
 	local ja = G_.kot or kot_
 	if ja.hp <= 0 or ja.scena then return end

@@ -319,7 +319,7 @@ function Bo.krok(wrogowie, G, dt)
 		if k > (Bo.blT or 0) then
 			Bo.blT = k G.dzwiek("g_prad", 1.1, 1.5) G.dzwiek("rzrozdzka", .9, .7) G.wstrzas(3) for i = 0, 2 do G.krag(w.x, w.y, 5 + i * 5, .3 + i * .08, u32(PAL.blyskj)) end
 			local x, y = w.x - kot.x, w.y - kot.y local d = sqrt(x * x + y * y)
-			if d < 15 and kot.hp > 0 and kot.niet <= 0 and Bo.patrzy(w) then G.boli(Bo.sila(w, 24, 29), -x / max(d, .1), -y / max(d, .1), 6, w, "oglusz") end
+			if Bo.Be.wSali(kot.x, kot.y) and kot.hp > 0 and kot.niet <= 0 and Bo.patrzy(w) then G.boli(Bo.sila(w, 24, 29), -x / max(d, .1), -y / max(d, .1), 6, w, "oglusz") end
 		end
 	end
 end
@@ -347,7 +347,7 @@ function Bo.podloga(ekran, O)
 	elseif w.stan == "l2pblys" and w.t < TBL + ((w.fazaB or 1) > 1 and TB2 or 0) then
 		-- przy łapkach kotka: dokąd patrzy; czerwono, gdy w latarnię
 		local kot = Bo.kot local X, Y = ekran(kot.x, kot.y) local zle = Bo.patrzy(w)
-		O.luk(X, Y, kot.cel or 0, 44, 1, 2.6, 1, O.c(zle and PAL.czer or PAL.zielj)) local A, B = ekran(w.x, w.y) O.krag(A, B, 15 * min(1, w.t / TBL), 0, O.c(PAL.blyskj))
+		O.luk(X, Y, kot.cel or 0, 44, 1, 2.6, 1, O.c(zle and PAL.czer or PAL.zielj)) local A, B = ekran(w.x, w.y) O.krag(A, B, 28 * min(1, w.t / TBL), 0, O.c(PAL.blyskj))
 	elseif w.stan == "l2phak" then
 		-- żyłka od wędki do każdego kalosza
 		local A, B = ekran(w.x, w.y) for _, p in Bo.Be.poc do if p.typ == "l2phacz" and p.kto == w then local X, Y = ekran(p.x, p.y) O.rysa(A, B, X, Y, 1, O.c(PAP)) end end
